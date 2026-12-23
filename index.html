@@ -161,9 +161,6 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .wimg figcaption{font-size:11px;color:var(--gray);margin-top:6px;line-height:1.5}
 .wimg figcaption a{color:var(--gray)}
 .wimg.wait{font-size:12px;color:var(--gray)}
-.it .im{display:none}
-.gal .it .im{display:block;margin:6px 0 2px;width:100%;max-width:340px;height:auto;background:var(--lg);border-radius:2px}
-.gprog{font-size:11px;color:var(--acc);margin-left:8px}
 
 /* 直感力・比較法 */
 .vtools{flex:none;padding:10px 14px 8px;border-bottom:1px solid var(--line);background:var(--paper)}
@@ -248,7 +245,6 @@ main{flex:1;display:flex;min-height:0;position:relative}
     <button class="chip" data-f="・" aria-pressed="false"><b>・</b>歴史</button>
     <button class="chip st" data-f="★" aria-pressed="false">★お気に入り</button>
     <button class="chip st" data-f="☆" aria-pressed="false">☆確認済み</button>
-    <button class="chip" data-f="画" aria-pressed="false">画像</button>
   </div>
   <div class="count"><span id="count"></span><span id="ver" style="float:right"></span></div>
 </div>
@@ -343,7 +339,7 @@ function apply(){
   const syms = [...F].filter(f => SYM[f]), stars = [...F].filter(f => f === '★' || f === '☆');
   let n = 0;
   ITEMS.forEach(it => {
-    let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st)) && (!F.has('画') || !!wimg(it));
+    let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st));
     if (ok && q) ok = it.key.includes(q);
     it.el.classList.toggle('hid', !ok); if (ok) n++;
   });
@@ -368,12 +364,11 @@ $('#chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const f = b.dataset.f; F.has(f) ? F.delete(f) : F.add(f);
   b.setAttribute('aria-pressed', F.has(f)); apply();
-  if (f === '画') gallery(F.has(f));
 });
 let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 120); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('#clr').addEventListener('click', () => { $('#q').value = ''; apply(); });
-$('#reset').addEventListener('click', () => { F.clear(); document.body.classList.remove('gal'); document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; apply(); });
+$('#reset').addEventListener('click', () => { F.clear(); document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; apply(); });
 
 // ---------- 世紀のレール ----------
 const rail = $('#rail'), bubble = $('#bubble'), list = $('#list');
@@ -429,7 +424,7 @@ function show(it, scroll){
   sel && sel.el.classList.remove('sel');
   sel = it; it.el.classList.add('sel');
   if (scroll){
-    if (it.el.classList.contains('hid')){ F.clear(); document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; document.body.classList.remove('gal'); apply(); }
+    if (it.el.classList.contains('hid')){ F.clear(); document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; apply(); }
     const yr = it.el.closest('.yr');
     list.scrollTop = Math.max(0, yr.offsetTop - 40);
   }
@@ -598,32 +593,6 @@ function wikiOne(it){
     delete wbusy[k];
   })();
 }
-// 画像のタブ：一覧に画像を出し、まだ調べていない作品をまとめて調べる
-let galRun = false;
-function putImg(it){
-  const e = wimg(it); if (!e || it.el.querySelector('.im')) return;
-  const im = document.createElement('img'); im.className = 'im'; im.loading = 'lazy'; im.src = e.th; im.alt = '';
-  it.el.querySelector('.t').appendChild(im);
-}
-async function gallery(on){
-  document.body.classList.toggle('gal', on);
-  if (!on) return;
-  ITEMS.forEach(it => it.s !== '・' && putImg(it));
-  if (galRun) return; galRun = true;
-  const todo = ITEMS.filter(it => it.s !== '・' && stale(WI[wkey(it)]));
-  const total = todo.length; let done = 0;
-  const prog = () => { $('#count').innerHTML = esc($('#count').textContent.replace(/　画像を探しています.*$/, '')) + (done < total ? `<span class="gprog">画像を探しています ${done}/${total}</span>` : ''); };
-  for (let k = 0; k < todo.length; k += 20){
-    const part = todo.slice(k, k + 20);
-    try { await wikiBatch(part); } catch(e){ break; }
-    done += part.length;
-    part.forEach(putImg);
-    if (F.has('画')) apply();
-    prog();
-  }
-  galRun = false; if (F.has('画')) apply();
-}
-
 // ---------- 直感力 ----------
 let CK = null, HK = null;
 // 本文の中の P6・M8・K14 などを比較法へのリンクにする
@@ -755,12 +724,19 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
     const [au, wk] = s === '・' ? ['', t] : splitWork(t);
     return {i, y, s, d: dd, t, st, u, a: a === 'a', au, wk, key: (y + ' ' + t).toLowerCase()};
   });
+  // 年表データに入っている画像（PC の Chrome で探した結果）を、端末の記録より先に使う
+  Object.entries(d.wi || {}).forEach(([n, [t, f, th, l, a]]) => {
+    const it = ITEMS[+n]; if (!it) return;
+    WI[wkey(it)] = {t, u: 'https://ja.wikipedia.org/wiki/' + encodeURIComponent(t.replace(/ /g, '_')), f, th,
+      d: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(f.replace(/ /g, '_')), l, a};
+  });
+  // 探して見つからなかった作品は、その日付で「無し」とし、30日たったら端末で探し直す
+  if (d.wdate) ITEMS.forEach(it => { if (it.s !== '・' && !WI[wkey(it)]) WI[wkey(it)] = {none: d.wdate}; });
   $('#last').textContent = ITEMS[ITEMS.length - 1].y;
   $('#ver').textContent = '更新 ' + d.built;
   build(); buildPhil();
-  try { JSON.parse(store.get('jf') || '[]').forEach(f => { F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
+  try { JSON.parse(store.get('jf') || '[]').forEach(f => { if (f === '画') return; F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
   apply();
-  if (F.has('画')) gallery(true);
   const hy = location.hash.match(/^#(\d{4})$/);
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
   else if (store.get('jy')) list.scrollTop = +store.get('jy');
