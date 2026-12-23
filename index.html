@@ -38,8 +38,8 @@ header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px
 .sp{flex:1}
 .kuji{font-size:13px;font-weight:600;border:1px solid #fff;padding:6px 12px;line-height:1}
 .kuji:active{background:#fff;color:var(--ink)}
-.tabs{display:flex;gap:22px;margin-top:12px}
-.tab{font-size:14px;padding:8px 0 9px;color:#9c978f;border-bottom:3px solid transparent;font-weight:600}
+.tabs{display:flex;gap:20px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+.tab{flex:none;font-size:14px;padding:8px 0 9px;color:#9c978f;border-bottom:3px solid transparent;font-weight:600}
 .tab[aria-selected=true]{color:#fff;border-bottom-color:#fff}
 
 /* ---------- 絞り込み ---------- */
@@ -147,10 +147,54 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;max-height:82vh;transform:translateY(105%);
   transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
 .sheet.on{transform:none}
+#sheetIn{display:flex;flex-direction:column;min-height:0;flex:1}
+#sheetIn .dbody{flex:1;min-height:0}
+.side .dbody{flex:1;min-height:0}
 .sheet .grab{width:40px;height:4px;background:var(--line);border-radius:2px;margin:8px auto 0}
 .scrim{position:fixed;inset:0;background:rgba(26,26,26,.35);z-index:19;opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.on{opacity:1;pointer-events:auto}
 .side{display:none}
+
+/* 直感力・比較法 */
+.vtools{flex:none;padding:10px 14px 8px;border-bottom:1px solid var(--line);background:var(--paper)}
+.col{flex:1;display:flex;flex-direction:column;min-width:0}
+.ck{display:grid;grid-template-columns:58px 1fr;gap:0 10px;padding:12px 14px;border-bottom:1px solid var(--lg);cursor:pointer}
+.ck:active,.ck.sel{background:var(--lg)}
+.ck .no{font-weight:700;font-size:13px;color:var(--acc);font-variant-numeric:tabular-nums;padding-top:4px}
+.ck .no small{display:block;color:var(--gray);font-weight:400;font-size:11px;margin-top:2px}
+.ck .kw{font-size:21px;font-weight:700;line-height:1.3}
+.ck .kw .stt{font-size:10px;font-weight:400;color:var(--gray);border:1px solid var(--line);padding:1px 4px;margin-left:6px;vertical-align:4px}
+.ck .q{font-size:13px;color:#55524d;margin-top:2px;line-height:1.5}
+.ck .ws{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.5}
+.sec{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:7px 14px;font-weight:700;font-size:14px;letter-spacing:.06em}
+.sec small{font-weight:400;color:#bdb8b0;margin-left:8px;font-size:11px}
+.hk{border-bottom:1px solid var(--lg);background:#fff}
+.hk summary{list-style:none;display:flex;gap:10px;align-items:baseline;padding:11px 14px;cursor:pointer;font-size:14.5px}
+.hk summary::-webkit-details-marker{display:none}
+.hk summary .n{flex:none;width:3.2em;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.hk summary .t{flex:1;font-weight:600}
+.hk summary .dt{flex:none;font-size:11px;color:var(--gray)}
+.hk .body{padding:0 14px 14px calc(14px + 3.2em + 10px);font-size:14px;line-height:1.85}
+.hk .stock{margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:#55524d}
+.hk .stock li{border-left:3px solid var(--line);padding:2px 0 2px 8px;margin:4px 0}
+.hk .used{font-size:12px;color:var(--gray);margin-top:8px}
+.col .scroll{position:relative}
+.hnote{font-size:12px;color:var(--gray);padding:12px 14px;line-height:1.7}
+.xref{color:var(--link);text-decoration:none;font-weight:600;white-space:nowrap;cursor:pointer}
+.dsec{margin-top:18px}
+.dsec h4{margin:0 0 6px;font-size:12px;letter-spacing:.08em;background:var(--ink);color:#fff;padding:5px 10px;font-weight:600}
+.dsec p,.dsec li{font-size:14px;line-height:1.8;margin:0 0 6px}
+.dsec ol{padding-left:1.6em;margin:0}
+.dkw{font-size:30px;font-weight:700;line-height:1.2;margin:4px 0 6px}
+.kchips{display:flex;flex-wrap:wrap;gap:6px}
+.kchip{border:1px solid var(--ink);padding:5px 10px;font-size:13px;cursor:pointer;background:#fff}
+.kchip:active{background:var(--ink);color:#fff}
+.wrow{display:flex;gap:7px;padding:6px 8px;margin:0 -8px;cursor:pointer;font-size:14px;line-height:1.5}
+.wrow:active{background:var(--lg)}
+.wrow .s{flex:none;width:1.1em;text-align:center}
+.wrow .y{flex:none;font-weight:700;font-variant-numeric:tabular-nums;width:2.6em}
+.flash2{animation:fl2 1.4s}
+@keyframes fl2{0%{background:#f3d9dc}100%{background:#fff}}
 
 /* iPad 横・広い画面：年表と詳細の2列 */
 @media (min-width:900px){
@@ -176,6 +220,8 @@ main{flex:1;display:flex;min-height:0;position:relative}
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="chok">直感力</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="hik">比較法</button>
     <button class="tab" role="tab" aria-selected="false" data-v="phil">哲学</button>
   </div>
 </header>
@@ -202,6 +248,18 @@ main{flex:1;display:flex;min-height:0;position:relative}
     <div class="empty" id="empty">当てはまる項目がありません<br><button class="chip" id="reset" style="margin-top:12px">絞り込みと検索を解除</button></div>
     <div class="rail" id="rail" aria-label="世紀へ移動"></div>
     <div class="bubble" id="bubble"></div>
+  </section>
+  <section class="view" id="view-chok"><div class="col">
+    <div class="vtools"><div class="search" id="cbox"><span aria-hidden="true">⌕</span>
+      <input id="cq" type="search" placeholder="キーワード・作品・日付・回（C12）" autocomplete="off" enterkeyhint="search"></div>
+      <div class="count" id="ccount"></div></div>
+    <div class="scroll" id="chok"></div></div>
+  </section>
+  <section class="view" id="view-hik"><div class="col">
+    <div class="vtools"><div class="search" id="hbox"><span aria-hidden="true">⌕</span>
+      <input id="hq" type="search" placeholder="指針の名前・本文・番号（M8）" autocomplete="off" enterkeyhint="search"></div>
+      <div class="count" id="hcount"></div></div>
+    <div class="scroll" id="hik"></div></div>
   </section>
   <section class="view" id="view-phil">
     <div class="scroll" id="phil"></div>
@@ -367,11 +425,20 @@ function show(it, scroll){
   history.replaceState(null, '', '#' + it.y);
 }
 function hide(){ $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); }
+const PH = '<div class="placeholder">項目をタップすると<br>ここに詳細とリンクが出ます</div>';
+function openDetail(html){
+  if (wide()){ $('#side').innerHTML = html; const b = $('#side .dbody'); if (b) b.scrollTop = 0; }
+  else { $('#sheetIn').innerHTML = html; $('#sheet').classList.add('on'); $('#scrim').classList.add('on'); const b = $('#sheetIn .dbody'); if (b) b.scrollTop = 0; }
+}
 function onPick(e){
-  if (e.target.closest('[data-close]')) { wide() ? ($('#side').innerHTML = '<div class="placeholder">項目をタップすると<br>ここに詳細とリンクが出ます</div>', sel && sel.el.classList.remove('sel')) : hide(); return; }
+  if (e.target.closest('[data-close]')) { wide() ? ($('#side').innerHTML = PH, sel && sel.el.classList.remove('sel')) : hide(); return; }
+  const x = e.target.closest('.xref'); if (x){ e.preventDefault(); hide(); goHik(x.dataset.r); return; }
+  const kc = e.target.closest('.kchip'); if (kc){ openKw(kc.dataset.k); return; }
+  const wr = e.target.closest('.wrow'); if (wr){ hide(); goWork(+wr.dataset.y, wr.dataset.t); return; }
   const li = e.target.closest('.it'); if (!li) return;
   const it = ITEMS[+li.dataset.i];
-  show(it, !!e.target.closest('.same'));
+  if (!$('#view-list').classList.contains('on')) goTab('list');
+  show(it, !!e.target.closest('.same') || !!e.target.closest('.detail'));
 }
 list.addEventListener('click', onPick); $('#side').addEventListener('click', onPick); $('#sheet').addEventListener('click', onPick);
 $('#scrim').addEventListener('click', hide);
@@ -428,13 +495,125 @@ $('#phil').addEventListener('click', e => {
   d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash');
 });
 
+// ---------- 直感力 ----------
+let CK = null, HK = null;
+// 本文の中の P6・M8・K14 などを比較法へのリンクにする
+const xref = s => esc(s).replace(/(?<![A-Za-z0-9])([PMK])(\d{1,3})(?!\d)/g, (m, a, n) => `<a class="xref" data-r="${a}${n}">${m}</a>`);
+const question = e => { const q = e.proc.find(p => p.startsWith('問い')); return q ? q.replace(/^問い[^：]*：/, '') : ''; };
+function loadChok(){
+  if (CK) return Promise.resolve();
+  $('#chok').innerHTML = '<div class="placeholder">読み込み中…</div>';
+  return fetch('chokkan.json', {cache:'no-cache'}).then(r => r.json()).then(d => { CK = d; buildChok(); });
+}
+function buildChok(){
+  $('#chok').innerHTML = [...CK].reverse().map(e => `<div class="ck" data-c="${e.c}">
+      <div class="no">C${e.c}<small>${esc(e.date.slice(5))}</small></div>
+      <div><div class="kw">${esc(e.kw)}${e.st ? `<span class="stt">${esc(e.st)}</span>` : ''}</div>
+      ${question(e) ? `<div class="q">${esc(question(e))}</div>` : ''}
+      <div class="ws">${e.works.map(w => esc(w[0] + w[1] + ' ' + w[2])).join('　')}</div></div></div>`).join('');
+  CK.forEach(e => e.el = $(`#chok .ck[data-c="${e.c}"]`));
+  CK.forEach(e => e.key = [('c' + e.c), e.date, e.kw, e.alaya, e.method, ...e.rel, ...e.works.map(w => w[1] + ' ' + w[2])].join(' ').toLowerCase());
+  chokApply();
+}
+function chokApply(){
+  const q = $('#cq').value.trim().toLowerCase(); let n = 0;
+  CK.forEach(e => { const ok = !q || e.key.includes(q); e.el.classList.toggle('hid', !ok); if (ok) n++; });
+  $('#ccount').textContent = q ? `${n}回 / ${CK.length}回` : `${CK.length}回（C1 ${CK[0].date} 〜 C${CK.length} ${CK[CK.length-1].date}）`;
+}
+let cqt; $('#cq').addEventListener('input', () => { clearTimeout(cqt); cqt = setTimeout(chokApply, 120); });
+function chokDetail(e){
+  const cr = e.cr || {};
+  const kws = new Set(CK.map(x => x.kw));
+  return `<div class="dhead"><div class="yy">C${e.c}</div><div class="g">${esc(e.date)}${e.st ? '　' + esc(e.st) : ''}</div><div class="sp"></div><button class="x" data-close aria-label="閉じる">×</button></div>
+    <div class="dbody">
+      <div class="dsym">キーワード</div><div class="dkw">${esc(e.kw)}</div>
+      ${question(e) ? `<p class="dnote" style="font-size:14px;color:var(--ink)">問い：${esc(question(e))}</p>` : ''}
+      ${e.rel.length ? `<div class="dsec"><h4>連関</h4><div class="kchips">${e.rel.map(k => `<span class="kchip" data-k="${esc(k)}">${esc(k)}${kws.has(k) ? '' : '（未記録）'}</span>`).join('')}</div></div>` : ''}
+      <div class="dsec"><h4>選んだ作品</h4>${e.works.map(w => `<div class="wrow" data-y="${w[1]}" data-t="${esc(w[2])}"><span class="s">${w[0]}</span><span class="y">${w[1]}</span><span>${esc(w[2])}</span></div>`).join('')}</div>
+      ${e.tl.length ? `<div class="dsec"><h4>軸にした年表の出来事</h4>${e.tl.map(t => `<div class="wrow" data-y="${t[0]}" data-t="${esc(t[1])}"><span class="s">・</span><span class="y">${t[0]}</span><span>${esc(t[1])}</span></div>`).join('')}</div>` : ''}
+      ${e.news.length || e.sum ? `<div class="dsec"><h4>時事</h4>${e.sum ? `<p><b>${esc(e.sum)}</b></p>` : ''}${e.news.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
+      <div class="dsec"><h4>今回の比較法</h4><p>${xref(e.method)}</p></div>
+      ${e.proc.length ? `<div class="dsec"><h4>直感力の出し方の過程</h4><ol>${e.proc.map(p => `<li>${xref(p)}</li>`).join('')}</ol></div>` : ''}
+      ${e.alaya ? `<div class="dsec"><h4>阿頼耶識に関わる語</h4><p>${esc(e.alaya)}</p></div>` : ''}
+      ${cr.draft || cr.comment ? `<div class="dsec"><h4>批評</h4>${cr.draft ? `<p>試案　${esc(cr.draft)}　→　${esc(e.kw)}</p>` : ''}${cr.comment ? `<p>${xref(cr.comment)}</p>` : ''}${cr.analysis ? `<p style="color:#55524d">${xref(cr.analysis)}</p>` : ''}</div>` : ''}
+    </div>`;
+}
+let csel = null;
+function showChok(e){
+  csel && csel.el.classList.remove('sel'); csel = e; e.el.classList.add('sel');
+  openDetail(chokDetail(e));
+}
+$('#chok').addEventListener('click', ev => { const c = ev.target.closest('.ck'); if (c) showChok(CK[+c.dataset.c - 1]); });
+function openKw(k){
+  const hits = CK.filter(e => e.kw === k); if (!hits.length) return;
+  const e = hits[hits.length - 1];
+  if (!$('#view-chok').classList.contains('on')) goTab('chok');
+  e.el.classList.remove('hid');
+  $('#chok').scrollTop = e.el.offsetTop - 10;
+  showChok(e);
+}
+// 作品・出来事から年表へ
+function goWork(y, t){
+  let it = ITEMS.find(o => o.y === y && o.t === t) || ITEMS.find(o => o.y === y);
+  if (!it) return;
+  goTab('list'); show(it, true);
+  it.el.animate([{background:'#f3d9dc'},{background:'transparent'}], {duration:1400});
+}
+
+// ---------- 比較法 ----------
+function loadHik(){
+  if (HK) return Promise.resolve();
+  $('#hik').innerHTML = '<div class="placeholder">読み込み中…</div>';
+  return Promise.all([fetch('hikaku.json', {cache:'no-cache'}).then(r => r.json()), loadChok()]).then(([d]) => { HK = d; buildHik(); });
+}
+function buildHik(){
+  // 指針が出てくる回（直感力の過程に P6 などとある回）
+  const used = {};
+  (CK || []).forEach(e => { const txt = [e.method, ...e.proc].join(' ');
+    for (const m of txt.matchAll(/(?<![A-Za-z0-9])([PMK]\d{1,3})(?!\d)/g)) (used[m[1]] = used[m[1]] || new Set()).add(e.c); });
+  let h = `<div class="hnote">${esc(HK.note)}</div>`;
+  HK.sec.forEach(sc => {
+    h += `<div class="sec">${sc.id}｜${esc(sc.title)}<small>${sc.items.length}件</small></div>`;
+    sc.items.forEach(([no, dt, t, tx, st]) => {
+      const id = sc.id + no, u = used[id] ? [...used[id]].sort((a, b) => a - b) : [];
+      h += `<details class="hk" id="h-${id}" data-k="${esc((id + ' ' + t + ' ' + tx + ' ' + st.join(' ')).toLowerCase())}"><summary><span class="n">${id}</span><span class="t">${esc(t)}</span><span class="dt">${esc(dt.slice(5))}</span></summary>
+        <div class="body">${xref(tx)}${st.length ? `<ul class="stock">${st.map(x => `<li>${xref(x)}</li>`).join('')}</ul>` : ''}
+        ${u.length ? `<div class="used">使った回：${u.slice(-12).map(c => `<a class="xref" data-c="${c}">C${c}</a>`).join(' ')}${u.length > 12 ? ` ほか${u.length - 12}回` : ''}</div>` : ''}</div></details>`;
+    });
+  });
+  $('#hik').innerHTML = h; hikApply();
+}
+function hikApply(){
+  const q = $('#hq').value.trim().toLowerCase(); let n = 0, all = 0;
+  document.querySelectorAll('#hik .hk').forEach(d => { all++; const ok = !q || d.dataset.k.includes(q); d.classList.toggle('hid', !ok); if (ok) n++; });
+  $('#hcount').textContent = q ? `${n}件 / ${all}件` : HK.sec.map(s => `${s.id} ${s.items.length}`).join('・') + '件';
+}
+let hqt; $('#hq').addEventListener('input', () => { clearTimeout(hqt); hqt = setTimeout(hikApply, 120); });
+$('#hik').addEventListener('click', ev => {
+  const a = ev.target.closest('.xref'); if (!a) return;
+  ev.preventDefault();
+  if (a.dataset.c){ const e = CK[+a.dataset.c - 1]; goTab('chok'); e.el.classList.remove('hid'); $('#chok').scrollTop = e.el.offsetTop - 10; showChok(e); }
+  else goHik(a.dataset.r);
+});
+function goHik(r){
+  goTab('hik');
+  loadHik().then(() => {
+    const d = $('#h-' + r); if (!d) return;
+    d.classList.remove('hid'); d.open = true;
+    $('#hik').scrollTop = d.offsetTop - 34;
+    d.classList.remove('flash2'); void d.offsetWidth; d.classList.add('flash2');
+  });
+}
+
 // ---------- タブ ----------
 function goTab(v){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
-  $('#view-list').classList.toggle('on', v === 'list'); $('#view-phil').classList.toggle('on', v === 'phil');
+  ['list','chok','hik','phil'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
   $('#tools').style.display = v === 'list' ? '' : 'none';
-  $('#side').style.display = v === 'list' ? '' : 'none';
-  if (v !== 'list') hide();
+  $('#side').style.display = (v === 'list' || v === 'chok') ? '' : 'none';
+  if (wide()) $('#side').innerHTML = PH;
+  hide();
+  if (v === 'chok') loadChok(); if (v === 'hik') loadHik();
   store.set('jt', v);
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => goTab(t.dataset.v)));
@@ -455,7 +634,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   const hy = location.hash.match(/^#(\d{4})$/);
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
   else if (store.get('jy')) list.scrollTop = +store.get('jy');
-  if (store.get('jt') === 'phil') goTab('phil');
+  if (['phil','chok','hik'].includes(store.get('jt'))) goTab(store.get('jt'));
   railCur();
 }).catch(() => { $('#list').innerHTML = '<div class="placeholder">データを読み込めませんでした</div>'; });
 
