@@ -296,6 +296,27 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .sset input{width:100%;font-size:16px;border:1px solid var(--line);padding:8px;margin:6px 0}
 .sset button{border:1px solid var(--ink);padding:6px 12px;margin-right:6px;background:#fff}
 .sset ol{padding-left:20px;margin:6px 0}
+
+/* ---------- 分解（千夜千冊） ---------- */
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:8px}
+.bcard{background:#fff;border:1px solid var(--line);text-align:left;padding:10px;display:flex;flex-direction:column;gap:4px;min-height:120px}
+.bcard img.bc{width:100%;aspect-ratio:3/4;object-fit:contain;background:var(--lg)}
+.bcard.none img{display:none}
+.bcard .bn{font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.bcard .bn small{font-weight:400;color:var(--gray);margin-left:6px}
+.bcard .bt{font-size:14px;line-height:1.4;font-weight:600}
+.bcard .ba{font-size:11px;color:var(--gray)}
+.bfig{margin:0 0 10px;float:right;width:96px;margin-left:12px}
+.bfig.big{float:none;width:140px;margin:0 0 12px}
+.bfig img{width:100%;display:block;background:var(--lg)}
+.bfig.none{display:none}
+.bfig figcaption{font-size:10px;line-height:1.4;color:var(--gray);margin-top:4px}
+.bfig figcaption .csrc{display:block}
+.bml{list-style:none;padding:0;margin:0}
+.bml li{font-size:14px;line-height:1.7;padding:8px 0;border-bottom:1px solid var(--lg)}
+.bml .mk{font-size:11px;color:var(--acc);margin-left:8px}
+.ms{font-size:12px;color:var(--gray)}
+.bref,.bopen,.pref{color:var(--link);text-decoration:none;cursor:pointer}
 @media (min-width:1200px){:root{--panel:460px}}
 </style>
 </head>
@@ -312,6 +333,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
     <button class="tab" role="tab" aria-selected="false" data-v="hik">比較法</button>
     <button class="tab" role="tab" aria-selected="false" data-v="geo">幾何学</button>
     <button class="tab" role="tab" aria-selected="false" data-v="phil">哲学</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="bk">分解</button>
     <button class="tab" role="tab" aria-selected="false" data-v="sel">選別</button>
   </div>
 </header>
@@ -359,6 +381,9 @@ main{flex:1;display:flex;min-height:0;position:relative}
   </section>
   <section class="view" id="view-phil">
     <div class="scroll" id="phil"></div>
+  </section>
+  <section class="view" id="view-bk">
+    <div class="scroll" id="bk"></div>
   </section>
   <section class="view" id="view-sel"><div class="col">
     <div class="vtools">
@@ -1107,15 +1132,95 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { if (e.target.id === 'sq'){ sMax = 150; sKeep.clear(); buildSel(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else pullRemote(); });
 
+// ---------- 分解（千夜千冊） ----------
+// bunkai.json：前文（bunkai/分解の哲学.md）と夜ごとの記録（bunkai/nights.json）。書影は国立国会図書館サーチ（ISBN）、出なければ openBD。
+let BK = null;
+const ndlCover = isbn => `https://ndlsearch.ndl.go.jp/thumbnail/${isbn}.jpg`;
+function coverFallback(img){
+  const isbn = img.dataset.isbn; if (!isbn || img.dataset.tried){ img.closest('.bcov') && img.closest('.bcov').classList.add('none'); return; }
+  img.dataset.tried = 1;
+  fetch('https://api.openbd.jp/v1/get?isbn=' + isbn).then(r => r.json()).then(a => {
+    const c = a && a[0] && a[0].summary && a[0].summary.cover;
+    if (c){ img.src = c; const cap = img.closest('figure') && img.closest('figure').querySelector('.csrc'); if (cap) cap.textContent = `書影：openBD（版元ドットコム）ISBN ${isbn}`; }
+    else img.closest('.bcov') && img.closest('.bcov').classList.add('none');
+  }).catch(() => img.closest('.bcov') && img.closest('.bcov').classList.add('none'));
+}
+const coverImg = (n, cls) => n.isbn ? `<img class="${cls}" src="${ndlCover(n.isbn)}" data-isbn="${n.isbn}" alt="${esc(n.title)} の書影" loading="lazy" referrerpolicy="no-referrer" onerror="coverFallback(this)">` : '';
+function loadBk(){
+  if (BK) return Promise.resolve();
+  $('#bk').innerHTML = '<div class="placeholder">読み込み中…</div>';
+  return fetch('bunkai.json', {cache:'no-cache'}).then(r => r.json()).then(d => { BK = d; buildBk(); })
+    .catch(() => { $('#bk').innerHTML = '<div class="placeholder">分解のデータがありません</div>'; });
+}
+const bkInline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/自分史の哲学＊(\d+)|＊(\d+)/g, (m, p, n) => p ? `<a class="pref" data-n="${p}">自分史の哲学＊${p}</a>` : `<a class="bref" data-n="${n}">＊${n}</a>`);
+function buildBk(){
+  const P = BK.phil, N = BK.nights.slice().sort((a, b) => (b.added || '').localeCompare(a.added || '') || b.no - a.no);
+  const last = (BK.sources || {}).last || 1862;
+  let h = '<div class="ph">';
+  if (P.heads.length){
+    h += `<div class="hero">${bkInline(P.heads[0][1].join(''))}</div>`;
+    P.heads.slice(1).forEach(([head, ps]) => {
+      const notes = ps.filter(p => p.startsWith('＊')), body = ps.filter(p => !p.startsWith('＊'));
+      h += `<h2>${esc(head)}</h2>`;
+      body.forEach(p => h += `<p class="${head.includes('読相') ? 'big' : head.includes('篇') ? 'lg' : ''}">${bkInline(p)}</p>`);
+      if (notes.length){
+        h += `<h2>注　＊1〜＊${notes.length}</h2>`;
+        notes.forEach(p => {
+          const m = p.match(/^＊(\d+)｜(?:\*\*)?(.+?)(?:\*\*)?：([\s\S]*)$/);
+          const n = m ? m[1] : '', k = m ? m[2] : '', rest = m ? m[3] : p;
+          const ds = [...rest.matchAll(/（(\d{4}-\d{2}-\d{2})[^）]*）/g)], dt = ds.length ? ds[ds.length - 1][1] : '';
+          const nt = N.find(x => String(x.note) === n);
+          const fig = nt && nt.isbn ? `<figure class="bfig bcov">${coverImg(nt, '')}<figcaption>【引用】${esc(nt.author)}『${esc(nt.title)}』<span class="csrc">書影：国立国会図書館サーチ ISBN ${nt.isbn}</span></figcaption></figure>` : '';
+          h += `<details id="bnote${n}"><summary><span class="n">＊${n}</span><span class="k">${esc(k)}</span><span class="dt">${dt}</span></summary><div class="body">${fig}${bkInline(rest)}${nt ? `<p style="margin-top:8px"><a class="bopen" data-no="${nt.no}">${nt.no}夜の記録を開く →</a></p>` : ''}</div></details>`;
+        });
+      }
+    });
+  }
+  h += `<h2>夜　${N.length} / ${last}夜</h2><div class="bgrid">`;
+  N.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(n.hen || '')}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
+  h += `</div><div class="foot">出典：松岡正剛「千夜千冊」（<a href="https://1000ya.isis.ne.jp/" target="_blank" rel="noopener">1000ya.isis.ne.jp</a>）の才事記・セイゴオほんほん・各夜を、自分史の考えで要約し論じたもの。松岡の文の引用は短い語句に限り、出所の夜を示す。／ 更新 ${esc(D.built)}</div></div>`;
+  $('#bk').innerHTML = h + BKLEGAL + LEGAL;
+}
+const BKLEGAL = `<div class="legal">【引用】と示した図は、本文で論じている作品について、著作権法32条に基づき引用しています（図ごとに出所を記載）。書影は国立国会図書館サーチ、または openBD（版元ドットコム）から表示しています。</div>`;
+function bkDetail(n){
+  const nt = n.note ? `<a class="bref" data-n="${n.note}">前文＊${n.note}</a>` : '';
+  const mx = n.maxims.map(m => `<li><b>${esc(m.phrase)}</b><span class="mk">${esc(m.kind)}${m.who ? '｜' + esc(m.who) : ''}</span><br><span class="ms">出所：${esc(m.src)}</span><br>${esc(m.analysis)}</li>`).join('');
+  const rk = n.renkan.map(r => { const has = BK.nights.some(x => x.no === r.no);
+    return `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.text)}</a>${has ? ` <a class="bopen" data-no="${r.no}">分解済み →</a>` : ''}<br><span class="ms">${esc(r.author)}『${esc(r.title)}』</span></li>`; }).join('');
+  return `<div class="dhead"><span class="yy">${n.no}夜</span><span class="g">${esc(n.hen || '')}・${esc(n.date || '')}</span><span style="flex:1"></span><button class="x" data-close aria-label="閉じる">×</button></div>
+  <div class="dbody">
+    ${n.isbn ? `<figure class="bfig bcov big">${coverImg(n, '')}<figcaption>【引用】${esc(n.author)}『${esc(n.title)}』<span class="csrc">書影：国立国会図書館サーチ ISBN ${n.isbn}</span></figcaption></figure>` : ''}
+    <div class="dtitle" style="font-size:20px;font-weight:700;line-height:1.4">${esc(n.title)}</div>
+    <div style="font-size:14px;margin-top:4px">${esc(n.author)}${n.translator ? `（訳：${esc(n.translator)}）` : ''}</div>
+    <div style="font-size:13px;color:var(--gray);margin-top:4px">初版 ${esc(n.first || '')}${n.first_note ? `｜${esc(n.first_note)}` : ''}</div>
+    <p style="margin-top:10px"><a href="${esc(n.url)}" target="_blank" rel="noopener" style="color:var(--link)">千夜千冊 ${n.no}夜を開く →</a></p>
+    <div class="dsec"><h4>要旨（自分の言葉で）</h4><p>${esc(n.summary)}</p></div>
+    <div class="dsec"><h4>分解の思考 ${nt}</h4><p>${esc(n.thought)}</p></div>
+    <div class="dsec"><h4>格言と擬きの出所</h4><ul class="bml">${mx}</ul></div>
+    <div class="dsec"><h4>連環書籍（リンクの語 → 本）</h4><ul class="bml">${rk}</ul>${n.renkan_where ? `<p class="ms">${esc(n.renkan_where)}</p>` : ''}</div>
+    ${BKLEGAL}
+  </div>`;
+}
+function openBk(no){ const n = BK && BK.nights.find(x => x.no === +no); if (n) openDetail(bkDetail(n)); }
+document.addEventListener('click', ev => {
+  const c = ev.target.closest('.bcard,.bopen'); if (c && BK){ ev.preventDefault(); openBk(c.dataset.no); return; }
+  const pr = ev.target.closest('.pref'); if (pr){ ev.preventDefault(); hide(); goTab('phil');
+    const d = $('#note' + pr.dataset.n); if (d){ d.open = true; $('#phil').scrollTop = d.offsetTop - 34; d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } return; }
+  const r = ev.target.closest('.bref'); if (r && BK){ ev.preventDefault(); hide(); if (wide()) $('#side').innerHTML = PH;
+    const d = $('#bnote' + r.dataset.n); if (!d) return; d.open = true; $('#bk').scrollTop = d.offsetTop - 34;
+    d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); }
+});
+
 // ---------- タブ ----------
 function goTab(v){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
-  ['list','chok','hik','geo','phil','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
+  ['list','chok','hik','geo','phil','bk','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
   $('#tools').style.display = v === 'list' ? '' : 'none';
-  $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo') ? '' : 'none';
+  $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo' || v === 'bk') ? '' : 'none';
   if (wide()) $('#side').innerHTML = PH;
   hide();
-  if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo(); if (v === 'sel') buildSel();
+  if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo(); if (v === 'sel') buildSel(); if (v === 'bk') loadBk();
   store.set('jt', v);
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => goTab(t.dataset.v)));
@@ -1145,7 +1250,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   const hy = location.hash.match(/^#(\d{4})$/);
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
   else if (store.get('jy')) list.scrollTop = +store.get('jy');
-  if (['phil','chok','hik','geo','sel'].includes(store.get('jt'))) goTab(store.get('jt'));
+  if (['phil','chok','hik','geo','sel','bk'].includes(store.get('jt'))) goTab(store.get('jt'));
   railCur(); pullRemote();
 }).catch(() => { $('#list').innerHTML = '<div class="placeholder">データを読み込めませんでした</div>'; });
 
