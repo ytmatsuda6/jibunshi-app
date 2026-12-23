@@ -254,6 +254,48 @@ main{flex:1;display:flex;min-height:0;position:relative}
   .cen{padding-left:22px}
   #view-phil .side{display:none}
 }
+
+/* ---------- 選別（追加作品 要／不要・☆→★・リンクなし） ---------- */
+.sbund{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.sbund button{flex:none;font-size:13px;border:1px solid var(--line);background:#fff;padding:7px 11px;line-height:1.1;white-space:nowrap}
+.sbund button small{color:var(--gray);margin-left:5px;font-variant-numeric:tabular-nums}
+.sbund button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.sbund button[aria-pressed=true] small{color:#bdb8b0}
+.smeter{height:6px;background:var(--lg);display:flex;margin-top:8px}
+.smeter i{display:block;height:100%}
+.sleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--gray);margin-top:5px;letter-spacing:.03em}
+.sfil{display:flex;gap:6px;align-items:center;margin-top:8px}
+.sfil .chip{padding:5px 9px}
+.sync{font-size:11px;color:var(--gray);margin-left:auto;text-align:right;line-height:1.35}
+.sync b{color:var(--acc);font-weight:700}
+.sync button{border:1px solid var(--ink);background:#fff;font-size:12px;padding:4px 8px;margin-left:6px}
+.syr{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:5px 14px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--lg);background:var(--paper)}
+.srow.y{box-shadow:inset 4px 0 0 var(--ink);background:#fff}
+.srow.n{box-shadow:inset 4px 0 0 var(--acc)}
+.srow.n .st{text-decoration:line-through;color:var(--gray)}
+.srow .st{font-size:15px;line-height:1.5}
+.srow .st .sy{color:var(--gray);margin-right:5px}
+.srow .st a{text-decoration:none}
+.srow .st a.au{color:var(--link)}
+.srow .st a.ti{color:var(--img)}
+.srow .sm{font-size:11px;color:var(--gray);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+.srow .sm a{color:var(--gray)}
+.srow .sm .lk{color:var(--acc)}
+.stp{display:flex;gap:6px}
+.stp button{min-width:58px;min-height:44px;border:1.5px solid var(--line);font-weight:700;font-size:15px;color:var(--gray);background:#fff}
+.stp button.y[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.stp button.n[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.stp button:disabled{opacity:.55}
+.sub2{grid-column:1/-1;display:flex;gap:6px}
+.sub2 input{flex:1;min-width:0;font-size:16px;border:1px solid var(--line);padding:8px;background:#fff;color:var(--ink)}
+.sub2 button{border:1px solid var(--ink);padding:0 12px;font-size:13px;background:#fff}
+.smore{display:block;margin:14px auto;border:1px solid var(--ink);padding:9px 16px;font-size:13px;background:#fff}
+.sset{margin:18px 14px;font-size:13px;line-height:1.7;border:1px solid var(--line);background:#fff;padding:10px 12px}
+.sset summary{font-weight:700;cursor:pointer}
+.sset input{width:100%;font-size:16px;border:1px solid var(--line);padding:8px;margin:6px 0}
+.sset button{border:1px solid var(--ink);padding:6px 12px;margin-right:6px;background:#fff}
+.sset ol{padding-left:20px;margin:6px 0}
 @media (min-width:1200px){:root{--panel:460px}}
 </style>
 </head>
@@ -270,6 +312,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
     <button class="tab" role="tab" aria-selected="false" data-v="hik">比較法</button>
     <button class="tab" role="tab" aria-selected="false" data-v="geo">幾何学</button>
     <button class="tab" role="tab" aria-selected="false" data-v="phil">哲学</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="sel">選別</button>
   </div>
 </header>
 
@@ -316,6 +359,22 @@ main{flex:1;display:flex;min-height:0;position:relative}
   </section>
   <section class="view" id="view-phil">
     <div class="scroll" id="phil"></div>
+  </section>
+  <section class="view" id="view-sel"><div class="col">
+    <div class="vtools">
+      <div class="search"><span aria-hidden="true">⌕</span>
+        <input id="sq" type="search" placeholder="作者・作品・年" autocomplete="off" enterkeyhint="search"></div>
+      <div class="sbund" id="sbund" role="tablist"></div>
+      <div class="smeter" id="smeter"></div>
+      <div class="sleg" id="sleg"></div>
+      <div class="sfil">
+        <button class="chip" data-sf="todo" aria-pressed="true">未選択</button>
+        <button class="chip" data-sf="done" aria-pressed="false">選択済み</button>
+        <button class="chip" data-sf="all" aria-pressed="false">すべて</button>
+        <div class="sync" id="sync"></div>
+      </div>
+    </div>
+    <div class="scroll" id="sel"></div></div>
   </section>
   <aside class="side detail" id="side"><div class="placeholder">項目をタップすると<br>ここに詳細とリンクが出ます</div></aside>
 </main>
@@ -387,6 +446,7 @@ function apply(){
   ITEMS.forEach(it => {
     let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st));
     if (ok && q) ok = it.key.includes(q);
+    if (it.gone) ok = false;
     it.el.classList.toggle('hid', !ok); if (ok) n++;
   });
   document.querySelectorAll('#list .yr').forEach(y => y.classList.toggle('hid', !y.querySelector('.it:not(.hid)')));
@@ -838,15 +898,224 @@ function goHik(r){
   });
 }
 
+// ---------- 選別（追加作品 要／不要・☆→★・リンクなし URL 差し替え） ----------
+// 共有のデータベースは非公開リポジトリ ytmatsuda6/jibunshi。選んだら数秒後に1つの commit で
+//   selection/decisions.json（記録。{項目ID: {v, url, at}}）と jibunshi_data.json（年表）を書き換える。
+// 反映の決まりは tools/apply_selection.py と同じ。アクセストークンは各端末にだけ置く（localStorage）。
+const GH = 'https://api.github.com/repos/ytmatsuda6/jibunshi', GBR = 'main', DPATH = 'selection/decisions.json';
+const SBUND = [
+  {k:'added', name:'追加作品', yes:['要','keep'], no:['不要','drop'], help:'年表に残すか'},
+  {k:'star', name:'☆→★', yes:['★','star'], no:['外す','unstar'], help:'確認済みを★にするか'},
+  {k:'nolink', name:'リンクなし', url:true, help:'Wikipedia の URL を貼って差し替え'},
+];
+const loadJ = (k, d) => { try { return JSON.parse(store.get(k) || '') || d; } catch(e){ return d; } };
+let REMOTE = loadJ('jsel-remote', {}), PEND = loadJ('jsel-pend', {}), sb = store.get('jsel-b') || 'added', sf = 'todo', sMax = 150;
+let sKeep = new Set(), sTimer = null, sBusy = false, sMsg = '', sErr = '';
+const tok = () => store.get('jsel-tok') || '';
+const decOf = id => PEND[id] || REMOTE[id] || null;
+const locked = id => { const r = REMOTE[id]; return !!(r && r.v); };   // 年表へ反映済み（取り消しは Claude へ）
+const isWork = it => it.s !== '・';
+function sRows(k){
+  if (k === 'added') return ITEMS.filter(it => it.a0);
+  if (k === 'star') return ITEMS.filter(it => it.st0 === '☆');
+  return ITEMS.filter(it => !it.u0);
+}
+const sDone = (k, it) => { const d = decOf(it.id); return !!(d && (k === 'nolink' ? d.url : d.v)); };
+
+// 記録を年表の表示に重ねる（公開のデータが作り直されるまでの間も、選んだ結果で見せる）
+function overlay(){
+  ITEMS.forEach(it => {
+    const d = decOf(it.id) || {};
+    it.u = /^https?:\/\//.test(d.url || '') ? d.url : it.u0;
+    it.a = it.a0 && d.v !== 'keep'; it.gone = it.a0 && d.v === 'drop';
+    it.st = it.st0 === '☆' && d.v === 'star' ? '★' : it.st0 === '☆' && d.v === 'unstar' ? '' : it.st0;
+  });
+}
+let sRe = null;
+function refreshList(){
+  clearTimeout(sRe); sRe = setTimeout(() => {
+    const L = $("#list"), top = L.scrollTop; overlay(); build(); apply(); L.scrollTop = top;
+  }, 300);
+}
+
+function buildSel(){
+  const box = $('#sel'); if (!box || !ITEMS.length) return;
+  const t = SBUND.find(b => b.k === sb) || SBUND[0];
+  $('#sbund').innerHTML = SBUND.map(b => { const rs = sRows(b.k), n = rs.filter(it => sDone(b.k, it)).length;
+    return `<button role="tab" data-sb="${b.k}" aria-pressed="${b.k === t.k}">${esc(b.name)}<small>${n}/${rs.length}</small></button>`; }).join('');
+  const all = sRows(t.k), cy = all.filter(it => (decOf(it.id) || {}).v === (t.yes || [])[1]).length,
+        cn = all.filter(it => (decOf(it.id) || {}).v === (t.no || [])[1]).length, cu = all.filter(it => (decOf(it.id) || {}).url).length;
+  const w = v => (all.length ? v / all.length * 100 : 0).toFixed(2) + '%';
+  $('#smeter').innerHTML = t.url ? `<i style="width:${w(cu)};background:var(--img)"></i>`
+    : `<i style="width:${w(cy)};background:var(--ink)"></i><i style="width:${w(cn)};background:var(--acc)"></i>`;
+  $('#sleg').innerHTML = `<span>${esc(t.help)}</span>` + (t.url ? `<span>差し替え ${cu}</span>`
+    : `<span>${esc(t.yes[0])} ${cy}</span><span style="color:var(--acc)">${esc(t.no[0])} ${cn}</span><span>未選択 ${all.length - cy - cn}</span>`);
+  const q = $('#sq').value.trim().toLowerCase();
+  let rows = all.filter(it => (!q || it.key.includes(q)) && (sf === 'all' || sKeep.has(it.id) || (sf === 'todo') === !sDone(t.k, it)));   // 選んだ直後の行は、束や絞り込みを変えるまで残す
+  let h = '';
+  if (!rows.length) h = `<div class="placeholder">${sf === 'todo' && !q ? 'この束はすべて選び終えました' : '当てはまる項目がありません'}</div>`;
+  else {
+    const rest = rows.length - sMax; rows = rows.slice(0, sMax); let y = null;
+    rows.forEach(it => { if (it.y !== y){ y = it.y; h += `<div class="syr">${y}</div>`; } h += sRowHTML(t, it); });
+    if (rest > 0) h += `<button class="smore" id="smore">続きを表示（あと ${rest}件）</button>`;
+  }
+  h += setHTML();
+  const top = box.scrollTop; box.innerHTML = h; box.scrollTop = top;
+  syncLine();
+}
+function sRowHTML(t, it){
+  const d = decOf(it.id) || {}, lk = locked(it.id), cls = d.v === (t.yes || [])[1] ? 'y' : d.v === (t.no || [])[1] ? 'n' : '';
+  const q = it.au || it.t;
+  const body = isWork(it)
+    ? (it.au ? `<a class="au" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}</a>` : '') +
+      `<a class="ti" href="${esc(imgUrl(it.t))}" target="_blank" rel="noopener">${esc(it.wk)}</a>`
+    : `<a class="au" href="${esc(wikiUrl(it.u, it.t))}" target="_blank" rel="noopener">${esc(it.t)}</a>`;
+  const meta = [it.u ? (it.uc && !d.url ? 'リンク未確認' : '') : 'リンク未設定',
+    `<a href="https://ja.wikipedia.org/w/index.php?search=${encodeURIComponent(q)}" target="_blank" rel="noopener">Wikipedia検索</a>`,
+    `<a href="https://www.google.com/search?q=${encodeURIComponent(it.t)}" target="_blank" rel="noopener">Google検索</a>`,
+    d.url ? `差し替え：${esc(d.url)}` : '', lk ? '<span class="lk">年表へ反映済み</span>' : PEND[it.id] ? '<span class="lk">送信待ち</span>' : ''].filter(Boolean).join('<span>・</span>');
+  const stp = t.yes ? `<div class="stp">
+      <button class="y" data-sid="${it.id}" data-sv="${t.yes[1]}" aria-pressed="${d.v === t.yes[1]}"${lk ? ' disabled' : ''}>${esc(t.yes[0])}</button>
+      <button class="n" data-sid="${it.id}" data-sv="${t.no[1]}" aria-pressed="${d.v === t.no[1]}"${lk ? ' disabled' : ''}>${esc(t.no[0])}</button></div>` : '<div></div>';
+  const ub = t.url ? `<div class="sub2"><input type="url" inputmode="url" placeholder="差し替える URL（https://…）" value="${esc(d.url || '')}" data-su="${it.id}" aria-label="差し替える URL"><button data-ssave="${it.id}">差し替え</button></div>` : '';
+  return `<div class="srow ${cls}"><div><div class="st"><span class="sy">${it.s}</span>${body}</div><div class="sm">${meta}</div></div>${stp}${ub}</div>`;
+}
+function setHTML(){
+  const on = !!tok();
+  return `<details class="sset"${on ? '' : ' open'}><summary>端末の接続（共有のデータベース）${on ? '：接続済み' : '：未接続'}</summary>
+    <p>選んだ記録は、非公開のリポジトリ <b>ytmatsuda6/jibunshi</b> に保存され、どの端末からも同じ記録が見えます。保存のたびに年表（jibunshi_data.json）へそのまま反映されます。</p>
+    <p>使う端末ごとに、一度だけアクセストークンを貼ってください。</p>
+    <ol><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub のトークン作成</a>（Fine-grained）を開く</li>
+      <li>Repository access：Only select repositories → <b>jibunshi</b> だけ</li>
+      <li>Permissions：<b>Contents</b> を Read and write（ほかは触らない）</li>
+      <li>できたトークンを下に貼って「接続」</li></ol>
+    <input id="stok" type="password" autocomplete="off" placeholder="${on ? '接続済み（貼り替えるときだけ）' : 'github_pat_…'}">
+    <button id="stokSave">接続</button>${on ? '<button id="stokDel">この端末の接続を外す</button>' : ''}
+    <p style="color:var(--gray);font-size:12px">トークンはこの端末のブラウザの中（ytmatsuda6.github.io の保存領域）にだけ置かれ、チャットや公開リポジトリには出ません。年表のPDFは、次に Claude で作業するときに作り直されます。</p>
+    <p id="smsg" style="color:var(--acc)"></p></details>`;
+}
+function syncLine(){
+  const n = Object.keys(PEND).length, el = $('#sync'); if (!el) return;
+  el.innerHTML = !tok() ? '<b>未接続</b>（下の「端末の接続」）'
+    : sBusy ? '年表へ反映中…'
+    : sErr ? `<b>${esc(sErr)}</b><button id="ssend">再送</button>`
+    : n ? `送信待ち ${n}件<button id="ssend">今すぐ反映</button>` : (sMsg || '記録は共有済み');
+}
+
+function decide(id, body){
+  if (locked(id) && body.v !== REMOTE[id].v) return;
+  const r = REMOTE[id] || {};
+  if ((body.v || '') === (r.v || '') && (body.url || '') === (r.url || '')) delete PEND[id];
+  else PEND[id] = {v: body.v || '', url: body.url || '', at: new Date().toISOString()};
+  store.set('jsel-pend', JSON.stringify(PEND)); sErr = ''; sKeep.add(id);
+  buildSel(); refreshList();
+  clearTimeout(sTimer); if (tok()) sTimer = setTimeout(flush, 4000);
+}
+
+// ---- GitHub（非公開リポジトリ）を共有のデータベースとして使う ----
+async function gh(path, opt = {}, raw = false){
+  const r = await fetch(GH + path, Object.assign({cache: 'no-store'}, opt, {headers: Object.assign({
+    Authorization: 'Bearer ' + tok(), 'X-GitHub-Api-Version': '2022-11-28',
+    Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json'}, opt.body ? {'Content-Type': 'application/json'} : {})}));
+  if (!r.ok){ const e = new Error(r.status === 401 ? 'トークンが無効です' : r.status === 403 || r.status === 404 && !raw ? '権限がありません（Contents: Read and write）' : 'GitHub ' + r.status); e.status = r.status; throw e; }
+  return raw ? r.text() : r.json();
+}
+async function headSha(){ return (await gh(`/git/ref/heads/${GBR}`)).object.sha; }
+async function readRemote(ref){
+  try { return JSON.parse(await gh(`/contents/${DPATH}?ref=${ref}`, {}, true)); }
+  catch(e){ if (e.status === 404) return {}; throw e; }
+}
+async function sha1(s){
+  const b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12);
+}
+// tools/apply_selection.py と同じ決まり（＋年に「・」があるのに作品が無くなる不要は見送る：ルール2）
+async function applyTo(d, dec){
+  const n = {keep:0, drop:0, star:0, unstar:0, url:0, skip:0}, ids = [];
+  for (const it of d.items) ids.push(await sha1(`${it.sym}|${it.year}|${it.text}`));
+  const works = {}, evs = {};
+  d.items.forEach((it, k) => { if (it.sym === '・') evs[it.year] = 1;
+    else if (!(it.added && (dec[ids[k]] || {}).v === 'drop')) works[it.year] = (works[it.year] || 0) + 1; });
+  const out = [];
+  d.items.forEach((it, k) => {
+    const x = dec[ids[k]] || {}, v = x.v || '', url = (x.url || '').trim();
+    if (url.startsWith('http') && url !== it.url){ it.url = url; delete it.url_unchecked; n.url++; }
+    if (it.added && v === 'drop'){
+      if (evs[it.year] && !works[it.year]){ n.skip++; works[it.year] = 1; } else { n.drop++; return; }
+    }
+    if (it.added && v === 'keep'){ delete it.added; n.keep++; }
+    if (it.star === '☆' && v === 'star'){ it.star = '★'; n.star++; }
+    if (it.star === '☆' && v === 'unstar'){ it.star = ''; n.unstar++; }
+    out.push(it);
+  });
+  d.items = out; return n;
+}
+async function flush(){
+  clearTimeout(sTimer);
+  if (sBusy || !tok() || !Object.keys(PEND).length) return;
+  sBusy = true; sErr = ''; syncLine();
+  const sent = Object.assign({}, PEND);
+  try {
+    for (let tryN = 0; ; tryN++){
+      const head = await headSha(), base = (await gh(`/git/commits/${head}`)).tree.sha;
+      const remote = await readRemote(head), merged = Object.assign({}, remote, sent);
+      const d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true));
+      const n = await applyTo(d, merged);
+      const blob = async c => (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: c, encoding: 'utf-8'})})).sha;
+      const b1 = await blob(JSON.stringify(merged, null, 1)), b2 = await blob(JSON.stringify(d, null, 1));
+      const tree = (await gh('/git/trees', {method: 'POST', body: JSON.stringify({base_tree: base, tree: [
+        {path: DPATH, mode: '100644', type: 'blob', sha: b1}, {path: 'jibunshi_data.json', mode: '100644', type: 'blob', sha: b2}]})})).sha;
+      const msg = `選別を反映（アプリ）：要 ${n.keep}・不要 ${n.drop}・★ ${n.star}・☆外し ${n.unstar}・URL ${n.url}` + (n.skip ? `・見送り ${n.skip}` : '');
+      const c = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: msg, tree, parents: [head]})})).sha;
+      try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: c, force: false})}); }
+      catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }   // ほかの端末と同時：取り直してもう一度
+      REMOTE = merged; store.set('jsel-remote', JSON.stringify(REMOTE));
+      Object.keys(sent).forEach(id => { if (JSON.stringify(PEND[id]) === JSON.stringify(sent[id])) delete PEND[id]; });
+      store.set('jsel-pend', JSON.stringify(PEND));
+      sMsg = `年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）` + (n.skip ? `。その年の作品が無くなる「不要」${n.skip}件は見送り` : '');
+      break;
+    }
+  } catch(e){ sErr = '反映できませんでした：' + e.message; }
+  sBusy = false; buildSel(); refreshList();
+  if (Object.keys(PEND).length && !sErr) sTimer = setTimeout(flush, 1500);
+}
+async function pullRemote(){
+  if (!tok()) return;
+  try { REMOTE = await readRemote(await headSha()); store.set('jsel-remote', JSON.stringify(REMOTE));
+    Object.keys(PEND).forEach(id => { const r = REMOTE[id]; if (r && r.v === PEND[id].v && (r.url || '') === (PEND[id].url || '')) delete PEND[id]; });
+    store.set('jsel-pend', JSON.stringify(PEND)); sErr = '';
+  } catch(e){ sErr = e.message; }
+  if ($('#view-sel').classList.contains('on')) buildSel();
+  refreshList(); if (Object.keys(PEND).length) flush();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sb]'); if (b){ sb = b.dataset.sb; store.set('jsel-b', sb); sMax = 150; sKeep.clear(); $('#sel').scrollTop = 0; buildSel(); return; }
+  const f = e.target.closest('[data-sf]'); if (f){ sf = f.dataset.sf; document.querySelectorAll('[data-sf]').forEach(x => x.setAttribute('aria-pressed', x === f)); sMax = 150; sKeep.clear(); buildSel(); return; }
+  const st = e.target.closest('[data-sid]'); if (st){ const id = st.dataset.sid, cur = decOf(id) || {};
+    decide(id, {v: cur.v === st.dataset.sv ? '' : st.dataset.sv, url: cur.url || ''}); return; }
+  const sv = e.target.closest('[data-ssave]'); if (sv){ const id = sv.dataset.ssave, v = document.querySelector(`[data-su="${id}"]`).value.trim();
+    if (v && !/^https?:\/\//.test(v)){ sErr = 'URL は https:// から貼ってください'; syncLine(); return; }
+    decide(id, {v: (decOf(id) || {}).v || '', url: v}); return; }
+  if (e.target.id === 'smore'){ sMax += 150; buildSel(); return; }
+  if (e.target.id === 'ssend'){ flush(); return; }
+  if (e.target.id === 'stokSave'){ const v = $('#stok').value.trim(); if (!v) return;
+    store.set('jsel-tok', v); $('#stok').value = ''; sErr = ''; buildSel(); pullRemote().then(() => {
+      const m = $('#smsg'); if (m) m.textContent = sErr ? '接続できませんでした：' + sErr : '接続しました'; }); return; }
+  if (e.target.id === 'stokDel'){ try { localStorage.removeItem('jsel-tok'); } catch(x){} buildSel(); return; }
+});
+document.addEventListener('input', e => { if (e.target.id === 'sq'){ sMax = 150; sKeep.clear(); buildSel(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else pullRemote(); });
+
 // ---------- タブ ----------
 function goTab(v){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
-  ['list','chok','hik','geo','phil'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
+  ['list','chok','hik','geo','phil','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
   $('#tools').style.display = v === 'list' ? '' : 'none';
   $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo') ? '' : 'none';
   if (wide()) $('#side').innerHTML = PH;
   hide();
-  if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo();
+  if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo(); if (v === 'sel') buildSel();
   store.set('jt', v);
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => goTab(t.dataset.v)));
@@ -855,9 +1124,10 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
 fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   D = d;
   ITEMS = d.items.map((r, i) => {
-    const [y, s, dd, t, st, u, a] = r;
+    const [y, s, dd, t, st, u, a, id, uc] = r;
     const [au, wk] = s === '・' ? ['', t] : splitWork(t);
-    return {i, y, s, d: dd, t, st, u, a: a === 'a', au, wk, key: (y + ' ' + t).toLowerCase()};
+    return {i, y, s, d: dd, t, st, u, a: a === 'a', au, wk, key: (y + ' ' + t).toLowerCase(),
+            id, uc: uc === 'u', st0: st, u0: u, a0: a === 'a'};
   });
   // 年表データに入っている画像（PC の Chrome で探した結果）を、端末の記録より先に使う
   Object.entries(d.wi || {}).forEach(([n, [t, f, th, l, a]]) => {
@@ -869,14 +1139,14 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   if (d.wdate) ITEMS.forEach(it => { if (it.s !== '・' && !WI[wkey(it)]) WI[wkey(it)] = {none: d.wdate}; });
   $('#last').textContent = ITEMS[ITEMS.length - 1].y;
   $('#ver').textContent = '更新 ' + d.built;
-  build(); buildPhil();
+  overlay(); build(); buildPhil();
   try { JSON.parse(store.get('jf') || '[]').forEach(f => { if (f === '画') return; F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
   apply();
   const hy = location.hash.match(/^#(\d{4})$/);
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
   else if (store.get('jy')) list.scrollTop = +store.get('jy');
-  if (['phil','chok','hik','geo'].includes(store.get('jt'))) goTab(store.get('jt'));
-  railCur();
+  if (['phil','chok','hik','geo','sel'].includes(store.get('jt'))) goTab(store.get('jt'));
+  railCur(); pullRemote();
 }).catch(() => { $('#list').innerHTML = '<div class="placeholder">データを読み込めませんでした</div>'; });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
