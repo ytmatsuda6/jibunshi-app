@@ -1,6 +1,6 @@
 // オフラインでも開けるようにする。ページの枠は保存しておき、年表データは毎回新しいものを取りに行く（つながらなければ保存分）。
-const CACHE = 'jibunshi-v1';
-const SHELL = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jibunshi-v2';
+const SHELL = ['./', 'index.html', 'manifest.json', 'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
