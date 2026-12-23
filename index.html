@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="自分史">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>自分史（1433〜）</title>
+<meta name="claude:search" content="1433年から現在までの作品と出来事を並べた年表を、スマホやiPadで指でたどって読むページ。美術・建築・芸能・文芸・歴史の記号やお気に入りで絞り込み、作者や作品名で検索し、右端の世紀のレールをなぞって移動できる。項目をタップするとWikipediaと画像検索へのリンクが開き、くじで作品を1つ選ぶこともできる。黒い見出し帯と生成りの地のミニマルな年表アプリ。">
+<style>
+/* 色は tools/a3_layout_kit.py と同じ 3色＋グレー */
+:root{
+  --ink:#1a1a1a; --gray:#7a7a7a; --lg:#e9e7e3; --line:#cfcac2; --paper:#f6f4f0; --acc:#c8102e;
+  --link:#1a5fb4; --img:#26734d;
+  --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
+  --rail:34px; --panel:400px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
+  font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+  -webkit-text-size-adjust:100%;font-feature-settings:"palt" 1}
+body{display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit}
+
+/* ---------- 見出し（上の帯） ---------- */
+header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px) 14px 0}
+.hrow{display:flex;align-items:flex-end;gap:10px}
+.ttl{font-size:21px;font-weight:700;letter-spacing:.04em;line-height:1}
+.sub{font-size:11px;color:#bdb8b0;letter-spacing:.08em;padding-bottom:2px}
+.sp{flex:1}
+.kuji{font-size:13px;font-weight:600;border:1px solid #fff;padding:6px 12px;line-height:1}
+.kuji:active{background:#fff;color:var(--ink)}
+.tabs{display:flex;gap:22px;margin-top:12px}
+.tab{font-size:14px;padding:8px 0 9px;color:#9c978f;border-bottom:3px solid transparent;font-weight:600}
+.tab[aria-selected=true]{color:#fff;border-bottom-color:#fff}
+
+/* ---------- 絞り込み ---------- */
+.tools{flex:none;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 14px 8px}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);padding:0 10px}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.search input{flex:1;border:0;outline:0;background:none;font-size:16px;padding:9px 0;min-width:0;color:var(--ink)}
+.search .clr{color:var(--gray);font-size:18px;padding:4px;display:none}
+.search.on .clr{display:block}
+.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:13px;border:1px solid var(--line);background:#fff;padding:6px 10px;white-space:nowrap;line-height:1.1}
+.chip b{font-weight:400;margin-right:3px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.st[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+.count{font-size:11px;color:var(--gray);margin-top:6px;letter-spacing:.04em}
+
+/* ---------- 本体 ---------- */
+main{flex:1;display:flex;min-height:0;position:relative}
+.view{flex:1;min-width:0;position:relative;display:none}
+.view.on{display:flex}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding-bottom:calc(var(--bot) + 40px)}
+
+/* 年表 */
+#list{padding-right:var(--rail)}
+.cen{position:sticky;top:0;z-index:3;background:var(--ink);color:#fff;display:flex;align-items:baseline;gap:10px;
+  padding:7px 14px;font-weight:700;font-size:15px;letter-spacing:.06em}
+.cen small{font-size:11px;font-weight:400;color:#bdb8b0;letter-spacing:.06em}
+.yr{display:grid;grid-template-columns:62px 1fr;border-bottom:1px solid var(--lg);
+  content-visibility:auto;contain-intrinsic-size:auto 90px}
+.yr>h3{margin:0;font-size:15px;font-weight:700;padding:11px 0 0 14px;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;align-self:start;position:sticky;top:31px}
+.yr>ul{list-style:none;margin:0;padding:6px 12px 8px 0}
+.it{display:flex;gap:7px;padding:5px 0;font-size:14.5px;line-height:1.5;cursor:pointer;border-radius:2px}
+.it:active,.it.sel{background:var(--lg)}
+.it .s{flex:none;width:1.1em;text-align:center;color:var(--ink)}
+.it .t{min-width:0}
+.it .au{color:var(--gray);font-size:12.5px;display:block;line-height:1.35}
+.it .wk{font-weight:600}
+.it .star{color:var(--acc);margin-left:3px;font-weight:700}
+.it .new{font-size:10px;color:var(--gray);border:1px solid var(--line);padding:0 3px;margin-left:5px;vertical-align:2px;font-weight:400}
+.it.ev{color:#55524d;font-size:13.5px}
+.it.ev .s{color:var(--gray)}
+.it .d{font-variant-numeric:tabular-nums;color:var(--gray);margin-right:5px;font-size:12px}
+.hid{display:none!important}
+.empty{position:absolute;left:0;right:var(--rail);top:30px;padding:40px 20px;text-align:center;color:var(--gray);font-size:14px;display:none}
+
+/* 世紀のレール（指でなぞって移動） */
+.rail{position:absolute;right:0;top:0;bottom:0;width:var(--rail);display:flex;flex-direction:column;
+  justify-content:center;align-items:stretch;touch-action:none;user-select:none;-webkit-user-select:none;z-index:5;
+  padding-bottom:var(--bot)}
+.rail span{flex:0 1 46px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+  color:var(--gray);font-variant-numeric:tabular-nums}
+.rail span.cur{color:var(--ink)}
+.rail span.cur::before{content:"";width:3px;height:14px;background:var(--acc);margin-right:3px}
+.bubble{position:absolute;right:calc(var(--rail) + 10px);top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;
+  font-size:26px;font-weight:700;padding:10px 16px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:6;
+  font-variant-numeric:tabular-nums}
+.bubble.on{opacity:1}
+
+/* 哲学 */
+#phil{padding:0 0 calc(var(--bot) + 40px)}
+.ph{max-width:720px;margin:0 auto}
+.ph .hero{padding:26px 18px 22px;font-size:21px;line-height:1.65;font-weight:700;border-bottom:3px solid var(--ink)}
+.ph h2{margin:0;background:var(--ink);color:#fff;font-size:14px;letter-spacing:.08em;padding:7px 18px;position:sticky;top:0;z-index:2}
+.ph p{margin:0;padding:12px 18px;font-size:15px;line-height:1.85;border-bottom:1px solid var(--lg)}
+.ph p.big{font-size:17px;font-weight:600}
+.ph .lg{font-size:14px}
+.ph details{border-bottom:1px solid var(--line);background:#fff}
+.ph summary{list-style:none;padding:13px 18px;font-size:15px;display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.ph summary::-webkit-details-marker{display:none}
+.ph summary .n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc);flex:none;width:2.4em}
+.ph summary .k{font-weight:700;flex:1}
+.ph summary .dt{font-size:11px;color:var(--gray);flex:none}
+.ph summary::after{content:"＋";color:var(--gray);flex:none}
+.ph details[open] summary::after{content:"－"}
+.ph details .body{padding:0 18px 16px 18px;font-size:14.5px;line-height:1.9}
+.ref{color:var(--acc);font-weight:700;text-decoration:none;white-space:nowrap}
+.ph .foot{padding:18px;font-size:11px;color:var(--gray)}
+.flash{animation:fl 1.2s}
+@keyframes fl{0%{background:#f3d9dc}100%{background:#fff}}
+
+/* ---------- 詳細（スマホ＝下から出るシート／iPad横＝右の列） ---------- */
+.detail{background:#fff;display:flex;flex-direction:column}
+.dhead{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);gap:10px}
+.dhead .yy{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.dhead .g{font-size:12px;color:var(--gray)}
+.dhead .x{font-size:22px;color:var(--gray);padding:4px 6px}
+.dbody{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(var(--bot) + 20px)}
+.dsym{font-size:13px;color:var(--gray);margin-bottom:4px}
+.dau{font-size:14px;color:var(--gray)}
+.dwk{font-size:22px;font-weight:700;line-height:1.45;margin:2px 0 4px}
+.dwk .star{color:var(--acc)}
+.dnote{font-size:12px;color:var(--gray);margin:6px 0 0}
+.acts{display:flex;flex-direction:column;gap:8px;margin:16px 0 4px}
+.act{display:flex;align-items:center;justify-content:space-between;text-decoration:none;border:1px solid var(--ink);
+  padding:12px 14px;font-size:14px;font-weight:600}
+.act:active{background:var(--ink);color:#fff}
+.act small{font-weight:400;color:var(--gray);font-size:11px}
+.same{margin-top:22px}
+.same h4{margin:0 0 6px;font-size:12px;letter-spacing:.08em;background:var(--ink);color:#fff;padding:5px 10px;font-weight:600}
+.same .it{font-size:13.5px}
+.placeholder{flex:1;display:flex;align-items:center;justify-content:center;color:var(--gray);font-size:13px;padding:30px;text-align:center;line-height:1.8}
+
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;max-height:82vh;transform:translateY(105%);
+  transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.sheet.on{transform:none}
+.sheet .grab{width:40px;height:4px;background:var(--line);border-radius:2px;margin:8px auto 0}
+.scrim{position:fixed;inset:0;background:rgba(26,26,26,.35);z-index:19;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.side{display:none}
+
+/* iPad 横・広い画面：年表と詳細の2列 */
+@media (min-width:900px){
+  header{padding-left:22px;padding-right:22px}
+  .tools{padding-left:22px;padding-right:22px}
+  .side{display:flex;flex:none;width:var(--panel);border-left:1px solid var(--line)}
+  .sheet,.scrim{display:none}
+  .it{font-size:15px}
+  .yr{grid-template-columns:74px 1fr}
+  .yr>h3{padding-left:22px}
+  .cen{padding-left:22px}
+  #view-phil .side{display:none}
+}
+@media (min-width:1200px){:root{--panel:460px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="ttl">自分史</div><div class="sub">1433 — <span id="last">2026</span>　分解の決議</div>
+    <div class="sp"></div>
+    <button class="kuji" id="kuji" aria-label="年表から作品をくじで選ぶ">くじ</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="phil">哲学</button>
+  </div>
+</header>
+
+<div class="tools" id="tools">
+  <div class="search" id="sbox"><span aria-hidden="true">⌕</span>
+    <input id="q" type="search" placeholder="作者・作品・出来事・年" autocomplete="off" enterkeyhint="search">
+    <button class="clr" id="clr" aria-label="消す">×</button></div>
+  <div class="chips" id="chips">
+    <button class="chip" data-f="◆" aria-pressed="false"><b>◆</b>美術</button>
+    <button class="chip" data-f="■" aria-pressed="false"><b>■</b>建築</button>
+    <button class="chip" data-f="●" aria-pressed="false"><b>●</b>芸能</button>
+    <button class="chip" data-f="▼" aria-pressed="false"><b>▼</b>文芸</button>
+    <button class="chip" data-f="・" aria-pressed="false"><b>・</b>歴史</button>
+    <button class="chip st" data-f="★" aria-pressed="false">★お気に入り</button>
+    <button class="chip st" data-f="☆" aria-pressed="false">☆確認済み</button>
+  </div>
+  <div class="count" id="count"></div>
+</div>
+
+<main>
+  <section class="view on" id="view-list">
+    <div class="scroll" id="list"></div>
+    <div class="empty" id="empty">当てはまる項目がありません<br><button class="chip" id="reset" style="margin-top:12px">絞り込みと検索を解除</button></div>
+    <div class="rail" id="rail" aria-label="世紀へ移動"></div>
+    <div class="bubble" id="bubble"></div>
+  </section>
+  <section class="view" id="view-phil">
+    <div class="scroll" id="phil"></div>
+  </section>
+  <aside class="side detail" id="side"><div class="placeholder">項目をタップすると<br>ここに詳細とリンクが出ます</div></aside>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet detail" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetIn"></div></div>
+
+<script>
+'use strict';
+const SYM = {'◆':'美術｜造形的','■':'建築｜空間的','●':'芸能｜身体的','▼':'文芸｜記述的','・':'歴史'};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+               set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const wide = () => matchMedia('(min-width:900px)').matches;
+
+let D, ITEMS = [], sel = null;
+
+// 作者「作品」 → [作者, 「作品」]（build_jibunshi.split_work と同じ）
+function splitWork(t){
+  const ks = [t.indexOf('「'), t.indexOf('『')].filter(k => k >= 0);
+  const i = ks.length ? Math.min(...ks) : -1;
+  return i > 0 ? [t.slice(0, i), t.slice(i)] : ['', t];
+}
+const wikiUrl = (u, q) => u || 'https://ja.wikipedia.org/w/index.php?search=' + encodeURIComponent(q);
+const imgUrl = q => 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(q);
+
+function rowHTML(it){
+  const ev = it.s === '・';
+  const d = it.d ? `<span class="d">${esc(it.d)}</span>` : '';
+  if (ev) return `<li class="it ev" data-i="${it.i}"><span class="s">・</span><span class="t">${d}${esc(it.t)}</span></li>`;
+  return `<li class="it" data-i="${it.i}"><span class="s">${it.s}</span><span class="t">` +
+    (it.au ? `<span class="au">${esc(it.au)}</span>` : '') +
+    `<span class="wk">${esc(it.wk)}</span>` +
+    (it.st ? `<span class="star">${it.st}</span>` : '') +
+    (it.a ? `<span class="new">選別待ち</span>` : '') + `</span></li>`;
+}
+
+function build(){
+  const list = $('#list'); let html = '', cen = null, yr = null;
+  ITEMS.forEach(it => {
+    const c = Math.floor(it.y / 100) + 1;
+    if (c !== cen){
+      if (yr !== null) html += '</ul></div>';
+      yr = null; cen = c;
+      html += `<div class="cen" id="c${c}" data-c="${c}">${c}世紀<small>${(c-1)*100}–${(c-1)*100+99}</small></div>`;
+    }
+    if (it.y !== yr){
+      if (yr !== null) html += '</ul></div>';
+      yr = it.y;
+      html += `<div class="yr" id="y${yr}" data-y="${yr}"><h3>${yr}</h3><ul>`;
+    }
+    html += rowHTML(it);
+  });
+  html += '</ul></div>';
+  list.innerHTML = html;
+  ITEMS.forEach(it => it.el = list.querySelector(`[data-i="${it.i}"]`));
+  // レール
+  const cs = [...new Set(ITEMS.map(it => Math.floor(it.y / 100) + 1))];
+  $('#rail').innerHTML = cs.map(c => `<span data-c="${c}">${c}</span>`).join('');
+}
+
+// ---------- 絞り込み ----------
+const F = new Set();
+function apply(){
+  const q = $('#q').value.trim().toLowerCase();
+  const syms = [...F].filter(f => SYM[f]), stars = [...F].filter(f => f === '★' || f === '☆');
+  let n = 0;
+  ITEMS.forEach(it => {
+    let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st));
+    if (ok && q) ok = it.key.includes(q);
+    it.el.classList.toggle('hid', !ok); if (ok) n++;
+  });
+  document.querySelectorAll('#list .yr').forEach(y => y.classList.toggle('hid', !y.querySelector('.it:not(.hid)')));
+  document.querySelectorAll('#list .cen').forEach(c => {
+    let e = c.nextElementSibling, any = false;
+    while (e && !e.classList.contains('cen')){ if (!e.classList.contains('hid')) { any = true; break; } e = e.nextElementSibling; }
+    c.classList.toggle('hid', !any);
+  });
+  document.querySelectorAll('#rail span').forEach(s => {
+    const c = $('#c' + s.dataset.c); s.style.opacity = c && !c.classList.contains('hid') ? 1 : .25;
+  });
+  const filtered = q || F.size;
+  $('#count').textContent = filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
+    `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
+  $('#empty').style.display = n ? 'none' : 'block';
+  $('#sbox').classList.toggle('on', !!q);
+  store.set('jf', JSON.stringify([...F]));
+  railCur();
+}
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const f = b.dataset.f; F.has(f) ? F.delete(f) : F.add(f);
+  b.setAttribute('aria-pressed', F.has(f)); apply();
+});
+let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 120); });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('#clr').addEventListener('click', () => { $('#q').value = ''; apply(); });
+$('#reset').addEventListener('click', () => { F.clear(); document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; apply(); });
+
+// ---------- 世紀のレール ----------
+const rail = $('#rail'), bubble = $('#bubble'), list = $('#list');
+function railJump(e){
+  const spans = [...rail.children].filter(s => s.style.opacity != .25);
+  if (!spans.length) return;
+  const r = rail.getBoundingClientRect(), first = spans[0].getBoundingClientRect(), last = spans[spans.length-1].getBoundingClientRect();
+  const y = Math.min(Math.max(e.clientY, first.top), last.bottom - 1);
+  const k = Math.min(spans.length - 1, Math.floor((y - first.top) / ((last.bottom - first.top) / spans.length)));
+  const c = spans[k].dataset.c, el = $('#c' + c);
+  if (el) list.scrollTop = el.offsetTop;
+  bubble.textContent = c + '世紀'; bubble.classList.add('on');
+}
+rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); railJump(e); });
+rail.addEventListener('pointermove', e => { if (rail.hasPointerCapture(e.pointerId)) railJump(e); });
+const railEnd = () => setTimeout(() => bubble.classList.remove('on'), 350);
+rail.addEventListener('pointerup', railEnd); rail.addEventListener('pointercancel', railEnd);
+function railCur(){
+  const cs = [...document.querySelectorAll('#list .cen:not(.hid)')]; let cur = cs[0];
+  for (const c of cs){ if (c.offsetTop <= list.scrollTop + 4) cur = c; else break; }
+  rail.querySelectorAll('span').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
+}
+let st; list.addEventListener('scroll', () => { railCur(); clearTimeout(st); st = setTimeout(() => store.set('jy', list.scrollTop), 300); }, {passive:true});
+
+// ---------- 詳細 ----------
+function detailHTML(it){
+  const ev = it.s === '・';
+  let acts = '';
+  if (ev){
+    acts = `<a class="act" href="${esc(wikiUrl(it.u, it.t.split('、')[0]))}" target="_blank" rel="noopener">Wikipediaで読む<small>${it.u ? '' : '検索'}↗</small></a>`;
+  } else {
+    if (it.au) acts += `<a class="act" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}｜Wikipedia<small>${it.u ? '' : '検索'}↗</small></a>`;
+    acts += `<a class="act" href="${esc(imgUrl((it.au + ' ' + it.wk.replace(/[「」『』]/g, ' ')).trim()))}" target="_blank" rel="noopener">${esc(it.wk)}｜画像検索<small>↗</small></a>`;
+    if (!it.au && it.u) acts += `<a class="act" href="${esc(it.u)}" target="_blank" rel="noopener">Wikipedia<small>↗</small></a>`;
+  }
+  const same = ITEMS.filter(o => o.y === it.y && o !== it);
+  const notes = [];
+  if (it.a) notes.push('選別待ちの追加作品');
+  if (!it.u) notes.push('† リンク先が未設定（Wikipediaの検索が開きます）');
+  return `<div class="dhead"><div class="yy">${it.y}${it.d ? '<span style="font-size:14px;color:var(--gray)">.' + esc(it.d) + '</span>' : ''}</div>
+      <div class="g">${it.s} ${SYM[it.s]}</div><div class="sp"></div><button class="x" data-close aria-label="閉じる">×</button></div>
+    <div class="dbody">
+      ${ev ? `<div class="dwk" style="font-size:19px">${esc(it.t)}</div>`
+           : `${it.au ? `<div class="dau">${esc(it.au)}</div>` : ''}<div class="dwk">${esc(it.wk)}${it.st ? `<span class="star"> ${it.st}</span>` : ''}</div>`}
+      ${notes.map(n => `<p class="dnote">${esc(n)}</p>`).join('')}
+      <div class="acts">${acts}</div>
+      ${same.length ? `<div class="same"><h4>${it.y}年のほかの項目</h4><ul style="list-style:none;margin:0;padding:0">${same.map(rowHTML).join('')}</ul></div>` : ''}
+    </div>`;
+}
+function show(it, scroll){
+  sel && sel.el.classList.remove('sel');
+  sel = it; it.el.classList.add('sel');
+  if (scroll){
+    if (it.el.classList.contains('hid')){ F.clear(); document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; apply(); }
+    const yr = it.el.closest('.yr');
+    list.scrollTop = Math.max(0, yr.offsetTop - 40);
+  }
+  if (wide()){ $('#side').innerHTML = detailHTML(it); $('#side .dbody').scrollTop = 0; }
+  else { $('#sheetIn').innerHTML = detailHTML(it); $('#sheet').classList.add('on'); $('#scrim').classList.add('on'); }
+  history.replaceState(null, '', '#' + it.y);
+}
+function hide(){ $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); }
+function onPick(e){
+  if (e.target.closest('[data-close]')) { wide() ? ($('#side').innerHTML = '<div class="placeholder">項目をタップすると<br>ここに詳細とリンクが出ます</div>', sel && sel.el.classList.remove('sel')) : hide(); return; }
+  const li = e.target.closest('.it'); if (!li) return;
+  const it = ITEMS[+li.dataset.i];
+  show(it, !!e.target.closest('.same'));
+}
+list.addEventListener('click', onPick); $('#side').addEventListener('click', onPick); $('#sheet').addEventListener('click', onPick);
+$('#scrim').addEventListener('click', hide);
+// シートを下へなぞって閉じる
+(() => { const s = $('#sheet'); let y0 = null;
+  s.addEventListener('touchstart', e => { const b = s.querySelector('.dbody'); y0 = (!b || b.scrollTop <= 0) ? e.touches[0].clientY : null; }, {passive:true});
+  s.addEventListener('touchmove', e => { if (y0 === null) return; const dy = e.touches[0].clientY - y0; if (dy > 0) s.style.transform = `translateY(${dy}px)`; }, {passive:true});
+  s.addEventListener('touchend', e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; s.style.transform = ''; if (dy > 90) hide(); y0 = null; });
+})();
+
+// ---------- くじ（0層のノーテーション：年表から作品を選ぶ） ----------
+$('#kuji').addEventListener('click', () => {
+  goTab('list');
+  let pool = ITEMS.filter(it => it.s !== '・' && !it.el.classList.contains('hid'));
+  if (!pool.length) pool = ITEMS.filter(it => it.s !== '・');
+  const it = pool[Math.floor(Math.random() * pool.length)];
+  show(it, true);
+  it.el.animate([{background:'#f3d9dc'},{background:'transparent'}], {duration:1400});
+});
+
+// ---------- 哲学 ----------
+function inline(s){
+  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/＊(\d+)/g, (m, n) => `<a class="ref" href="#note${n}" data-n="${n}">＊${n}</a>`);
+}
+function buildPhil(){
+  const P = D.phil, el = $('#phil');
+  if (!P.heads.length){ el.innerHTML = '<div class="ph"><p>哲学のデータがありません</p></div>'; return; }
+  let h = '<div class="ph">';
+  h += `<div class="hero">${inline(P.heads[0][1].join(''))}</div>`;
+  P.heads.slice(1).forEach(([head, ps]) => {
+    const notes = ps.filter(p => p.startsWith('＊')), body = ps.filter(p => !p.startsWith('＊'));
+    h += `<h2>${esc(head)}</h2>`;
+    body.forEach(p => h += `<p class="${head.includes('直観力') ? 'big' : head.includes('凡例') ? 'lg' : ''}">${inline(p)}</p>`);
+    if (notes.length){
+      h += `<h2>注　＊1〜＊${notes.length}</h2>`;
+      notes.forEach(p => {
+        const m = p.match(/^＊(\d+)｜(?:\*\*)?(.+?)(?:\*\*)?：([\s\S]*)$/);
+        const n = m ? m[1] : '', k = m ? m[2] : '', rest = m ? m[3] : p;
+        const ds = [...rest.matchAll(/（(\d{4}-\d{2}-\d{2})[^）]*）/g)], dt = ds.length ? ds[ds.length - 1][1] : '';
+        h += `<details id="note${n}"><summary><span class="n">＊${n}</span><span class="k">${esc(k)}</span><span class="dt">${dt}</span></summary><div class="body">${inline(rest)}</div></details>`;
+      });
+    }
+  });
+  if (P.added.length){ h += '<h2>追記｜哲学の文</h2>'; P.added.forEach((s, i) => h += `<p>${i+1}. ${inline(s)}</p>`); }
+  h += `<div class="foot">出典：jibunshi リポジトリ CLAUDE.md「自分史の哲学」／ 更新 ${esc(D.built)}</div></div>`;
+  el.innerHTML = h;
+}
+$('#phil').addEventListener('click', e => {
+  const a = e.target.closest('.ref'); if (!a) return;
+  e.preventDefault();
+  const d = $('#note' + a.dataset.n); if (!d) return;
+  d.open = true; $('#phil').scrollTop = d.offsetTop - 34;
+  d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash');
+});
+
+// ---------- タブ ----------
+function goTab(v){
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
+  $('#view-list').classList.toggle('on', v === 'list'); $('#view-phil').classList.toggle('on', v === 'phil');
+  $('#tools').style.display = v === 'list' ? '' : 'none';
+  $('#side').style.display = v === 'list' ? '' : 'none';
+  if (v !== 'list') hide();
+  store.set('jt', v);
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => goTab(t.dataset.v)));
+
+// ---------- 読み込み ----------
+fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
+  D = d;
+  ITEMS = d.items.map((r, i) => {
+    const [y, s, dd, t, st, u, a] = r;
+    const [au, wk] = s === '・' ? ['', t] : splitWork(t);
+    return {i, y, s, d: dd, t, st, u, a: a === 'a', au, wk, key: (y + ' ' + t).toLowerCase()};
+  });
+  $('#last').textContent = ITEMS[ITEMS.length - 1].y;
+  build(); buildPhil();
+  try { JSON.parse(store.get('jf') || '[]').forEach(f => { F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
+  apply();
+  const hy = location.hash.match(/^#(\d{4})$/);
+  if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
+  else if (store.get('jy')) list.scrollTop = +store.get('jy');
+  if (store.get('jt') === 'phil') goTab('phil');
+  railCur();
+}).catch(() => { $('#list').innerHTML = '<div class="placeholder">データを読み込めませんでした</div>'; });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
