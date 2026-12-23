@@ -526,10 +526,10 @@ $('#phil').addEventListener('click', e => {
 // 冒頭に作者の名前が出てくるものを作品の記事とみなし、その代表画像を出す。Commons の自由な画像だけ。
 // 結果はこの端末に覚えておく（見つからなかったものは30日後に調べ直す）。
 const WAPI = 'https://ja.wikipedia.org/w/api.php';
-let WI = {}; try { WI = JSON.parse(store.get('wi2') || '{}'); } catch(e){}
+let WI = {}; try { WI = JSON.parse(store.get('wi3') || '{}'); } catch(e){}
 const wkey = it => it.y + '|' + it.t;
 const wimg = it => { const e = WI[wkey(it)]; return e && e.th ? e : null; };
-let wsave_t; const wsave = () => { clearTimeout(wsave_t); wsave_t = setTimeout(() => store.set('wi2', JSON.stringify(WI)), 500); };
+let wsave_t; const wsave = () => { clearTimeout(wsave_t); wsave_t = setTimeout(() => store.set('wi3', JSON.stringify(WI)), 500); };
 const wq = p => fetch(WAPI + '?' + new URLSearchParams({...p, format:'json', formatversion:'2', origin:'*'})).then(r => r.json());
 const atoks = a => a.replace(/[（(].*?[）)]/g, '').split(/[・＝=\s＋+&＆、，,／/]+/).filter(x => x.length >= 2);
 const urlTitle = u => (u && u.includes('/wiki/')) ? decodeURIComponent(u.split('/wiki/')[1]).replace(/_/g, ' ') : '';
@@ -573,7 +573,28 @@ async function imageInfo(files){
 }
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 const stale = e => !e || (e.none && (Date.now() - new Date(e.none).getTime()) > 30 * 864e5);
+// 人物の写真は出さない（肖像画は出す）：作者の記事の代表画像と同じ画像（作者の写真・肖像）は外し、
+// 絵画（◆）以外では、ファイル名が人物の写真らしいもの（cropped・headshot など）も外す
+const PERSON = /cropped|headshot|portrait[_ ]photo|_\(\d{4}\)\.|_in_\d{4}|_at_the_|interview|press[_ ]conference/i;
+async function dropPersons(its, found){
+  const au = it => it.au.replace(/[（(].*?[）)]/g, '').trim();
+  const titles = [...new Set(its.filter(it => found[wkey(it)]).flatMap(it => [au(it), urlTitle(it.u)].filter(t => t && t !== found[wkey(it)].title)))];
+  const info = {};
+  for (let k = 0; k < titles.length; k += 20){
+    const r = await wq({action:'query', titles:titles.slice(k, k + 20).join('|'), redirects:1, prop:'pageimages', piprop:'name'});
+    const q = r.query || {}, alias = {};
+    ['normalized','redirects'].forEach(x => (q[x] || []).forEach(y => alias[y.from] = y.to));
+    const pages = {}; (q.pages || []).forEach(p => pages[p.title] = p);
+    titles.slice(k, k + 20).forEach(t => { let tt = t; for (let i = 0; i < 3; i++) tt = alias[tt] || tt; if (pages[tt] && pages[tt].pageimage) info[t] = pages[tt].pageimage.replace(/ /g, '_'); });
+  }
+  its.forEach(it => {
+    const p = found[wkey(it)]; if (!p) return;
+    const f = p.pageimage.replace(/ /g, '_');
+    if ([au(it), urlTitle(it.u)].some(t => info[t] === f) || (it.s !== '◆' && PERSON.test(f))) delete found[wkey(it)];
+  });
+}
 async function settle(its, found){
+  await dropPersons(its, found);
   const files = [...new Set(Object.values(found).map(p => p.pageimage.replace(/ /g, '_')))], imgs = {};
   for (let k = 0; k < files.length; k += 50) Object.assign(imgs, await imageInfo(files.slice(k, k + 50)));
   its.forEach(it => {
