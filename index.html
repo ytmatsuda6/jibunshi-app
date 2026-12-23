@@ -155,6 +155,16 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .scrim.on{opacity:1;pointer-events:auto}
 .side{display:none}
 
+/* 作品の画像（Wikipedia の作品記事の代表画像。Commons から直接表示） */
+.wimg{margin:12px 0 2px}
+.wimg img{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain;margin:0 auto;background:var(--lg)}
+.wimg figcaption{font-size:11px;color:var(--gray);margin-top:6px;line-height:1.5}
+.wimg figcaption a{color:var(--gray)}
+.wimg.wait{font-size:12px;color:var(--gray)}
+.it .im{display:none}
+.gal .it .im{display:block;margin:6px 0 2px;width:100%;max-width:340px;height:auto;background:var(--lg);border-radius:2px}
+.gprog{font-size:11px;color:var(--acc);margin-left:8px}
+
 /* 直感力・比較法 */
 .vtools{flex:none;padding:10px 14px 8px;border-bottom:1px solid var(--line);background:var(--paper)}
 .col{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -238,6 +248,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
     <button class="chip" data-f="・" aria-pressed="false"><b>・</b>歴史</button>
     <button class="chip st" data-f="★" aria-pressed="false">★お気に入り</button>
     <button class="chip st" data-f="☆" aria-pressed="false">☆確認済み</button>
+    <button class="chip" data-f="画" aria-pressed="false">画像</button>
   </div>
   <div class="count"><span id="count"></span><span id="ver" style="float:right"></span></div>
 </div>
@@ -332,7 +343,7 @@ function apply(){
   const syms = [...F].filter(f => SYM[f]), stars = [...F].filter(f => f === '★' || f === '☆');
   let n = 0;
   ITEMS.forEach(it => {
-    let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st));
+    let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st)) && (!F.has('画') || !!wimg(it));
     if (ok && q) ok = it.key.includes(q);
     it.el.classList.toggle('hid', !ok); if (ok) n++;
   });
@@ -357,11 +368,12 @@ $('#chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const f = b.dataset.f; F.has(f) ? F.delete(f) : F.add(f);
   b.setAttribute('aria-pressed', F.has(f)); apply();
+  if (f === '画') gallery(F.has(f));
 });
 let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 120); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('#clr').addEventListener('click', () => { $('#q').value = ''; apply(); });
-$('#reset').addEventListener('click', () => { F.clear(); document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; apply(); });
+$('#reset').addEventListener('click', () => { F.clear(); document.body.classList.remove('gal'); document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; apply(); });
 
 // ---------- 世紀のレール ----------
 const rail = $('#rail'), bubble = $('#bubble'), list = $('#list');
@@ -408,6 +420,7 @@ function detailHTML(it){
       ${ev ? `<div class="dwk" style="font-size:19px">${esc(it.t)}</div>`
            : `${it.au ? `<div class="dau">${esc(it.au)}</div>` : ''}<div class="dwk">${esc(it.wk)}${it.st ? `<span class="star"> ${it.st}</span>` : ''}</div>`}
       ${notes.map(n => `<p class="dnote">${esc(n)}</p>`).join('')}
+      ${ev ? '' : `<figure class="wimg wait" data-k="${esc(wkey(it))}">${wimg(it) ? figHTML(wimg(it)) : '作品の記事と画像を探しています…'}</figure>`}
       <div class="acts">${acts}</div>
       ${same.length ? `<div class="same"><h4>${it.y}年のほかの項目</h4><ul style="list-style:none;margin:0;padding:0">${same.map(rowHTML).join('')}</ul></div>` : ''}
     </div>`;
@@ -416,12 +429,13 @@ function show(it, scroll){
   sel && sel.el.classList.remove('sel');
   sel = it; it.el.classList.add('sel');
   if (scroll){
-    if (it.el.classList.contains('hid')){ F.clear(); document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; apply(); }
+    if (it.el.classList.contains('hid')){ F.clear(); document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; document.body.classList.remove('gal'); apply(); }
     const yr = it.el.closest('.yr');
     list.scrollTop = Math.max(0, yr.offsetTop - 40);
   }
   if (wide()){ $('#side').innerHTML = detailHTML(it); $('#side .dbody').scrollTop = 0; }
   else { $('#sheetIn').innerHTML = detailHTML(it); $('#sheet').classList.add('on'); $('#scrim').classList.add('on'); }
+  if (it.s !== '・') wikiOne(it).then(() => fillFig(it));
   history.replaceState(null, '', '#' + it.y);
 }
 function hide(){ $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); }
@@ -494,6 +508,121 @@ $('#phil').addEventListener('click', e => {
   d.open = true; $('#phil').scrollTop = d.offsetTop - 34;
   d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash');
 });
+
+// ---------- 作品の画像（Wikipedia） ----------
+// 作品名の記事（①年表の url の記事 ②作品名そのもの ③作品名＋作者で検索）のうち、曖昧さ回避でなく、
+// 冒頭に作者の名前が出てくるものを作品の記事とみなし、その代表画像を出す。Commons の自由な画像だけ。
+// 結果はこの端末に覚えておく（見つからなかったものは30日後に調べ直す）。
+const WAPI = 'https://ja.wikipedia.org/w/api.php';
+let WI = {}; try { WI = JSON.parse(store.get('wi1') || '{}'); } catch(e){}
+const wkey = it => it.y + '|' + it.t;
+const wimg = it => { const e = WI[wkey(it)]; return e && e.th ? e : null; };
+let wsave_t; const wsave = () => { clearTimeout(wsave_t); wsave_t = setTimeout(() => store.set('wi1', JSON.stringify(WI)), 500); };
+const wq = p => fetch(WAPI + '?' + new URLSearchParams({...p, format:'json', formatversion:'2', origin:'*'})).then(r => r.json());
+const atoks = a => a.replace(/[（(].*?[）)]/g, '').split(/[・＝=\s＋+&＆、，,／/]+/).filter(x => x.length >= 2);
+const urlTitle = u => (u && u.includes('/wiki/')) ? decodeURIComponent(u.split('/wiki/')[1]).replace(/_/g, ' ') : '';
+const workName = it => (it.wk.match(/[「『](.+?)[」』]/) || [, it.wk])[1];
+function figHTML(e){
+  return `<a href="${esc(e.u)}" target="_blank" rel="noopener"><img src="${esc(e.th)}" alt="${esc(e.t)}" loading="lazy"></a>
+    <figcaption>Wikipedia「${esc(e.t)}」より ／ 画像：<a href="${esc(e.d)}" target="_blank" rel="noopener">Wikimedia Commons</a>${e.l ? '（' + esc(e.l) + '）' : ''}${e.a ? '　' + esc(e.a) : ''}</figcaption>`;
+}
+function fillFig(it){
+  document.querySelectorAll(`.wimg[data-k="${CSS.escape(wkey(it))}"]`).forEach(f => {
+    const e = wimg(it); f.classList.remove('wait');
+    f.innerHTML = e ? figHTML(e) : '';
+    if (!e) f.style.display = 'none';
+  });
+}
+async function pagesInfo(titles){
+  const out = {}; if (!titles.length) return out;
+  const r = await wq({action:'query', titles:titles.join('|'), redirects:1, prop:'pageimages|pageprops|extracts',
+    piprop:'name', ppprop:'disambiguation', exintro:1, explaintext:1, exchars:600, exlimit:20});
+  const q = r.query || {}, alias = {};
+  ['normalized','redirects'].forEach(k => (q[k] || []).forEach(x => alias[x.from] = x.to));
+  const pages = {}; (q.pages || []).forEach(p => pages[p.title] = p);
+  titles.forEach(t => { let tt = t; for (let i = 0; i < 3; i++) tt = alias[tt] || tt;
+    const p = pages[tt]; if (p && !p.missing && !p.invalid) out[t] = p; });
+  return out;
+}
+const okPage = (p, toks) => p && !(p.pageprops && 'disambiguation' in p.pageprops) && p.pageimage &&
+  (!toks.length || toks.some(t => ((p.extract || '') + ' ' + p.title).includes(t)));
+async function imageInfo(files){
+  const out = {}; if (!files.length) return out;
+  const r = await wq({action:'query', titles:files.map(f => 'File:' + f).join('|'), prop:'imageinfo',
+    iiprop:'url|extmetadata', iiurlwidth:640, iiextmetadatafilter:'LicenseShortName|Artist|NonFree'});
+  ((r.query || {}).pages || []).forEach(p => {
+    const ii = (p.imageinfo || [])[0]; if (!ii || p.imagerepository !== 'shared') return;   // Commons の画像だけ
+    const md = ii.extmetadata || {};
+    if (/^(true|1|yes)$/i.test(String((md.NonFree || {}).value || ''))) return;            // 非自由は使わない
+    const tmp = document.createElement('div'); tmp.innerHTML = (md.Artist || {}).value || '';
+    out[p.title.replace(/^[^:]+:/, '')] = {th: ii.thumburl || ii.url, d: ii.descriptionurl || '', l: (md.LicenseShortName || {}).value || '', a: (tmp.textContent || '').trim().slice(0, 80)};
+  });
+  return out;
+}
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const stale = e => !e || (e.none && (Date.now() - new Date(e.none).getTime()) > 30 * 864e5);
+async function settle(its, found){
+  const files = [...new Set(Object.values(found).map(p => p.pageimage))], imgs = {};
+  for (let k = 0; k < files.length; k += 50) Object.assign(imgs, await imageInfo(files.slice(k, k + 50)));
+  its.forEach(it => {
+    const p = found[wkey(it)], im = p && imgs[p.pageimage];
+    WI[wkey(it)] = im ? {t: p.title, u: 'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), f: p.pageimage, ...im} : {none: today()};
+  });
+  wsave();
+}
+// まとめて（①②だけ。20件ずつ）
+async function wikiBatch(its){
+  const cand = {}; its.forEach(it => cand[wkey(it)] = [...new Set([urlTitle(it.u), workName(it)].filter(Boolean))]);
+  const titles = [...new Set(Object.values(cand).flat())], info = {};
+  for (let k = 0; k < titles.length; k += 20) Object.assign(info, await pagesInfo(titles.slice(k, k + 20)));
+  const found = {};
+  its.forEach(it => { const toks = atoks(it.au); for (const t of cand[wkey(it)]) if (okPage(info[t], toks)) { found[wkey(it)] = info[t]; break; } });
+  await settle(its, found);
+}
+// 1件（①②で無ければ③の検索も）
+const wbusy = {};
+function wikiOne(it){
+  const k = wkey(it);
+  if (!stale(WI[k])) return Promise.resolve();
+  if (wbusy[k]) return wbusy[k];
+  return wbusy[k] = (async () => {
+    try {
+      await wikiBatch([it]);
+      if (!wimg(it)){
+        const w = workName(it), toks = atoks(it.au);
+        const r = await wq({action:'query', list:'search', srsearch:(w + ' ' + (toks[toks.length-1] || '')).trim(), srlimit:3, srnamespace:0});
+        const hits = ((r.query || {}).search || []).map(h => h.title).filter(t => t.includes(w.slice(0, 4)));
+        if (hits.length){ const inf = await pagesInfo(hits); const t = hits.find(t => okPage(inf[t], toks)); if (t) await settle([it], {[k]: inf[t]}); }
+      }
+    } catch(e){ /* つながらないときは次に開いたとき */ }
+    delete wbusy[k];
+  })();
+}
+// 画像のタブ：一覧に画像を出し、まだ調べていない作品をまとめて調べる
+let galRun = false;
+function putImg(it){
+  const e = wimg(it); if (!e || it.el.querySelector('.im')) return;
+  const im = document.createElement('img'); im.className = 'im'; im.loading = 'lazy'; im.src = e.th; im.alt = '';
+  it.el.querySelector('.t').appendChild(im);
+}
+async function gallery(on){
+  document.body.classList.toggle('gal', on);
+  if (!on) return;
+  ITEMS.forEach(it => it.s !== '・' && putImg(it));
+  if (galRun) return; galRun = true;
+  const todo = ITEMS.filter(it => it.s !== '・' && stale(WI[wkey(it)]));
+  const total = todo.length; let done = 0;
+  const prog = () => { $('#count').innerHTML = esc($('#count').textContent.replace(/　画像を探しています.*$/, '')) + (done < total ? `<span class="gprog">画像を探しています ${done}/${total}</span>` : ''); };
+  for (let k = 0; k < todo.length; k += 20){
+    const part = todo.slice(k, k + 20);
+    try { await wikiBatch(part); } catch(e){ break; }
+    done += part.length;
+    part.forEach(putImg);
+    if (F.has('画')) apply();
+    prog();
+  }
+  galRun = false; if (F.has('画')) apply();
+}
 
 // ---------- 直感力 ----------
 let CK = null, HK = null;
@@ -631,6 +760,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   build(); buildPhil();
   try { JSON.parse(store.get('jf') || '[]').forEach(f => { F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
   apply();
+  if (F.has('画')) gallery(true);
   const hy = location.hash.match(/^#(\d{4})$/);
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
   else if (store.get('jy')) list.scrollTop = +store.get('jy');
