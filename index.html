@@ -162,6 +162,21 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .wimg figcaption a{color:var(--gray)}
 .wimg.wait{font-size:12px;color:var(--gray)}
 
+/* 幾何学・引用・表記 */
+.geo{background:#fff;border:1px solid var(--line);padding:10px;margin-top:4px}
+.geo img{display:block;width:100%;max-width:320px;margin:0 auto 8px;aspect-ratio:1}
+.geo .fm{font-size:13px;line-height:1.7;margin:0 0 2px;font-variant-numeric:tabular-nums}
+.geo .fm.r{color:var(--acc)}
+.geo .why{font-size:13px;color:#55524d;line-height:1.75;margin-top:6px}
+.kpage{display:block;margin:12px 14px;background:#fff;border:1px solid var(--line)}
+.kpage img{display:block;width:100%;height:auto;aspect-ratio:420/297}
+.kcap{font-size:11px;color:var(--gray);margin:0 14px}
+.quote{margin:10px 0;max-width:280px}
+.quote img{display:block;max-width:100%;height:auto;border:1px solid var(--line)}
+.quote figcaption{font-size:11px;color:#55524d;line-height:1.6;margin-top:4px}
+.quote figcaption b{color:var(--ink);margin-right:4px}
+.legal{font-size:11px;color:var(--gray);line-height:1.75;padding:22px 16px calc(var(--bot) + 30px);border-top:1px solid var(--line);margin-top:20px}
+
 /* 直感力・比較法 */
 .vtools{flex:none;padding:10px 14px 8px;border-bottom:1px solid var(--line);background:var(--paper)}
 .col{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -229,6 +244,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
     <button class="tab" role="tab" aria-selected="false" data-v="chok">直感力</button>
     <button class="tab" role="tab" aria-selected="false" data-v="hik">比較法</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="geo">幾何学</button>
     <button class="tab" role="tab" aria-selected="false" data-v="phil">哲学</button>
   </div>
 </header>
@@ -268,6 +284,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
       <div class="count" id="hcount"></div></div>
     <div class="scroll" id="hik"></div></div>
   </section>
+  <section class="view" id="view-geo"><div class="scroll" id="geo"></div></section>
   <section class="view" id="view-phil">
     <div class="scroll" id="phil"></div>
   </section>
@@ -325,7 +342,7 @@ function build(){
     html += rowHTML(it);
   });
   html += '</ul></div>';
-  list.innerHTML = html;
+  list.innerHTML = html + LEGAL;
   ITEMS.forEach(it => it.el = list.querySelector(`[data-i="${it.i}"]`));
   // レール
   const cs = [...new Set(ITEMS.map(it => Math.floor(it.y / 100) + 1))];
@@ -346,7 +363,7 @@ function apply(){
   document.querySelectorAll('#list .yr').forEach(y => y.classList.toggle('hid', !y.querySelector('.it:not(.hid)')));
   document.querySelectorAll('#list .cen').forEach(c => {
     let e = c.nextElementSibling, any = false;
-    while (e && !e.classList.contains('cen')){ if (!e.classList.contains('hid')) { any = true; break; } e = e.nextElementSibling; }
+    while (e && !e.classList.contains('cen')){ if (e.classList.contains('yr') && !e.classList.contains('hid')) { any = true; break; } e = e.nextElementSibling; }
     c.classList.toggle('hid', !any);
   });
   document.querySelectorAll('#rail span').forEach(s => {
@@ -494,7 +511,7 @@ function buildPhil(){
   });
   if (P.added.length){ h += '<h2>追記｜哲学の文</h2>'; P.added.forEach((s, i) => h += `<p>${i+1}. ${inline(s)}</p>`); }
   h += `<div class="foot">出典：jibunshi リポジトリ CLAUDE.md「自分史の哲学」／ 更新 ${esc(D.built)}</div></div>`;
-  el.innerHTML = h;
+  el.innerHTML = h + LEGAL; addPhilQuotes();
 }
 $('#phil').addEventListener('click', e => {
   const a = e.target.closest('.ref'); if (!a) return;
@@ -594,21 +611,45 @@ function wikiOne(it){
   })();
 }
 // ---------- 直感力 ----------
-let CK = null, HK = null;
+let CK = null, HK = null, KPAGES = 0, QUOTES = [];
+// 表記（どのタブの最後にも置く）
+const LEGAL = `<div class="legal">© 2026 自分史（1433〜）「分解の決議」。内容に誤りが含まれる場合があります。<br>
+作品の画像は、Wikipedia の作品の記事に載っている Wikimedia Commons の自由な画像（パブリックドメイン・CC など）を、各権利者のライセンスに従って表示しています（画像ごとに出典とライセンスを記載）。
+【引用】と示した図は、本文で論じている作品について、著作権法32条に基づき引用しています（図ごとに出所を記載）。
+図や写真だけを取り出して再利用する場合は、各権利者の条件を確認してください。幾何学の図と数式は、作品の年と分野から描いた読み（推測）で、作品がその形をしているという意味ではありません。</div>`;
+const quoteHTML = q => `<figure class="quote"><img src="${esc(q.f)}" alt="${esc(q.work)}" loading="lazy"><figcaption><b>【引用】</b>${esc(q.work)}<br>出所：${q.u ? `<a href="${esc(q.u)}" target="_blank" rel="noopener">${esc(q.src)}</a>` : esc(q.src)}</figcaption></figure>`;
+fetch('quotes.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : []).then(q => { QUOTES = q || []; addPhilQuotes(); }).catch(() => {});
+function addPhilQuotes(){
+  QUOTES.filter(q => q.w.startsWith('＊')).forEach(q => {
+    const d = document.getElementById('note' + q.w.slice(1)); const b = d && d.querySelector('.body');
+    if (b && !b.querySelector(`img[src="${CSS.escape(q.f)}"]`)) b.insertAdjacentHTML('beforeend', quoteHTML(q));
+  });
+}
+// ---------- 幾何学 ----------
+let GEO = false;
+function loadGeo(){
+  if (GEO) return; GEO = true;
+  loadChok().then(() => {
+    const names = ['全回と決まり'];
+    for (let k = 0; k < KPAGES - 1; k++){ const a = k * 10 + 1, b = Math.min(a + 9, CK.length); names.push(`C${a}–C${b}`); }
+    $('#geo').innerHTML = `<div class="hnote">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野から描いた図（幾何学.pdf と同じ紙面）。紙面をタップすると、拡大できる画面で開きます。</div>` +
+      names.map((n, i) => `<p class="kcap">${i + 1}／${KPAGES}　${esc(n)}</p><a class="kpage" href="kikagaku/p${String(i + 1).padStart(2, '0')}.svg" target="_blank" rel="noopener"><img src="kikagaku/p${String(i + 1).padStart(2, '0')}.svg" alt="幾何学 ${i + 1}枚目" loading="lazy"></a>`).join('') + LEGAL;
+  });
+}
 // 本文の中の P6・M8・K14 などを比較法へのリンクにする
 const xref = s => esc(s).replace(/(?<![A-Za-z0-9])([PMK])(\d{1,3})(?!\d)/g, (m, a, n) => `<a class="xref" data-r="${a}${n}">${m}</a>`);
 const question = e => { const q = e.proc.find(p => p.startsWith('問い')); return q ? q.replace(/^問い[^：]*：/, '') : ''; };
 function loadChok(){
   if (CK) return Promise.resolve();
   $('#chok').innerHTML = '<div class="placeholder">読み込み中…</div>';
-  return fetch('chokkan.json', {cache:'no-cache'}).then(r => r.json()).then(d => { CK = d; buildChok(); });
+  return fetch('chokkan.json', {cache:'no-cache'}).then(r => r.json()).then(d => { CK = d.rows; KPAGES = d.kpages || 0; buildChok(); });
 }
 function buildChok(){
   $('#chok').innerHTML = [...CK].reverse().map(e => `<div class="ck" data-c="${e.c}">
       <div class="no">C${e.c}<small>${esc(e.date.slice(5))}</small></div>
       <div><div class="kw">${esc(e.kw)}${e.st ? `<span class="stt">${esc(e.st)}</span>` : ''}</div>
       ${question(e) ? `<div class="q">${esc(question(e))}</div>` : ''}
-      <div class="ws">${e.works.map(w => esc(w[0] + w[1] + ' ' + w[2])).join('　')}</div></div></div>`).join('');
+      <div class="ws">${e.works.map(w => esc(w[0] + w[1] + ' ' + w[2])).join('　')}</div></div></div>`).join('') + LEGAL;
   CK.forEach(e => e.el = $(`#chok .ck[data-c="${e.c}"]`));
   CK.forEach(e => e.key = [('c' + e.c), e.date, e.kw, e.alaya, e.method, ...e.rel, ...e.works.map(w => w[1] + ' ' + w[2])].join(' ').toLowerCase());
   chokApply();
@@ -626,6 +667,8 @@ function chokDetail(e){
     <div class="dbody">
       <div class="dsym">キーワード</div><div class="dkw">${esc(e.kw)}</div>
       ${question(e) ? `<p class="dnote" style="font-size:14px;color:var(--ink)">問い：${esc(question(e))}</p>` : ''}
+      ${e.geo ? `<div class="dsec"><h4>幾何学</h4><div class="geo"><img src="kikagaku/c${String(e.c).padStart(3, '0')}.svg" alt="C${e.c} の幾何学" loading="lazy">${e.geo[0].map(f => `<p class="fm${f.startsWith('赤') ? ' r' : ''}">${esc(f)}</p>`).join('')}<div class="why">${esc(e.geo[1])}</div></div></div>` : ''}
+      ${QUOTES.filter(q => q.w === 'C' + e.c).map(quoteHTML).join('')}
       ${e.rel.length ? `<div class="dsec"><h4>連関</h4><div class="kchips">${e.rel.map(k => `<span class="kchip" data-k="${esc(k)}">${esc(k)}${kws.has(k) ? '' : '（未記録）'}</span>`).join('')}</div></div>` : ''}
       <div class="dsec"><h4>選んだ作品</h4>${e.works.map(w => `<div class="wrow" data-y="${w[1]}" data-t="${esc(w[2])}"><span class="s">${w[0]}</span><span class="y">${w[1]}</span><span>${esc(w[2])}</span></div>`).join('')}</div>
       ${e.tl.length ? `<div class="dsec"><h4>軸にした年表の出来事</h4>${e.tl.map(t => `<div class="wrow" data-y="${t[0]}" data-t="${esc(t[1])}"><span class="s">・</span><span class="y">${t[0]}</span><span>${esc(t[1])}</span></div>`).join('')}</div>` : ''}
@@ -679,7 +722,7 @@ function buildHik(){
         ${u.length ? `<div class="used">使った回：${u.slice(-12).map(c => `<a class="xref" data-c="${c}">C${c}</a>`).join(' ')}${u.length > 12 ? ` ほか${u.length - 12}回` : ''}</div>` : ''}</div></details>`;
     });
   });
-  $('#hik').innerHTML = h; hikApply();
+  $('#hik').innerHTML = h + LEGAL; hikApply();
 }
 function hikApply(){
   const q = $('#hq').value.trim().toLowerCase(); let n = 0, all = 0;
@@ -706,12 +749,12 @@ function goHik(r){
 // ---------- タブ ----------
 function goTab(v){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
-  ['list','chok','hik','phil'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
+  ['list','chok','hik','geo','phil'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
   $('#tools').style.display = v === 'list' ? '' : 'none';
   $('#side').style.display = (v === 'list' || v === 'chok') ? '' : 'none';
   if (wide()) $('#side').innerHTML = PH;
   hide();
-  if (v === 'chok') loadChok(); if (v === 'hik') loadHik();
+  if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo();
   store.set('jt', v);
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => goTab(t.dataset.v)));
@@ -740,7 +783,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   const hy = location.hash.match(/^#(\d{4})$/);
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
   else if (store.get('jy')) list.scrollTop = +store.get('jy');
-  if (['phil','chok','hik'].includes(store.get('jt'))) goTab(store.get('jt'));
+  if (['phil','chok','hik','geo'].includes(store.get('jt'))) goTab(store.get('jt'));
   railCur();
 }).catch(() => { $('#list').innerHTML = '<div class="placeholder">データを読み込めませんでした</div>'; });
 
