@@ -192,7 +192,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
     <button class="chip st" data-f="★" aria-pressed="false">★お気に入り</button>
     <button class="chip st" data-f="☆" aria-pressed="false">☆確認済み</button>
   </div>
-  <div class="count" id="count"></div>
+  <div class="count"><span id="count"></span><span id="ver" style="float:right"></span></div>
 </div>
 
 <main>
@@ -447,6 +447,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
     return {i, y, s, d: dd, t, st, u, a: a === 'a', au, wk, key: (y + ' ' + t).toLowerCase()};
   });
   $('#last').textContent = ITEMS[ITEMS.length - 1].y;
+  $('#ver').textContent = '更新 ' + d.built;
   build(); buildPhil();
   try { JSON.parse(store.get('jf') || '[]').forEach(f => { F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
   apply();
