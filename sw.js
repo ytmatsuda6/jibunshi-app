@@ -1,5 +1,5 @@
 // オフラインでも開けるようにする。ページの枠は保存しておき、年表データは毎回新しいものを取りに行く（つながらなければ保存分）。
-const CACHE = 'jibunshi-v2';
+const CACHE = 'jibunshi-v3';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
