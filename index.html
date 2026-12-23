@@ -526,10 +526,10 @@ $('#phil').addEventListener('click', e => {
 // 冒頭に作者の名前が出てくるものを作品の記事とみなし、その代表画像を出す。Commons の自由な画像だけ。
 // 結果はこの端末に覚えておく（見つからなかったものは30日後に調べ直す）。
 const WAPI = 'https://ja.wikipedia.org/w/api.php';
-let WI = {}; try { WI = JSON.parse(store.get('wi1') || '{}'); } catch(e){}
+let WI = {}; try { WI = JSON.parse(store.get('wi2') || '{}'); } catch(e){}
 const wkey = it => it.y + '|' + it.t;
 const wimg = it => { const e = WI[wkey(it)]; return e && e.th ? e : null; };
-let wsave_t; const wsave = () => { clearTimeout(wsave_t); wsave_t = setTimeout(() => store.set('wi1', JSON.stringify(WI)), 500); };
+let wsave_t; const wsave = () => { clearTimeout(wsave_t); wsave_t = setTimeout(() => store.set('wi2', JSON.stringify(WI)), 500); };
 const wq = p => fetch(WAPI + '?' + new URLSearchParams({...p, format:'json', formatversion:'2', origin:'*'})).then(r => r.json());
 const atoks = a => a.replace(/[（(].*?[）)]/g, '').split(/[・＝=\s＋+&＆、，,／/]+/).filter(x => x.length >= 2);
 const urlTitle = u => (u && u.includes('/wiki/')) ? decodeURIComponent(u.split('/wiki/')[1]).replace(/_/g, ' ') : '';
@@ -567,17 +567,17 @@ async function imageInfo(files){
     const md = ii.extmetadata || {};
     if (/^(true|1|yes)$/i.test(String((md.NonFree || {}).value || ''))) return;            // 非自由は使わない
     const tmp = document.createElement('div'); tmp.innerHTML = (md.Artist || {}).value || '';
-    out[p.title.replace(/^[^:]+:/, '')] = {th: ii.thumburl || ii.url, d: ii.descriptionurl || '', l: (md.LicenseShortName || {}).value || '', a: (tmp.textContent || '').trim().slice(0, 80)};
+    out[p.title.replace(/^[^:]+:/, '').replace(/ /g, '_')] = {th: ii.thumburl || ii.url, d: ii.descriptionurl || '', l: (md.LicenseShortName || {}).value || '', a: (tmp.textContent || '').trim().slice(0, 80)};
   });
   return out;
 }
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 const stale = e => !e || (e.none && (Date.now() - new Date(e.none).getTime()) > 30 * 864e5);
 async function settle(its, found){
-  const files = [...new Set(Object.values(found).map(p => p.pageimage))], imgs = {};
+  const files = [...new Set(Object.values(found).map(p => p.pageimage.replace(/ /g, '_')))], imgs = {};
   for (let k = 0; k < files.length; k += 50) Object.assign(imgs, await imageInfo(files.slice(k, k + 50)));
   its.forEach(it => {
-    const p = found[wkey(it)], im = p && imgs[p.pageimage];
+    const p = found[wkey(it)], im = p && imgs[p.pageimage.replace(/ /g, '_')];
     WI[wkey(it)] = im ? {t: p.title, u: 'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), f: p.pageimage, ...im} : {none: today()};
   });
   wsave();
