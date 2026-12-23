@@ -168,9 +168,33 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .geo .fm{font-size:13px;line-height:1.7;margin:0 0 2px;font-variant-numeric:tabular-nums}
 .geo .fm.r{color:var(--acc)}
 .geo .why{font-size:13px;color:#55524d;line-height:1.75;margin-top:6px}
-.kpage{display:block;margin:12px 14px;background:#fff;border:1px solid var(--line)}
-.kpage img{display:block;width:100%;height:auto;aspect-ratio:420/297}
-.kcap{font-size:11px;color:var(--gray);margin:0 14px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--lg);border-bottom:1px solid var(--lg)}
+@media (min-width:600px){.kgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+.kc{background:#fff;padding:10px 10px 9px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.kc:active,.kc.sel{background:var(--lg)}
+.kc img{width:100%;aspect-ratio:1;display:block}
+.kc .lb{display:flex;gap:6px;align-items:baseline;line-height:1.25}
+.kc .lb small{font-size:11px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
+.kc .lb b{font-size:15px}
+.ksec{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:8px 14px 9px}
+.ksec .n{font-size:12px;font-weight:700;letter-spacing:.06em;color:#bdb8b0}
+.ksec .h{font-size:15px;font-weight:700;line-height:1.4;margin-top:2px}
+.krules{background:#fff;border-bottom:1px solid var(--line)}
+.krules summary{list-style:none;padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between}
+.krules summary::-webkit-details-marker{display:none}
+.krules summary::after{content:"＋";color:var(--gray)}
+.krules[open] summary::after{content:"－"}
+.krules .body{padding:0 14px 14px;font-size:13.5px;line-height:1.8}
+.krules table{border-collapse:collapse;width:100%;margin:4px 0 10px}
+.krules td{border-bottom:1px solid var(--lg);padding:5px 6px 5px 0;vertical-align:top}
+.krules td:first-child{font-weight:700;white-space:nowrap;width:3.2em}
+.krules .acc{color:var(--acc)}
+.kpages{padding:14px;font-size:13px;line-height:2}
+.kpages a{color:var(--link);margin-right:12px;white-space:nowrap}
+.kbig{display:block;width:100%;max-width:420px;aspect-ratio:1;margin:0 auto 10px;background:#fff}
+.knav{display:flex;gap:8px;margin-top:16px}
+.knav .act{flex:1;justify-content:center;cursor:pointer;background:#fff}
+.kin{font-size:12px;color:var(--gray);line-height:1.7;font-variant-numeric:tabular-nums}
 .quote{margin:10px 0;max-width:280px}
 .quote img{display:block;max-width:100%;height:auto;border:1px solid var(--line)}
 .quote figcaption{font-size:11px;color:#55524d;line-height:1.6;margin-top:4px}
@@ -284,7 +308,12 @@ main{flex:1;display:flex;min-height:0;position:relative}
       <div class="count" id="hcount"></div></div>
     <div class="scroll" id="hik"></div></div>
   </section>
-  <section class="view" id="view-geo"><div class="scroll" id="geo"></div></section>
+  <section class="view" id="view-geo"><div class="col">
+    <div class="vtools"><div class="search"><span aria-hidden="true">⌕</span>
+      <input id="gq" type="search" placeholder="キーワード・回（C12）・数式の語" autocomplete="off" enterkeyhint="search"></div>
+      <div class="count" id="gcount"></div></div>
+    <div class="scroll" id="geo"></div></div>
+  </section>
   <section class="view" id="view-phil">
     <div class="scroll" id="phil"></div>
   </section>
@@ -632,7 +661,7 @@ function wikiOne(it){
   })();
 }
 // ---------- 直感力 ----------
-let CK = null, HK = null, KPAGES = 0, QUOTES = [];
+let CK = null, HK = null, KPAGES = 0, KMETA = {}, QUOTES = [];
 // 表記（どのタブの最後にも置く）
 const LEGAL = `<div class="legal">© 2026 自分史（1433〜）「分解の決議」。内容に誤りが含まれる場合があります。<br>
 作品の画像は、Wikipedia の作品の記事に載っている Wikimedia Commons の自由な画像（パブリックドメイン・CC など）を、各権利者のライセンスに従って表示しています（画像ごとに出典とライセンスを記載）。
@@ -646,24 +675,66 @@ function addPhilQuotes(){
     if (b && !b.querySelector(`img[src="${CSS.escape(q.f)}"]`)) b.insertAdjacentHTML('beforeend', quoteHTML(q));
   });
 }
-// ---------- 幾何学 ----------
+// ---------- 幾何学（回ごとの図を、10回ずつの見出しの下に並べる。タップで詳細） ----------
 let GEO = false;
+const pad3 = c => String(c).padStart(3, '0');
 function loadGeo(){
   if (GEO) return; GEO = true;
   loadChok().then(() => {
-    const names = ['全回と決まり'];
-    for (let k = 0; k < KPAGES - 1; k++){ const a = k * 10 + 1, b = Math.min(a + 9, CK.length); names.push(`C${a}–C${b}`); }
-    $('#geo').innerHTML = `<div class="hnote">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野から描いた図（幾何学.pdf と同じ紙面）。紙面をタップすると、拡大できる画面で開きます。</div>` +
-      names.map((n, i) => `<p class="kcap">${i + 1}／${KPAGES}　${esc(n)}</p><a class="kpage" href="kikagaku/p${String(i + 1).padStart(2, '0')}.svg" target="_blank" rel="noopener"><img src="kikagaku/p${String(i + 1).padStart(2, '0')}.svg" alt="幾何学 ${i + 1}枚目" loading="lazy"></a>`).join('') + LEGAL;
+    const M = KMETA, E = CK.filter(e => e.geo);
+    let h = `<details class="krules"><summary>描き方の決まり</summary><div class="body">
+      <p style="margin:0 0 8px">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野だけを入れて描いた図。</p>
+      <table>${(M.inputs || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
+      ${(M.rules || []).map(r => `<p style="margin:0 0 4px">・${esc(r)}</p>`).join('')}
+      ${(M.claims || []).map((r, i) => `<p style="margin:6px 0 0" class="${i ? 'acc' : ''}">・${esc(r)}</p>`).join('')}</div></details>`;
+    for (let s0 = 1; s0 <= CK.length; s0 += 10){
+      const grp = E.filter(e => e.c >= s0 && e.c < s0 + 10); if (!grp.length) continue;
+      const hd = (M.heads || {})[s0] || [];
+      h += `<div class="kgrp" data-s="${s0}"><div class="ksec"><div class="n">C${s0}–C${grp[grp.length - 1].c}</div>${hd.length ? `<div class="h">${esc(hd.join(''))}</div>` : ''}</div><div class="kgrid">` +
+        grp.map(e => `<div class="kc" data-c="${e.c}"><img src="kikagaku/c${pad3(e.c)}.svg" alt="" loading="lazy"><div class="lb"><small>C${e.c}</small><b>${esc(e.kw)}</b></div></div>`).join('') + `</div></div>`;
+    }
+    if (M.pages) h += `<div class="kpages">A3 の紙面（幾何学.pdf と同じ）で見る：<br>` + Array.from({length: M.pages}, (_, i) => `<a href="kikagaku/p${String(i + 1).padStart(2, '0')}.svg" target="_blank" rel="noopener">${i ? `C${(i - 1) * 10 + 1}–` : '全回と決まり'}</a>`).join('') + `</div>`;
+    $('#geo').innerHTML = h + LEGAL;
+    E.forEach(e => e.gel = $(`#geo .kc[data-c="${e.c}"]`));
+    geoApply();
   });
 }
+function geoApply(){
+  const q = $('#gq').value.trim().toLowerCase(); let n = 0; const E = (CK || []).filter(e => e.geo);
+  E.forEach(e => { const ok = !q || ['c' + e.c, e.kw, ...e.geo[0], e.geo[1]].join(' ').toLowerCase().includes(q); e.gel && e.gel.classList.toggle('hid', !ok); if (ok) n++; });
+  document.querySelectorAll('#geo .kgrp').forEach(g => g.classList.toggle('hid', !g.querySelector('.kc:not(.hid)')));
+  $('#gcount').textContent = q ? `${n}回 / ${E.length}回` : `${E.length}回の幾何学（タップで数式と読み）`;
+}
+let gqt; $('#gq').addEventListener('input', () => { clearTimeout(gqt); gqt = setTimeout(geoApply, 120); });
+let gsel = null;
+function geoDetail(e){
+  const [fm, why, t, m, sd, H, N] = e.geo, E = CK.filter(x => x.geo), i = E.indexOf(e);
+  const prev = E[i - 1], next = E[i + 1];
+  return `<div class="dhead"><div class="yy">C${e.c}</div><div class="g">${esc(e.kw)}</div><div class="sp"></div><button class="x" data-close aria-label="閉じる">×</button></div>
+    <div class="dbody">
+      <img class="kbig" src="kikagaku/c${pad3(e.c)}.svg" alt="C${e.c} ${esc(e.kw)} の幾何学">
+      <div class="dsec" style="margin-top:6px"><h4>数式</h4>${fm.map(f => `<p style="font-size:14px;line-height:1.7;margin:0 0 2px${f.startsWith('赤') ? ';color:var(--acc)' : ''}">${esc(f)}</p>`).join('')}
+        <p class="kin">t_k = ${t.map(x => x.toFixed(3)).join(', ')}<br>m = ${m.toFixed(3)}　s = ${sd.toFixed(3)}　H = ${H}　N = ${N}</p></div>
+      <div class="dsec"><h4>なぜこの数式か（読み）</h4><p>${esc(why)}</p></div>
+      <div class="dsec"><h4>入れた作品</h4>${[...e.works].sort((a, b) => a[1] - b[1]).map(w => `<div class="wrow" data-y="${w[1]}" data-t="${esc(w[2])}"><span class="s">${w[0]}</span><span class="y">${w[1]}</span><span>${esc(w[2])}</span></div>`).join('')}</div>
+      <div class="knav">${prev ? `<span class="act" data-g="${prev.c}">← C${prev.c} ${esc(prev.kw)}</span>` : ''}${next ? `<span class="act" data-g="${next.c}">C${next.c} ${esc(next.kw)} →</span>` : ''}</div>
+      <div class="acts"><span class="act kchip" data-k="${esc(e.kw)}" style="cursor:pointer">直感力 C${e.c} を開く<small>→</small></span></div>
+    </div>`;
+}
+function showGeo(e){
+  gsel && gsel.gel && gsel.gel.classList.remove('sel'); gsel = e; e.gel && e.gel.classList.add('sel');
+  openDetail(geoDetail(e));
+}
+$('#geo').addEventListener('click', ev => { const c = ev.target.closest('.kc'); if (c) showGeo(CK[+c.dataset.c - 1]); });
+document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
+
 // 本文の中の P6・M8・K14 などを比較法へのリンクにする
 const xref = s => esc(s).replace(/(?<![A-Za-z0-9])([PMK])(\d{1,3})(?!\d)/g, (m, a, n) => `<a class="xref" data-r="${a}${n}">${m}</a>`);
 const question = e => { const q = e.proc.find(p => p.startsWith('問い')); return q ? q.replace(/^問い[^：]*：/, '') : ''; };
 function loadChok(){
   if (CK) return Promise.resolve();
   $('#chok').innerHTML = '<div class="placeholder">読み込み中…</div>';
-  return fetch('chokkan.json', {cache:'no-cache'}).then(r => r.json()).then(d => { CK = d.rows; KPAGES = d.kpages || 0; buildChok(); });
+  return fetch('chokkan.json', {cache:'no-cache'}).then(r => r.json()).then(d => { CK = d.rows; KPAGES = d.kpages || 0; KMETA = d.kmeta || {}; buildChok(); });
 }
 function buildChok(){
   $('#chok').innerHTML = [...CK].reverse().map(e => `<div class="ck" data-c="${e.c}">
@@ -772,7 +843,7 @@ function goTab(v){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
   ['list','chok','hik','geo','phil'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
   $('#tools').style.display = v === 'list' ? '' : 'none';
-  $('#side').style.display = (v === 'list' || v === 'chok') ? '' : 'none';
+  $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo') ? '' : 'none';
   if (wide()) $('#side').innerHTML = PH;
   hide();
   if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo();
