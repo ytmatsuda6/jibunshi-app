@@ -64,12 +64,11 @@ main{flex:1;display:flex;min-height:0;position:relative}
   padding-bottom:calc(var(--bot) + 40px)}
 
 /* 年表 */
-#list{padding-right:var(--rail)}
+#list{margin-right:var(--rail)}
 .cen{position:sticky;top:0;z-index:3;background:var(--ink);color:#fff;display:flex;align-items:baseline;gap:10px;
   padding:7px 14px;font-weight:700;font-size:15px;letter-spacing:.06em}
 .cen small{font-size:11px;font-weight:400;color:#bdb8b0;letter-spacing:.06em}
-.yr{display:grid;grid-template-columns:62px 1fr;border-bottom:1px solid var(--lg);
-  content-visibility:auto;contain-intrinsic-size:auto 90px}
+.yr{display:grid;grid-template-columns:62px 1fr;border-bottom:1px solid var(--lg)}
 .yr>h3{margin:0;font-size:15px;font-weight:700;padding:11px 0 0 14px;letter-spacing:.02em;
   font-variant-numeric:tabular-nums;align-self:start;position:sticky;top:31px}
 .yr>ul{list-style:none;margin:0;padding:6px 12px 8px 0}
@@ -307,6 +306,7 @@ $('#reset').addEventListener('click', () => { F.clear(); document.querySelectorA
 
 // ---------- 世紀のレール ----------
 const rail = $('#rail'), bubble = $('#bubble'), list = $('#list');
+const cenTop = c => { let y = c.nextElementSibling; while (y && y.classList.contains('hid')) y = y.nextElementSibling; return y && y.classList.contains('yr') ? Math.max(0, y.offsetTop - c.offsetHeight) : 0; };
 function railJump(e){
   const spans = [...rail.children].filter(s => s.style.opacity != .25);
   if (!spans.length) return;
@@ -314,7 +314,7 @@ function railJump(e){
   const y = Math.min(Math.max(e.clientY, first.top), last.bottom - 1);
   const k = Math.min(spans.length - 1, Math.floor((y - first.top) / ((last.bottom - first.top) / spans.length)));
   const c = spans[k].dataset.c, el = $('#c' + c);
-  if (el) list.scrollTop = el.offsetTop;
+  if (el) list.scrollTop = cenTop(el);
   bubble.textContent = c + '世紀'; bubble.classList.add('on');
 }
 rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); railJump(e); });
@@ -323,7 +323,7 @@ const railEnd = () => setTimeout(() => bubble.classList.remove('on'), 350);
 rail.addEventListener('pointerup', railEnd); rail.addEventListener('pointercancel', railEnd);
 function railCur(){
   const cs = [...document.querySelectorAll('#list .cen:not(.hid)')]; let cur = cs[0];
-  for (const c of cs){ if (c.offsetTop <= list.scrollTop + 4) cur = c; else break; }
+  for (const c of cs){ if (cenTop(c) <= list.scrollTop + 4) cur = c; else break; }
   rail.querySelectorAll('span').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
 }
 let st; list.addEventListener('scroll', () => { railCur(); clearTimeout(st); st = setTimeout(() => store.set('jy', list.scrollTop), 300); }, {passive:true});
