@@ -527,6 +527,7 @@ function makeRep(){
     if (!r || it.sc > r.sc || (it.sc === r.sc && it.st === '★' && r.st !== '★')) REP[it.y] = it; });
 }
 function apply(){
+  if (F.has('画') && F.has('・')){ F.delete('・'); const b = document.querySelector('.chip[data-f="・"]'); b && b.setAttribute('aria-pressed', false); }
   if (DIG) makeRep();
   const q = $('#q').value.trim().toLowerCase();
   const syms = [...F].filter(f => SYM[f]), stars = [...F].filter(f => f === '★' || f === '☆');
@@ -553,6 +554,7 @@ function apply(){
   $('#count').textContent = DIG ? `${n.toLocaleString()}件（1年1作品${F.has('・') ? '・出来事1件' : ''}・代表作。広げると全部に戻る）` : filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
     `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
   $('#list').classList.toggle('gal', F.has('画'));
+  const evChip = document.querySelector('.chip[data-f="・"]'); if (evChip) evChip.style.display = F.has('画') ? 'none' : '';   // 画像の並びでは「・歴史」を出さない
   if (F.has('画')) galFill();
   if (F.has('画') && typeof imgScan === 'function' && Date.now() - iScanFail > 60000 && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)){
     $('#count').textContent += '　まだ確かめていない作品を調べています…'; setTimeout(imgScan, 0); }
