@@ -38,9 +38,14 @@ header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px
 .sp{flex:1}
 .kuji{font-size:13px;font-weight:600;border:1px solid #fff;padding:6px 12px;line-height:1}
 .kuji:active{background:#fff;color:var(--ink)}
-.tabs{display:flex;gap:20px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
-.tab{flex:none;font-size:14px;padding:8px 0 9px;color:#9c978f;border-bottom:3px solid transparent;font-weight:600}
-.tab[aria-selected=true]{color:#fff;border-bottom-color:#fff}
+.tabs{display:flex;gap:20px;margin-top:12px;overflow-x:auto;scrollbar-width:none;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tab{flex:none;font-size:14px;padding:8px 0 9px;color:#9c978f;border-bottom:3px solid transparent;font-weight:600;transition:color .2s}
+.tab[aria-selected=true]{color:#fff}
+.tab.near{color:#fff}
+.tabind{position:absolute;bottom:0;left:0;height:3px;background:#fff;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
+.tabs.drag .tabind{transition:none}
+.view.on{animation:vin .22s ease-out}
+@keyframes vin{from{opacity:.35}to{opacity:1}}
 
 /* ---------- 絞り込み ---------- */
 .tools{flex:none;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 14px 8px}
@@ -1311,8 +1316,9 @@ function addThumb(sc){
 document.querySelectorAll('.scroll').forEach(sc => { if (sc.id !== 'list') addThumb(sc); });
 
 // ---------- タブ ----------
-function goTab(v){
+function goTab(v, dragging){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
+  if (!dragging) try { indTo(v); } catch(x){}
   ['list','chok','hik','geo','phil','bk','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
   $('#tools').style.display = v === 'list' ? '' : 'none';
   $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo' || v === 'bk') ? '' : 'none';
@@ -1321,7 +1327,45 @@ function goTab(v){
   if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo(); if (v === 'sel') buildSel(); if (v === 'bk') loadBk();
   store.set('jt', v);
 }
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => goTab(t.dataset.v)));
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => { if (tabsMoved){ e.preventDefault(); return; } goTab(t.dataset.v); }));
+
+// タブの下線：選んだタブへすべって動く。タブの列の上を指で横になぞると、下線が指についてきて、
+// 通り過ぎたタブへその場で切り替わる（指を離すと、いちばん近いタブに下線が収まる）。
+const TABS = document.querySelector('.tabs'), TBS = [...document.querySelectorAll('.tab')];
+const tabInd = document.createElement('i'); tabInd.className = 'tabind'; TABS.appendChild(tabInd);
+let tabsMoved = false;
+const tabBox = t => ({c: t.offsetLeft + t.offsetWidth / 2, w: t.offsetWidth, l: t.offsetLeft});
+function indAt(x){   // 下線の中心を x に置き、幅は両隣のタブの幅のあいだで補う
+  const bs = TBS.map(tabBox); let w = bs[0].w;
+  if (x <= bs[0].c) w = bs[0].w; else if (x >= bs[bs.length - 1].c) w = bs[bs.length - 1].w;
+  else for (let i = 0; i < bs.length - 1; i++) if (x <= bs[i + 1].c){ const k = (x - bs[i].c) / (bs[i + 1].c - bs[i].c); w = bs[i].w + (bs[i + 1].w - bs[i].w) * k; break; }
+  tabInd.style.width = w + 'px'; tabInd.style.transform = `translateX(${x - w / 2}px)`;
+}
+function indTo(v){ const t = TBS.find(b => b.dataset.v === v) || TBS[0]; indAt(tabBox(t).c); t.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); }
+const nearest = x => TBS.reduce((a, t) => Math.abs(tabBox(t).c - x) < Math.abs(tabBox(a).c - x) ? t : a, TBS[0]);
+let tx0 = null, tc0 = 0, tcur = '';
+TABS.addEventListener('pointerdown', e => {
+  tx0 = e.clientX; tabsMoved = false;
+  const sel = TBS.find(t => t.getAttribute('aria-selected') === 'true') || TBS[0]; tc0 = tabBox(sel).c; tcur = sel.dataset.v;
+});
+TABS.addEventListener('pointermove', e => {
+  if (tx0 === null) return;
+  const dx = e.clientX - tx0;
+  if (!tabsMoved && Math.abs(dx) < 8) return;
+  if (!tabsMoved){ tabsMoved = true; TABS.classList.add('drag'); try { TABS.setPointerCapture(e.pointerId); } catch(x){} }
+  const bs = TBS.map(tabBox), x = Math.max(bs[0].c, Math.min(bs[bs.length - 1].c, tc0 + dx));
+  indAt(x);
+  const n = nearest(x); TBS.forEach(t => t.classList.toggle('near', t === n));
+  if (n.dataset.v !== tcur){ tcur = n.dataset.v; goTab(tcur, true); }
+});
+const tabsUp = () => {
+  if (tx0 === null) return; tx0 = null; TABS.classList.remove('drag'); TBS.forEach(t => t.classList.remove('near'));
+  if (tabsMoved){ indTo(tcur); setTimeout(() => { tabsMoved = false; }, 0); }
+};
+TABS.addEventListener('pointerup', tabsUp); TABS.addEventListener('pointercancel', tabsUp);
+const indNow = () => indTo((TBS.find(t => t.getAttribute('aria-selected') === 'true') || TBS[0]).dataset.v);
+window.addEventListener('resize', indNow);
+indNow(); document.fonts && document.fonts.ready.then(indNow);
 
 // ---------- 読み込み ----------
 fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
