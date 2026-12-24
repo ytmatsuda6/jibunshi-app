@@ -317,6 +317,17 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .bml .mk{font-size:11px;color:var(--acc);margin-left:8px}
 .ms{font-size:12px;color:var(--gray)}
 .bref,.bopen,.pref{color:var(--link);text-decoration:none;cursor:pointer}
+
+/* ---------- つまみ（スマホ・iPad で長いページを上下にドラッグ） ---------- */
+.fthumb{position:absolute;right:0;width:30px;height:56px;z-index:6;display:flex;align-items:center;justify-content:flex-end;
+  padding-right:3px;opacity:0;transition:opacity .25s;touch-action:none;pointer-events:none}
+.fthumb i{display:block;width:6px;height:44px;border-radius:3px;background:rgba(26,26,26,.45);transition:width .15s,background .15s}
+.fthumb.on{opacity:1;pointer-events:auto}
+.fthumb.drag i{width:10px;background:var(--acc)}
+.fthumb b{position:absolute;right:34px;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:12px;
+  padding:4px 8px;white-space:nowrap;display:none;font-weight:600}
+.fthumb.drag b{display:block}
+@media (pointer:fine){.fthumb{display:none}}
 @media (min-width:1200px){:root{--panel:460px}}
 </style>
 </head>
@@ -1211,6 +1222,38 @@ document.addEventListener('click', ev => {
     const d = $('#bnote' + r.dataset.n); if (!d) return; d.open = true; $('#bk').scrollTop = d.offsetTop - 34;
     d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); }
 });
+
+
+// ---------- つまみ：年表以外の長いページに、指で上下にドラッグできるつまみを付ける ----------
+function addThumb(sc){
+  const host = sc.parentElement; if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  const th = document.createElement('div'); th.className = 'fthumb'; th.innerHTML = '<i></i><b></b>'; host.appendChild(th);
+  let hideT, drag = false, off = 0;
+  const H = () => th.offsetHeight || 56;
+  const place = () => {
+    const max = sc.scrollHeight - sc.clientHeight;
+    if (max < sc.clientHeight * 0.8){ th.classList.remove('on'); return false; }   // 短いページには出さない
+    th.style.top = (sc.offsetTop + (sc.scrollTop / max) * (sc.clientHeight - H())) + 'px';
+    return true;
+  };
+  const label = () => {   // ドラッグ中に、いまいる見出し（帯）を添える
+    const hs = sc.querySelectorAll('h2,.syr,.ksec,.yr'); let t = '';
+    for (const h of hs){ if (h.offsetTop - sc.scrollTop > 40) break; t = h.textContent; }
+    th.querySelector('b').textContent = t.trim().slice(0, 18) || Math.round(sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight) * 100) + '%';
+  };
+  const show = () => { if (!place()) return; th.classList.add('on'); clearTimeout(hideT); if (!drag) hideT = setTimeout(() => th.classList.remove('on'), 1600); };
+  sc.addEventListener('scroll', () => { show(); if (drag) label(); }, {passive:true});
+  const move = e => {
+    const r = sc.getBoundingClientRect(), y = e.clientY - r.top - off;
+    sc.scrollTop = Math.max(0, Math.min(1, y / (sc.clientHeight - H()))) * (sc.scrollHeight - sc.clientHeight);
+  };
+  th.addEventListener('pointerdown', e => { e.preventDefault(); drag = true; th.setPointerCapture(e.pointerId);
+    off = e.clientY - th.getBoundingClientRect().top; th.classList.add('drag', 'on'); clearTimeout(hideT); label(); });
+  th.addEventListener('pointermove', e => { if (drag) move(e); });
+  const end = () => { drag = false; th.classList.remove('drag'); hideT = setTimeout(() => th.classList.remove('on'), 1600); };
+  th.addEventListener('pointerup', end); th.addEventListener('pointercancel', end);
+}
+document.querySelectorAll('.scroll').forEach(sc => { if (sc.id !== 'list') addThumb(sc); });
 
 // ---------- タブ ----------
 function goTab(v){
