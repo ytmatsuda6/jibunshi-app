@@ -530,7 +530,8 @@ function railJump(e){
 }
 // 押さえたまま左へずらすと、世紀ごとに飛ぶのをやめ、上下の動きに合わせてゆっくり進む（1/2〜1/16）
 let rx0 = 0, ry = 0, rpos = 0, rfine = false;
-const railSpeed = e => { const d = Math.max(0, rx0 - e.clientX); return d < 24 ? 1 : d < 90 ? 1/2 : d < 160 ? 1/4 : d < 230 ? 1/8 : 1/16; };
+// 年表は長い（全体が列の高さの約200倍）ので、ほかのタブより大きく落とす：1/4・1/16・1/64・1/256
+const railSpeed = e => { const d = Math.max(0, rx0 - e.clientX); return d < 24 ? 1 : d < 90 ? 1/4 : d < 160 ? 1/16 : d < 230 ? 1/64 : 1/256; };
 function railYear(){
   const ys = list.querySelectorAll('.yr:not(.hid)'); let y = '';
   for (const el of ys){ if (el.offsetTop > list.scrollTop + 40) break; y = el.dataset.y || el.textContent.trim().slice(0, 4); }
