@@ -371,6 +371,9 @@ main{flex:1;display:flex;min-height:0;position:relative}
 #list.gal .ith{display:block;width:100%;aspect-ratio:1/1;background:var(--lg);overflow:hidden}
 #list.gal .ith img{width:100%;height:100%;object-fit:cover;display:block}
 #list.gal .ith.wait{animation:vin 1s ease-in-out infinite alternate}
+
+mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
+.search .tq{font-size:12px;color:var(--gray);white-space:nowrap}
 @media (min-width:1200px){:root{--panel:460px}}
 </style>
 </head>
@@ -434,11 +437,15 @@ main{flex:1;display:flex;min-height:0;position:relative}
       <div class="count" id="gcount"></div></div>
     <div class="scroll" id="geo"></div></div>
   </section>
-  <section class="view" id="view-phil">
-    <div class="scroll" id="phil"></div>
+  <section class="view" id="view-phil"><div class="col">
+    <div class="vtools"><div class="search"><span aria-hidden="true">⌕</span>
+      <input id="phq" type="search" placeholder="哲学の中を検索（語・作品・年）" autocomplete="off" enterkeyhint="search"><span class="tq" id="phn"></span></div></div>
+    <div class="scroll" id="phil"></div></div>
   </section>
-  <section class="view" id="view-bk">
-    <div class="scroll" id="bk"></div>
+  <section class="view" id="view-bk"><div class="col">
+    <div class="vtools"><div class="search"><span aria-hidden="true">⌕</span>
+      <input id="bkq" type="search" placeholder="分解の中を検索（語・書名・著者・夜）" autocomplete="off" enterkeyhint="search"><span class="tq" id="bkn"></span></div></div>
+    <div class="scroll" id="bk"></div></div>
   </section>
   <section class="view" id="view-sel"><div class="col">
     <div class="vtools">
@@ -1574,6 +1581,39 @@ function galFill(){
   let gz = 1; L.addEventListener('gesturestart', e => { e.preventDefault(); gz = z; });
   L.addEventListener('gesturechange', e => { e.preventDefault(); setZ(gz * e.scale, e.clientY); });
 })();
+
+// ---------- 哲学・分解の中の検索：当てはまる段落・注・夜だけを残し、語に印を付ける（注は開く） ----------
+function textFilter(box, q, out){
+  q = q.trim(); const blocks = [...box.querySelectorAll('.ph > p, .ph > .hero, .ph > details, .ph .bcard')];
+  box.querySelectorAll('mark.hit').forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
+  box.normalize();
+  if (!q){ blocks.forEach(b => b.style.display = ''); box.querySelectorAll('.ph > h2, .bgrid').forEach(h => h.style.display = ''); out.textContent = ''; return; }
+  const ql = q.toLowerCase(); let n = 0, first = null;
+  blocks.forEach(b => {
+    const ok = b.textContent.toLowerCase().includes(ql); b.style.display = ok ? '' : 'none';
+    if (!ok) return; n++; first = first || b;
+    if (b.tagName === 'DETAILS') b.open = true;
+    const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), hits = [];
+    while (tw.nextNode()) if (tw.currentNode.nodeValue.toLowerCase().includes(ql)) hits.push(tw.currentNode);
+    hits.forEach(t => {
+      const v = t.nodeValue, lv = v.toLowerCase(), f = document.createDocumentFragment(); let i = 0, j;
+      while ((j = lv.indexOf(ql, i)) >= 0){ f.append(v.slice(i, j)); const m = document.createElement('mark'); m.className = 'hit'; m.textContent = v.slice(j, j + q.length); f.append(m); i = j + q.length; }
+      f.append(v.slice(i)); t.replaceWith(f);
+    });
+  });
+  // 見出しは、下に残った段落があるときだけ出す
+  box.querySelectorAll('.ph > h2').forEach(h => { let e = h.nextElementSibling, any = false;
+    while (e && e.tagName !== 'H2'){ if (e.style.display !== 'none' && !e.classList.contains('legal')) { any = true; break; } e = e.nextElementSibling; }
+    h.style.display = any ? '' : 'none'; });
+  box.querySelectorAll('.bgrid').forEach(g => g.style.display = g.querySelector('.bcard:not([style*="none"])') ? '' : 'none');
+  out.textContent = n ? n + '件' : 'なし';
+  if (first) box.scrollTop = Math.max(0, first.offsetTop - 52);
+}
+let phT, bkT;
+document.addEventListener('input', e => {
+  if (e.target.id === 'phq'){ clearTimeout(phT); phT = setTimeout(() => textFilter($('#phil'), e.target.value, $('#phn')), 180); }
+  if (e.target.id === 'bkq'){ clearTimeout(bkT); bkT = setTimeout(() => textFilter($('#bk'), e.target.value, $('#bkn')), 180); }
+});
 // ---------- タブ ----------
 function goTab(v, dragging){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
