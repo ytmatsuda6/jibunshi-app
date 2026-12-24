@@ -748,7 +748,7 @@ $('#scrim').addEventListener('click', hide);
 // ---------- くじ（スタート画面）：年表の作品を一つ引いて、詳細とリンクを出す ----------
 // 引き方：端末の暗号用の乱数（一様乱数）で、すべての作品の並びを一度だけ混ぜ（フィッシャー–イェーツのシャッフル）、
 // その順に1件ずつ出す（非復元抽出：一巡するまで同じ作品は出ない）。一巡したら混ぜ直す。重みは付けない（好みを入れない）。
-// 上の「1433 — 2026」を左へなぞると次の札、右へなぞると前の札。「自分史」を押すとタブが出て、くじは消える。
+// 上の「1433 — 2026」を右へなぞると次の札（数が増える）、左へなぞると前の札。「自分史」を押すとタブが出て、くじは消える。
 const KUJI = {bag: [], pos: -1};
 function rnd(n){   // 0〜n-1 の一様な整数。余りの偏りが出ないよう、はみ出した値は捨てて引き直す（棄却）
   const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1);
@@ -794,12 +794,12 @@ $('#home').addEventListener('click', e => {
   if (e.target.closest('.it')){ setHome(false); onPick(e); return; }
   onPick(e);
 });
-// 「1433 — 2026」を左右になぞると、くじを引き直す（左へ＝次の札、右へ＝前の札。押すだけでも次の札）
+// 「1433 — 2026」を左右になぞると、くじを引き直す（右へ＝次の札、左へ＝前の札。押すだけでも次の札）
 (function(){
   const Y = $('#yrs'); let x0 = null, moved = false;
   Y.addEventListener('pointerdown', e => { x0 = e.clientX; moved = false; try { Y.setPointerCapture(e.pointerId); } catch(x){} });
   Y.addEventListener('pointermove', e => { if (x0 === null) return; const dx = e.clientX - x0; Y.style.transform = `translateX(${Math.max(-40, Math.min(40, dx / 2))}px)`;
-    if (Math.abs(dx) > 48){ moved = true; x0 = e.clientX; if (!document.body.classList.contains('home')) setHome(true); kujiShow(dx < 0 ? 1 : -1); } });
+    if (Math.abs(dx) > 48){ moved = true; x0 = e.clientX; if (!document.body.classList.contains('home')) setHome(true); kujiShow(dx > 0 ? 1 : -1); } });
   const up = () => { if (x0 === null) return; x0 = null; Y.style.transform = '';
     if (!moved){ if (!document.body.classList.contains('home')) setHome(true); else kujiShow(1); } };
   Y.addEventListener('pointerup', up); Y.addEventListener('pointercancel', () => { x0 = null; Y.style.transform = ''; });
