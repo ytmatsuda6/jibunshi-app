@@ -775,7 +775,7 @@ function kujiShow(d){
   else if (d < 0){ if (KUJI.pos > 0) KUJI.pos--; }
   if (!KUJI.bag.length){ KUJI.bag = kujiBag(); KUJI.pos = 0; }
   const it = ITEMS[KUJI.bag[KUJI.pos]];
-  $('#home').innerHTML = `<div class="hk"><span>くじ <b>${KUJI.pos + 1}</b> / ${KUJI.bag.length}</span><span>一巡するまで同じ作品は出ません</span><span class="sp"></span><button id="kgo">年表</button></div>
+  $('#home').innerHTML = `<div class="hk"><span>くじ <b>${KUJI.pos + 1}</b> / ${KUJI.bag.length}</span><span class="sp"></span><button id="kgo">年表</button></div>
     <div class="hcard detail">${detailHTML(it)}</div>${KRULE}`;
   $('#home').scrollTop = 0; $('#home').dataset.i = it.i;
   if (it.s !== '・') wikiOne(it).then(() => fillFig(it));
