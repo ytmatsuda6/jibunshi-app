@@ -392,6 +392,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
     <button class="chip" data-f="・" aria-pressed="false"><b>・</b>歴史</button>
     <button class="chip st" data-f="★" aria-pressed="false">★お気に入り</button>
     <button class="chip st" data-f="☆" aria-pressed="false">☆確認済み</button>
+    <button class="chip" data-f="画" aria-pressed="false">画像</button>
   </div>
   <div class="count"><span id="count"></span><span id="ver" style="float:right"></span></div>
 </div>
@@ -521,6 +522,7 @@ function apply(){
   ITEMS.forEach(it => {
     let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st));
     if (ok && q) ok = it.key.includes(q);
+    if (ok && F.has('画')) ok = it.s !== '・' && (!!wimg(it) || uHas(it));   // 画像：Wikipedia の画像か添付画像がある作品だけ
     if (it.gone) ok = false;
     // いちばん縮めたとき：1年1作品（代表作）。「・歴史」を選んでいるときだけ、出来事も1年1件（その年の最初の出来事）
     if (ok && DIG && REP[it.y] !== it && !(F.has('・') && REPE[it.y] === it)) ok = false;
@@ -538,6 +540,8 @@ function apply(){
   const filtered = q || F.size;
   $('#count').textContent = DIG ? `${n.toLocaleString()}件（1年1作品${F.has('・') ? '・出来事1件' : ''}・代表作。広げると全部に戻る）` : filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
     `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
+  if (F.has('画') && typeof imgScan === 'function' && Date.now() - iScanFail > 60000 && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)){
+    $('#count').textContent += '　まだ確かめていない作品を調べています…'; setTimeout(imgScan, 0); }
   $('#empty').style.display = n ? 'none' : 'block';
   $('#sbox').classList.toggle('on', !!q);
   store.set('jf', JSON.stringify([...F]));
@@ -1309,15 +1313,16 @@ async function imgScan(){
   return iScan = (async () => {
     const todo = ITEMS.filter(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined);
     for (let k = 0; k < todo.length; k += 20){
-      if (sb !== 'img' || !$('#view-sel').classList.contains('on')) break;
+      const forSel = sb === 'img' && $('#view-sel').classList.contains('on'), forList = F.has('画') && $('#view-list').classList.contains('on');
+      if (!forSel && !forList) break;
       iScanMsg = `Wikipedia で画像を確かめています ${Math.min(k + 20, todo.length)}/${todo.length}`; sLegImg();
       try { await wikiBatch(todo.slice(k, k + 20)); } catch(x){ iScanFail = Date.now(); break; }
-      if (k % 100 === 80) buildSel();
+      if (k % 100 === 80){ buildSel(); if (F.has('画')) apply(); }
     }
-    iScanMsg = ''; iScan = null; if (sb === 'img') buildSel();
+    iScanMsg = ''; iScan = null; if (sb === 'img') buildSel(); if (F.has('画')) apply();
   })();
 }
-function sLegImg(){ const el = $('#iscan'); if (el) el.textContent = iScanMsg; }
+function sLegImg(){ const el = $('#iscan'); if (el) el.textContent = iScanMsg; if (F.has('画')) $('#count').textContent = iScanMsg || $('#count').textContent; }
 function imgRowHTML(it){
   const busy = uBusy[it.id], has = UIMG[it.id];
   const body = (it.au ? `<a class="au" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}</a>` : '') +
@@ -1607,7 +1612,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   $('#last').textContent = ITEMS[ITEMS.length - 1].y;
   $('#ver').textContent = '更新 ' + d.built;
   overlay(); build(); buildPhil();
-  try { JSON.parse(store.get('jf') || '[]').forEach(f => { if (f === '画') return; F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
+  try { JSON.parse(store.get('jf') || '[]').forEach(f => { F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
   apply();
   const hy = location.hash.match(/^#(\d{4})$/);
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
