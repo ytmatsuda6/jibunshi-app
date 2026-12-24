@@ -316,6 +316,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .bml li{font-size:14px;line-height:1.7;padding:8px 0;border-bottom:1px solid var(--lg)}
 .bml .mk{font-size:11px;color:var(--acc);margin-left:8px}
 .ms{font-size:12px;color:var(--gray)}
+.wlink{color:var(--img);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
 .bref,.bopen,.pref{color:var(--link);text-decoration:none;cursor:pointer}
 
 /* ---------- つまみ（スマホ・iPad で長いページを上下にドラッグ） ---------- */
@@ -611,10 +612,28 @@ $('#kuji').addEventListener('click', () => {
 });
 
 // ---------- 哲学 ----------
-function inline(s){
-  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(/＊(\d+)/g, (m, n) => `<a class="ref" href="#note${n}" data-n="${n}">＊${n}</a>`);
+// 本文の「作品名」『書名』が年表の作品と同じなら、押すと年表のその作品へ飛ぶリンクにする。
+// 同じ名の作品がいくつかあるときは、直前の文に出る年（1563年）か作者名で決める。
+let WMAP = null;
+function workLinks(h){
+  if (!WMAP){ WMAP = new Map(); ITEMS.forEach(it => { if (it.s !== '・' && it.wk){ const k = it.wk.replace(/[★☆]$/, '');
+    (WMAP.get(k) || WMAP.set(k, []).get(k)).push(it); } }); }
+  return h.replace(/[「『][^「」『』<>]{1,80}[」』]/g, (m, off, all) => {
+    const cs = WMAP.get(m); if (!cs) return m;
+    let it = cs[0];
+    if (cs.length > 1){
+      const pre = all.slice(Math.max(0, off - 80), off).replace(/<[^>]+>/g, '');
+      it = cs.find(c => pre.includes(c.y + '年')) || cs.find(c => c.au && pre.includes(c.au.replace(/[＋・].*$/, ''))) || it;
+    }
+    return `<a class="wlink" data-y="${it.y}" data-t="${esc(it.t)}">${m}</a>`;
+  });
 }
+function inline(s){
+  return workLinks(esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/＊(\d+)/g, (m, n) => `<a class="ref" href="#note${n}" data-n="${n}">＊${n}</a>`));
+}
+document.addEventListener('click', ev => { const w = ev.target.closest('.wlink'); if (!w) return;
+  ev.preventDefault(); hide(); goWork(+w.dataset.y, w.dataset.t); });
 function buildPhil(){
   const P = D.phil, el = $('#phil');
   if (!P.heads.length){ el.innerHTML = '<div class="ph"><p>哲学のデータがありません</p></div>'; return; }
@@ -1163,8 +1182,8 @@ function loadBk(){
   return fetch('bunkai.json', {cache:'no-cache'}).then(r => r.json()).then(d => { BK = d; buildBk(); })
     .catch(() => { $('#bk').innerHTML = '<div class="placeholder">分解のデータがありません</div>'; });
 }
-const bkInline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-  .replace(/自分史の哲学＊(\d+)|＊(\d+)/g, (m, p, n) => p ? `<a class="pref" data-n="${p}">自分史の哲学＊${p}</a>` : `<a class="bref" data-n="${n}">＊${n}</a>`);
+const bkInline = s => workLinks(esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/自分史の哲学＊(\d+)|＊(\d+)/g, (m, p, n) => p ? `<a class="pref" data-n="${p}">自分史の哲学＊${p}</a>` : `<a class="bref" data-n="${n}">＊${n}</a>`));
 function buildBk(){
   const P = BK.phil, N = BK.nights.slice().sort((a, b) => (b.added || '').localeCompare(a.added || '') || b.no - a.no);
   const last = (BK.sources || {}).last || 1862;
