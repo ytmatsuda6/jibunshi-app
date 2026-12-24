@@ -411,7 +411,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
-    <button class="tab" role="tab" aria-selected="false" data-v="geo">幾何学</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="geo">直観力</button>
     <button class="tab" role="tab" aria-selected="false" data-v="phil">哲学</button>
     <button class="tab" role="tab" aria-selected="false" data-v="bk">分解</button>
     <button class="tab" role="tab" aria-selected="false" data-v="sel">選別</button>
@@ -904,7 +904,7 @@ function addPhilQuotes(){
     if (b && !b.querySelector(`img[src="${CSS.escape(q.f)}"]`)) b.insertAdjacentHTML('beforeend', quoteHTML(q));
   });
 }
-// ---------- 幾何学（直感・比較をここに収める） ----------
+// ---------- 直観力（タブ。幾何学の図に直感・比較を収める。直観力＝エートス＊4がすべてを包み、言葉＝直感力・かたち＝幾何学で萌芽させる） ----------
 // 初めは図だけを画面いっぱいに敷き詰める。指で広げると回の番号とキーワード、さらに広げると10回ずつの見出しと決まりが出る。
 // 図を押すと、その回の直感の詳細。詳細の中の P・M・K を押すと、その場で比較の指針が開く。
 let GEO = false, GZ = Math.min(2.4, Math.max(0.42, parseFloat(store.get('gz')) || 0.6));
@@ -924,6 +924,10 @@ function loadGeo(){
   Promise.all([loadChok(), loadHik()]).then(() => {
     const M = KMETA, E = CK.filter(e => e.geo);
     let h = `<div class="kall">
+      <details class="krules" open><summary>直観力とは</summary><div class="body">
+      <p style="margin:0 0 6px">最終的にたどり着く目標が<b>直観力</b>（エートス<a class="pref" data-n="4">自分史の哲学＊4</a>）で、すべてを包む。</p>
+      <p style="margin:0 0 6px">そこに内包される<b>言葉</b>を<b>直感力</b>（回ごとのキーワード）で、<b>かたち</b>を<b>幾何学</b>（その二つの読みを描いた図）で見つけ出し、直観力を萌芽させる。</p>
+      <p style="margin:0">図を押すと直感力の回、その中の P・M・K を押すと比較法の指針が開く。</p></div></details>
       <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">${(() => { const S = M.select || {};
         return `<p style="margin:0 0 8px">${esc(S.intro || '')}</p>
         <p style="margin:0 0 2px;font-weight:700">くじで引くもの</p>
