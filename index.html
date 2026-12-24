@@ -1669,6 +1669,16 @@ document.addEventListener('click', e => {
 window.addEventListener('resize', hideSugg);
 document.addEventListener('scroll', hideSugg, true);
 
+
+// ---------- 検索欄の「×」：入れた文字を消す（年表の欄はもとからある） ----------
+document.querySelectorAll('.search input[type=search]').forEach(inp => {
+  const box = inp.closest('.search'); if (box.querySelector('.clr')) return;
+  const b = document.createElement('button'); b.className = 'clr'; b.type = 'button'; b.setAttribute('aria-label', '消す'); b.textContent = '×';
+  box.appendChild(b);
+  const sync = () => box.classList.toggle('on', !!inp.value);
+  inp.addEventListener('input', sync);
+  b.addEventListener('click', () => { inp.value = ''; sync(); inp.dispatchEvent(new Event('input', {bubbles: true})); inp.focus(); });
+});
 // ---------- タブ ----------
 function goTab(v, dragging){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
