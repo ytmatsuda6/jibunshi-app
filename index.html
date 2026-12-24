@@ -40,8 +40,26 @@ header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px
 .hw.on{color:#fff;border-bottom:1px solid #fff}
 .tab.hid{display:none}
 .sp{flex:1}
-.kuji{font-size:13px;font-weight:600;border:1px solid #fff;padding:6px 12px;line-height:1}
-.kuji:active{background:#fff;color:var(--ink)}
+/* スタート画面（home）：タブは「自分史」にしまい、くじで引いた作品の詳細とリンクだけを出す */
+.ttl{color:#fff;border-bottom:2px solid transparent;padding-bottom:2px}
+.ttl[aria-expanded=true]{border-bottom-color:#fff}
+.yrs{display:inline-block;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;padding:6px 0;border-bottom:1px dotted #8a857d;transition:transform .2s}
+.yrs .ya{display:inline-block;color:#8a857d;margin:0 4px;font-size:13px}
+body.home header{padding-bottom:10px}
+body.home .tabs,body.home #tools,body.home main > .view,body.home .side{display:none !important}
+#view-home{display:none;flex:1;min-width:0}
+body.home #view-home{display:flex}
+#home{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--bot) + 40px);max-width:760px;margin:0 auto;width:100%}
+#home .dhead .x{display:none}
+#home .hk{font-size:12px;color:var(--gray);padding:12px 16px 0;letter-spacing:.04em;display:flex;gap:8px;align-items:baseline}
+#home .hk b{color:var(--ink);font-weight:700}
+#home .hk .sp{flex:1}
+#home .hk button{font-size:12px;border:1px solid var(--line);background:#fff;padding:4px 10px}
+#home details.kr{margin:18px 16px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.75}
+#home details.kr summary{font-weight:700;padding:10px 0;cursor:pointer}
+#home details.kr dt{font-weight:700;margin-top:8px}
+#home details.kr dd{margin:0 0 2px}
+#home .hcard{animation:vin .25s ease-out}
 .tabs{display:flex;gap:20px;margin-top:12px;overflow-x:auto;scrollbar-width:none;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .tab{flex:none;font-size:14px;padding:8px 0 9px;color:#9c978f;border-bottom:3px solid transparent;font-weight:600;transition:color .2s}
 .tab[aria-selected=true]{color:#fff}
@@ -411,9 +429,8 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <body>
 <header>
   <div class="hrow">
-    <div class="ttl">自分史</div><div class="sub">1433 — <span id="last">2026</span>　<span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button>の<button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
+    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・夜・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya">‹</span>1433 — <span id="last">2026</span><span class="ya">›</span></span>　<span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button>の<button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
     <div class="sp"></div>
-    <button class="kuji" id="kuji" aria-label="年表から作品をくじで選ぶ">くじ</button>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
@@ -443,6 +460,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 </div>
 
 <main>
+  <section id="view-home"><div class="scroll" id="home"></div></section>
   <section class="view on" id="view-list">
     <div class="scroll" id="list"></div>
     <div class="empty" id="empty">当てはまる項目がありません<br><button class="chip" id="reset" style="margin-top:12px">絞り込みと検索を解除</button></div>
@@ -727,15 +745,65 @@ $('#scrim').addEventListener('click', hide);
   s.addEventListener('touchend', e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; s.style.transform = ''; if (dy > 90) hide(); y0 = null; });
 })();
 
-// ---------- くじ（0層のノーテーション：年表から作品を選ぶ） ----------
-$('#kuji').addEventListener('click', () => {
-  goTab('list');
-  let pool = ITEMS.filter(it => it.s !== '・' && !it.el.classList.contains('hid'));
-  if (!pool.length) pool = ITEMS.filter(it => it.s !== '・');
-  const it = pool[Math.floor(Math.random() * pool.length)];
-  show(it, true);
-  it.el.animate([{background:'#f3d9dc'},{background:'transparent'}], {duration:1400});
+// ---------- くじ（スタート画面）：年表の作品を一つ引いて、詳細とリンクを出す ----------
+// 引き方：端末の暗号用の乱数（一様乱数）で、すべての作品の並びを一度だけ混ぜ（フィッシャー–イェーツのシャッフル）、
+// その順に1件ずつ出す（非復元抽出：一巡するまで同じ作品は出ない）。一巡したら混ぜ直す。重みは付けない（好みを入れない）。
+// 上の「1433 — 2026」を左へなぞると次の札、右へなぞると前の札。「自分史」を押すとタブが出て、くじは消える。
+const KUJI = {bag: [], pos: -1};
+function rnd(n){   // 0〜n-1 の一様な整数。余りの偏りが出ないよう、はみ出した値は捨てて引き直す（棄却）
+  const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1);
+  do crypto.getRandomValues(a); while (a[0] >= lim);
+  return a[0] % n;
+}
+function kujiBag(){
+  const b = ITEMS.filter(it => it.s !== '・' && !it.gone).map(it => it.i);
+  for (let i = b.length - 1; i > 0; i--){ const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; }
+  return b;
+}
+const KRULE = `<details class="kr"><summary>くじの仕組み（乱数をどう使って引くか）</summary><dl>
+  <dt>乱数</dt><dd>先の読めない数。このくじは端末の暗号用の乱数（crypto.getRandomValues）を使う。直感力の回は、その日の日付を種（シード）にした疑似乱数で、種を残せば同じくじを引き直せる（P47）。</dd>
+  <dt>一様乱数</dt><dd>どの札も同じ確からしさで出る。年表の作品に重みは付けない。★や使われた回数で当たりやすくすると、選ぶ者の好みがくじに入るからである。</dd>
+  <dt>重み付き乱数</dt><dd>札ごとに当たりやすさを変える引き方。くじでは使わない（年表を縮めたときの代表作の点数は、くじではなく順位づけ）。</dd>
+  <dt>非復元抽出</dt><dd>引いた札を袋に戻さない。すべての作品を一度だけ混ぜ（フィッシャー–イェーツのシャッフル）、その順に出すので、一巡するまで同じ作品は出ない。一巡したら混ぜ直す。</dd>
+  <dt>復元抽出</dt><dd>引いた札を戻してから引く。同じ札がまた出てよい。</dd>
+  <dt>棄却（引き直し）</dt><dd>条件に合わない値は捨てて引き直す。0〜N−1 の整数を作るとき、割り切れずに余る分を捨てて、どの札にも偏りが出ないようにしている。</dd>
+  <dt>根拠</dt><dd>0層のノーテーションは「恣意的に選ぶ」ことから始まり、反復で恣意性を弱める。恣意は選ぶ段階に置き、一様に引くことで選ぶ者の好みを抜く。戻さずにめぐるのは、同じ作品に偏らず年表の全体をひとめぐりするため。この決まりは「選び方の決まり（直感力の回）」のくじの根拠でもある。</dd></dl></details>`;
+function kujiShow(d){
+  if (!ITEMS.length) return;
+  if (d > 0){ if (KUJI.pos >= KUJI.bag.length - 1){ KUJI.bag = KUJI.bag.slice(-1).concat(kujiBag().filter(i => i !== KUJI.bag[KUJI.bag.length - 1])); KUJI.pos = 0; } KUJI.pos++; }
+  else if (d < 0){ if (KUJI.pos > 0) KUJI.pos--; }
+  if (!KUJI.bag.length){ KUJI.bag = kujiBag(); KUJI.pos = 0; }
+  const it = ITEMS[KUJI.bag[KUJI.pos]];
+  $('#home').innerHTML = `<div class="hk"><span>くじ <b>${KUJI.pos + 1}</b> / ${KUJI.bag.length}</span><span>一巡するまで同じ作品は出ません</span><span class="sp"></span><button id="kgo">年表で見る</button></div>
+    <div class="hcard detail">${detailHTML(it)}</div>${KRULE}`;
+  $('#home').scrollTop = 0; $('#home').dataset.i = it.i;
+  if (it.s !== '・') wikiOne(it).then(() => fillFig(it));
+  fillUimgs();
+}
+function setHome(on){
+  document.body.classList.toggle('home', on); $('#ttl').setAttribute('aria-expanded', !on);
+  if (on){ hide(); kujiShow(KUJI.bag.length ? 1 : 0); }
+  else { try { indNow(); } catch(x){} }
+}
+$('#ttl').addEventListener('click', () => {
+  if (document.body.classList.contains('home')){ setHome(false); const t = store.get('jt') || 'list'; goTab(t); }
+  else setHome(true);
 });
+$('#home').addEventListener('click', e => {
+  if (e.target.id === 'kgo'){ const it = ITEMS[+$('#home').dataset.i]; setHome(false); goTab('list'); show(it, true); it.el.animate([{background:'#f3d9dc'},{background:'transparent'}], {duration:1400}); return; }
+  if (e.target.closest('.it')){ setHome(false); onPick(e); return; }
+  onPick(e);
+});
+// 「1433 — 2026」を左右になぞると、くじを引き直す（左へ＝次の札、右へ＝前の札。押すだけでも次の札）
+(function(){
+  const Y = $('#yrs'); let x0 = null, moved = false;
+  Y.addEventListener('pointerdown', e => { x0 = e.clientX; moved = false; try { Y.setPointerCapture(e.pointerId); } catch(x){} });
+  Y.addEventListener('pointermove', e => { if (x0 === null) return; const dx = e.clientX - x0; Y.style.transform = `translateX(${Math.max(-40, Math.min(40, dx / 2))}px)`;
+    if (Math.abs(dx) > 48){ moved = true; x0 = e.clientX; if (!document.body.classList.contains('home')) setHome(true); kujiShow(dx < 0 ? 1 : -1); } });
+  const up = () => { if (x0 === null) return; x0 = null; Y.style.transform = '';
+    if (!moved){ if (!document.body.classList.contains('home')) setHome(true); else kujiShow(1); } };
+  Y.addEventListener('pointerup', up); Y.addEventListener('pointercancel', () => { x0 = null; Y.style.transform = ''; });
+})();
 
 // ---------- 哲学 ----------
 // 本文の「作品名」『書名』が年表の作品と同じなら、押すと年表のその作品へ飛ぶリンクにする。
@@ -944,6 +1012,8 @@ function loadGeo(){
         return `<p style="margin:0 0 8px">${esc(S.intro || '')}</p>
         <p style="margin:0 0 2px;font-weight:700">くじで引くもの</p>
         <table>${(S.lots || []).map(([a, r, b]) => `<tr><td>${esc(a)}<br>${xref(r)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
+        ${(S.random || []).length ? `<p style="margin:10px 0 2px;font-weight:700">くじの仕組み（乱数をどう使って引くか）</p>
+        <table>${S.random.map(([a, r, b]) => `<tr><td>${esc(a)}${r ? '<br>' + xref(r) : ''}</td><td>${xref(b)}</td></tr>`).join('')}</table>` : ''}
         ${(S.steps || []).map((st, i) => `<p style="margin:10px 0 2px;font-weight:700">${i + 1}．${esc(st.t)}</p>${st.items.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}`).join('')}
         ${(S.after || []).length ? `<p style="margin:10px 0 2px;font-weight:700">決まったあと</p>${S.after.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}` : ''}
         ${(S.note || []).map(x => `<p style="margin:6px 0 0" class="acc">・${xref(x)}</p>`).join('')}`; })()}</div></details>
@@ -1901,6 +1971,7 @@ function yoSetZ(z, py){
 // ---------- タブ ----------
 function goTab(v, dragging){
   if (v === 'chok' || v === 'hik') v = 'geo';   // 直感・比較は直観力の中へ移した
+  if (document.body.classList.contains('home')) setHome(false);   // タブを開くと、スタート画面のくじは消える
   if (v === 'phil' || v === 'bk') reveal(v, true);   // 隠れているタブは、開くときに出す
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
   if (!dragging) try { indTo(v); } catch(x){}
@@ -1993,6 +2064,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
   else if (store.get('jy')) list.scrollTop = +store.get('jy');
   if (['phil','chok','hik','geo','sel','bk','yo'].includes(store.get('jt'))) goTab(store.get('jt'));   // chok・hik は goTab が幾何学へ
+  if (!hy) setHome(true);   // 開くたびに、まずスタート画面（くじ）
   railCur(); pullRemote();
 }).catch(() => { $('#list').innerHTML = '<div class="placeholder">データを読み込めませんでした</div>'; });
 
