@@ -1677,6 +1677,9 @@ function addThumb(sc){
     let t = '';
     if (sc.id === 'geo'){   // 幾何学：10回ずつの見出し（図の data-lab）
       for (const k of sc.querySelectorAll('.kc:not(.hid)')){ if (k.offsetTop + k.offsetHeight > sc.scrollTop + 10){ t = k.dataset.lab || ''; break; } }
+    } else if (sc.id === 'yo'){   // 夜：いま見ている本（夜の番号・書名・著者・篇）
+      for (const c of sc.querySelectorAll('.bcard')){ if (c.style.display === 'none') continue; if (c.offsetTop + c.offsetHeight > sc.scrollTop + 10){
+        const q = x => (c.querySelector(x) || {}).textContent || ''; t = `${c.dataset.no}夜　${q('.bt')}　${q('.ba')}${q('.bn small') ? '・' + q('.bn small') : ''}`; break; } }
     } else {
       const hs = sc.querySelectorAll('h2,.syr,.ksec,.yr');
       for (const h of hs){ if (h.offsetTop - sc.scrollTop > 40) break; t = h.textContent; }
