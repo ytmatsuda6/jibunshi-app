@@ -555,6 +555,7 @@ function apply(){
     `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
   $('#list').classList.toggle('gal', F.has('画'));
   const evChip = document.querySelector('.chip[data-f="・"]'); if (evChip) evChip.style.display = F.has('画') ? 'none' : '';   // 画像の並びでは「・歴史」を出さない
+  const imChip = document.querySelector('.chip[data-f="画"]'); if (imChip) imChip.style.display = F.has('・') ? 'none' : '';   // 「・歴史」を選んでいるときは「画像」を出さない
   if (F.has('画')) galFill();
   if (F.has('画') && typeof imgScan === 'function' && Date.now() - iScanFail > 60000 && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)){
     $('#count').textContent += '　まだ確かめていない作品を調べています…'; setTimeout(imgScan, 0); }
