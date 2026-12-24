@@ -356,7 +356,7 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .fthumb i{display:block;width:6px;height:44px;border-radius:3px;background:rgba(26,26,26,.45);transition:width .15s,background .15s}
 .fthumb.on{opacity:1;pointer-events:auto}
 .fthumb.drag i{width:10px;background:var(--acc)}
-.fthumb b{position:absolute;right:34px;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:12px;max-width:calc(100vw - 60px);white-space:normal !important;line-height:1.45;
+.fthumb b{position:absolute;right:34px;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:12px;max-width:none;white-space:nowrap !important;line-height:1.45;
   padding:4px 8px;white-space:nowrap;display:none;font-weight:600}
 .fthumb.drag b{display:block}
 .fthumb.slow i{background:var(--ink);width:14px}
@@ -1656,6 +1656,7 @@ document.addEventListener('click', ev => {
 function stretch(el, d, f, base){
   d = Math.max(0, d);
   el.style.paddingLeft = (base + d * 0.85) + 'px';
+  if (el._room && el.offsetWidth > el._room) el.style.paddingLeft = Math.max(base, base + d * 0.85 - (el.offsetWidth - el._room)) + 'px';   // 画面からはみ出さない
   el.style.textAlign = 'right';
   if (el._f !== f){ if (el._f !== undefined && f < 1) el.animate([{transform: 'translateY(-50%)'}, {transform: 'translateY(-50%) scaleY(1.2)'}, {transform: 'translateY(-50%)'}], {duration: 220, easing: 'ease-out'}); el._f = f; }
 }
@@ -1682,7 +1683,12 @@ function addThumb(sc){
     }
     t = t.trim(); const n = Math.min(t.length, 12 + Math.floor(Math.max(0, dl) / 7));
     const where = t ? t.slice(0, n) + (n < t.length ? '…' : '') : Math.round(sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight) * 100) + '%';
-    th.querySelector('b').textContent = where;
+    const b = th.querySelector('b'); b.textContent = where;
+    // 折り返さず1行で。画面の幅に入らなくなったら、字を小さくして入れる（9pxまで）
+    const room = th.getBoundingClientRect().left - 8, pl = b.style.paddingLeft; b._room = room; b.style.transition = 'opacity .15s';   // 幅を測るので、左の伸びは指にそのまま付ける
+    b.style.fontSize = ''; b.style.paddingLeft = '8px';
+    for (let f = 12; f > 9 && b.offsetWidth > room; f -= 0.5) b.style.fontSize = f + 'px';
+    b.style.paddingLeft = pl; if (b.offsetWidth > room) b.style.paddingLeft = Math.max(8, parseFloat(pl || 8) - (b.offsetWidth - room)) + 'px';
   };
   const show = () => { if (!place()) return; th.classList.add('on'); clearTimeout(hideT); if (!drag) hideT = setTimeout(() => th.classList.remove('on'), 1600); };
   sc.addEventListener('scroll', () => { show(); if (drag) label(); }, {passive:true});
