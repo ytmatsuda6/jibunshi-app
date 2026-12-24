@@ -374,6 +374,13 @@ main{flex:1;display:flex;min-height:0;position:relative}
 
 mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 .search .tq{font-size:12px;color:var(--gray);white-space:nowrap}
+
+/* 検索の候補（くじ） */
+.sugg{position:fixed;z-index:60;background:#fff;border:1px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;display:none;flex-wrap:wrap;gap:6px}
+.sugg.on{display:flex}
+.sugg .sgh{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--gray);letter-spacing:.06em}
+.sugg .sgr{font-size:12px;border:1px solid var(--line);background:#fff;padding:3px 8px;color:var(--ink)}
+.sugg .sgw{font-size:13px;border:1px solid var(--line);background:var(--paper);padding:6px 10px;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (min-width:1200px){:root{--panel:460px}}
 </style>
 </head>
@@ -1614,6 +1621,51 @@ document.addEventListener('input', e => {
   if (e.target.id === 'phq'){ clearTimeout(phT); phT = setTimeout(() => textFilter($('#phil'), e.target.value, $('#phn')), 180); }
   if (e.target.id === 'bkq'){ clearTimeout(bkT); bkT = setTimeout(() => textFilter($('#bk'), e.target.value, $('#bkn')), 180); }
 });
+// ---------- 検索の候補：検索欄を押すと、そのタブの中身から乱数で選んだ候補が出る（押すとその語で検索） ----------
+const SUGG = {
+  q:   () => ITEMS.filter(it => !it.gone).flatMap(it => it.s === '・' ? [String(it.y)] : [workName(it), it.au.replace(/[（(].*?[）)]/g, '').trim(), String(it.y)]).filter(Boolean),
+  cq:  () => (CK || []).flatMap(e => [e.kw, e.alaya, 'C' + e.c, ...e.works.map(w => (w[2].match(/[「『](.+?)[」』]/) || [, ''])[1])]).filter(Boolean),
+  hq:  () => [...document.querySelectorAll('#hik .hk')].flatMap(d => [d.querySelector('.n').textContent, d.querySelector('.t').textContent]),
+  gq:  () => (CK || []).filter(e => e.geo).flatMap(e => [e.kw, 'C' + e.c]),
+  phq: () => [...document.querySelectorAll('#phil b, #phil .wlink, #phil details .k')].map(b => b.textContent.replace(/[「」『』]/g, '')),
+  bkq: () => [...document.querySelectorAll('#bk b, #bk .wlink, #bk details .k, #bk .bcard .bt, #bk .bcard .ba')].map(b => b.textContent.replace(/[「」『』]/g, '').split('・')[0]),
+  sq:  () => ITEMS.filter(it => it.s !== '・' && !it.gone).flatMap(it => [workName(it), it.au.split(/[・＝]/).pop()]).filter(Boolean),
+};
+function pickRand(arr, n){
+  const u = [...new Set(arr.map(s => s.trim()).filter(s => s.length >= 2 && s.length <= 18))], out = [];
+  const r = new Uint32Array(n * 3); crypto.getRandomValues(r);
+  for (let i = 0; i < r.length && out.length < n && u.length; i++){ const k = r[i] % u.length; out.push(u.splice(k, 1)[0]); }
+  return out;
+}
+let sgBox = null, sgFor = null;
+function showSugg(inp){
+  const f = SUGG[inp.id]; if (!f || inp.value.trim()) return hideSugg();
+  let words = []; try { words = pickRand(f(), 8); } catch(x){}
+  if (!words.length) return hideSugg();
+  if (!sgBox){ sgBox = document.createElement('div'); sgBox.className = 'sugg'; document.body.appendChild(sgBox); }
+  sgFor = inp;
+  sgBox.innerHTML = `<div class="sgh">候補（くじ）<button class="sgr" data-sgr aria-label="引き直す">↻ 引き直す</button></div>` +
+    words.map(w => `<button class="sgw" data-sgw="${esc(w)}">${esc(w)}</button>`).join('');
+  const r = (inp.closest('.search') || inp).getBoundingClientRect();
+  sgBox.style.left = r.left + 'px'; sgBox.style.top = (r.bottom + 4) + 'px'; sgBox.style.width = r.width + 'px';
+  sgBox.classList.add('on');
+}
+function hideSugg(){ if (sgBox) sgBox.classList.remove('on'); sgFor = null; }
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input[type=search]')) showSugg(e.target); });
+document.addEventListener('input', e => { if (e.target === sgFor) { if (e.target.value.trim()) hideSugg(); } else if (e.target.matches && e.target.matches('input[type=search]') && !e.target.value.trim() && document.activeElement === e.target) showSugg(e.target); });
+document.addEventListener('pointerdown', e => {
+  if (!sgBox || !sgBox.classList.contains('on')) return;
+  if (e.target.closest('.sugg')){ e.preventDefault(); return; }            // 押しても検索欄から外れない
+  if (e.target !== sgFor) hideSugg();
+});
+document.addEventListener('click', e => {
+  const w = e.target.closest('[data-sgw]'), r = e.target.closest('[data-sgr]');
+  if (r && sgFor){ showSugg(sgFor); return; }
+  if (w && sgFor){ const inp = sgFor; inp.value = w.dataset.sgw; hideSugg(); inp.dispatchEvent(new Event('input', {bubbles: true})); inp.blur(); }
+});
+window.addEventListener('resize', hideSugg);
+document.addEventListener('scroll', hideSugg, true);
+
 // ---------- タブ ----------
 function goTab(v, dragging){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
