@@ -175,17 +175,32 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .geo .fm{font-size:13px;line-height:1.7;margin:0 0 2px;font-variant-numeric:tabular-nums}
 .geo .fm.r{color:var(--acc)}
 .geo .why{font-size:13px;color:#55524d;line-height:1.75;margin-top:6px}
-.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--lg);border-bottom:1px solid var(--lg)}
-@media (min-width:600px){.kgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
-.kc{background:#fff;padding:10px 10px 9px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+/* 幾何学：--gz で図の大きさ。段（data-lv）0＝図だけ、1＝回とキーワード、2＝10回ずつの見出しと決まり */
+#geo{--gz:.6;touch-action:pan-y}
+#geo .kall{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(96px*var(--gz)),1fr));gap:1px;background:var(--lg)}
+#geo .kgrp,#geo .kgrid{display:contents}
+#geo .kgrp.hid,#geo .kc.hid{display:none}
+#geo .krules,#geo .ksec{grid-column:1/-1}
+#geo[data-lv="0"] .krules,#geo[data-lv="0"] .ksec,#geo[data-lv="1"] .krules,#geo[data-lv="1"] .ksec{display:none}
+.kc{background:#fff;cursor:pointer;position:relative;display:block}
 .kc:active,.kc.sel{background:var(--lg)}
 .kc img{width:100%;aspect-ratio:1;display:block}
-.kc .lb{display:flex;gap:6px;align-items:baseline;line-height:1.25}
-.kc .lb small{font-size:11px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
-.kc .lb b{font-size:15px}
+.kc .lb{position:absolute;left:4px;bottom:3px;right:4px;display:none;gap:5px;align-items:baseline;line-height:1.2;background:rgba(255,255,255,.88);padding:1px 4px;width:max-content;max-width:calc(100% - 8px)}
+#geo:not([data-lv="0"]) .kc .lb{display:flex}
+.kc .lb small{font-size:calc(9px*var(--gz) + 4px);font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
+.kc .lb b{font-size:calc(10px*var(--gz) + 5px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ksec{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:8px 14px 9px}
 .ksec .n{font-size:12px;font-weight:700;letter-spacing:.06em;color:#bdb8b0}
 .ksec .h{font-size:15px;font-weight:700;line-height:1.4;margin-top:2px}
+/* 比較の指針（その場で開く） */
+.hkin{list-style:none;margin:6px 0 10px;border-left:3px solid var(--link);background:#f7f6f3;padding:8px 10px;font-size:13px;line-height:1.7;color:var(--ink)}
+.hkin .hh{font-size:13px;margin-bottom:4px}
+.hkin .hh b{color:var(--link)}
+.hkin .hh span{color:var(--gray);font-size:11px;margin-left:6px}
+.hkin .hst summary{font-size:12px;color:var(--link);cursor:pointer;margin-top:4px}
+.hkin .stock{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#55524d}
+.hkin .used{margin-top:6px;font-size:12px;color:var(--gray)}
+.hkin .cref{color:var(--link);cursor:pointer;margin-right:4px}
 .krules{background:#fff;border-bottom:1px solid var(--line)}
 .krules summary{list-style:none;padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between}
 .krules summary::-webkit-details-marker{display:none}
@@ -332,7 +347,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .fthumb i{display:block;width:6px;height:44px;border-radius:3px;background:rgba(26,26,26,.45);transition:width .15s,background .15s}
 .fthumb.on{opacity:1;pointer-events:auto}
 .fthumb.drag i{width:10px;background:var(--acc)}
-.fthumb b{position:absolute;right:34px;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:12px;
+.fthumb b{position:absolute;right:34px;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:12px;max-width:calc(100vw - 60px);white-space:normal !important;line-height:1.45;
   padding:4px 8px;white-space:nowrap;display:none;font-weight:600}
 .fthumb.drag b{display:block}
 .fthumb.slow i{background:var(--ink);width:14px}
@@ -393,8 +408,6 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
-    <button class="tab" role="tab" aria-selected="false" data-v="chok">直感</button>
-    <button class="tab" role="tab" aria-selected="false" data-v="hik">比較</button>
     <button class="tab" role="tab" aria-selected="false" data-v="geo">幾何学</button>
     <button class="tab" role="tab" aria-selected="false" data-v="phil">哲学</button>
     <button class="tab" role="tab" aria-selected="false" data-v="bk">分解</button>
@@ -682,7 +695,7 @@ function openDetail(html){
 }
 function onPick(e){
   if (e.target.closest('[data-close]')) { wide() ? ($('#side').innerHTML = PH, sel && sel.el.classList.remove('sel')) : hide(); return; }
-  const x = e.target.closest('.xref'); if (x){ e.preventDefault(); hide(); goHik(x.dataset.r); return; }
+  const x = e.target.closest('.xref'); if (x){ e.preventDefault(); if (x.dataset.r) hikInline(x); else if (x.dataset.c) showGeo(CK[+x.dataset.c - 1]); return; }
   const kc = e.target.closest('.kchip'); if (kc){ openKw(kc.dataset.k); return; }
   const wr = e.target.closest('.wrow'); if (wr){ hide(); goWork(+wr.dataset.y, wr.dataset.t); return; }
   const li = e.target.closest('.it'); if (!li) return;
@@ -888,58 +901,82 @@ function addPhilQuotes(){
     if (b && !b.querySelector(`img[src="${CSS.escape(q.f)}"]`)) b.insertAdjacentHTML('beforeend', quoteHTML(q));
   });
 }
-// ---------- 幾何学（回ごとの図を、10回ずつの見出しの下に並べる。タップで詳細） ----------
-let GEO = false;
+// ---------- 幾何学（直感・比較をここに収める） ----------
+// 初めは図だけを画面いっぱいに敷き詰める。指で広げると回の番号とキーワード、さらに広げると10回ずつの見出しと決まりが出る。
+// 図を押すと、その回の直感の詳細。詳細の中の P・M・K を押すと、その場で比較の指針が開く。
+let GEO = false, GZ = Math.min(2.4, Math.max(0.42, parseFloat(store.get('gz')) || 0.6));
 const pad3 = c => String(c).padStart(3, '0');
+const glv = z => z < 0.9 ? 0 : z < 1.5 ? 1 : 2;
+function geoSetZ(z, py){
+  const G = $('#geo'); z = Math.min(2.4, Math.max(0.42, z));
+  const r = G.getBoundingClientRect(), y = py == null ? r.height / 2 : py - r.top;
+  // 指のあいだにあった図を、その場に残す
+  let anchor = null; for (const k of G.querySelectorAll('.kc:not(.hid)')){ if (k.offsetTop + k.offsetHeight > G.scrollTop + y){ anchor = k; break; } }
+  const off = anchor ? anchor.offsetTop - G.scrollTop : 0;
+  GZ = z; G.style.setProperty('--gz', z.toFixed(3)); G.dataset.lv = glv(z); store.set('gz', z.toFixed(3));
+  if (anchor) G.scrollTop = anchor.offsetTop - off;
+}
 function loadGeo(){
   if (GEO) return; GEO = true;
-  loadChok().then(() => {
+  Promise.all([loadChok(), loadHik()]).then(() => {
     const M = KMETA, E = CK.filter(e => e.geo);
-    let h = `<details class="krules"><summary>描き方の決まり</summary><div class="body">
+    let h = `<div class="kall">
+      <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">
+        <p style="margin:0 0 8px">回ごとに、くじで時事と比べ方を選び、年表から作品を選んで読み、比べてキーワードを1つ出す。番号（M6 など）を押すと比較の指針が開く。</p>
+        ${(M.select || []).map((r, i) => `<p style="margin:0 0 6px">${i + 1}．${xref(r)}</p>`).join('')}</div></details>
+      <details class="krules"><summary>描き方の決まり</summary><div class="body">
       <p style="margin:0 0 8px">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野だけを入れて描いた図。</p>
       <table>${(M.inputs || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
       ${(M.rules || []).map(r => `<p style="margin:0 0 4px">・${esc(r)}</p>`).join('')}
       ${(M.claims || []).map((r, i) => `<p style="margin:6px 0 0" class="${i ? 'acc' : ''}">・${esc(r)}</p>`).join('')}</div></details>`;
     for (let s0 = 1; s0 <= CK.length; s0 += 10){
       const grp = E.filter(e => e.c >= s0 && e.c < s0 + 10); if (!grp.length) continue;
-      const hd = (M.heads || {})[s0] || [];
+      const hd = (M.heads || {})[s0] || [], lab = `C${s0}–C${grp[grp.length - 1].c}` + (hd.length ? '　' + hd.join('') : '');
       h += `<div class="kgrp" data-s="${s0}"><div class="ksec"><div class="n">C${s0}–C${grp[grp.length - 1].c}</div>${hd.length ? `<div class="h">${esc(hd.join(''))}</div>` : ''}</div><div class="kgrid">` +
-        grp.map(e => `<div class="kc" data-c="${e.c}"><img src="kikagaku/c${pad3(e.c)}.svg" alt="" loading="lazy"><div class="lb"><small>C${e.c}</small><b>${esc(e.kw)}</b></div></div>`).join('') + `</div></div>`;
+        grp.map(e => `<div class="kc" data-c="${e.c}" data-lab="${esc(lab)}"><img src="kikagaku/c${pad3(e.c)}.svg" alt="" loading="lazy"><div class="lb"><small>C${e.c}</small><b>${esc(e.kw)}</b></div></div>`).join('') + `</div></div>`;
     }
+    h += `</div>`;
     if (M.pages) h += `<div class="kpages">A3 の紙面（幾何学.pdf と同じ）で見る：<br>` + Array.from({length: M.pages}, (_, i) => `<a href="kikagaku/p${String(i + 1).padStart(2, '0')}.svg" target="_blank" rel="noopener">${i ? `C${(i - 1) * 10 + 1}–` : '全回と決まり'}</a>`).join('') + `</div>`;
     $('#geo').innerHTML = h + LEGAL;
     E.forEach(e => e.gel = $(`#geo .kc[data-c="${e.c}"]`));
-    geoApply();
+    geoSetZ(GZ); geoApply();
   });
 }
 function geoApply(){
   const q = $('#gq').value.trim().toLowerCase(); let n = 0; const E = (CK || []).filter(e => e.geo);
-  E.forEach(e => { const ok = !q || ['c' + e.c, e.kw, ...e.geo[0], e.geo[1]].join(' ').toLowerCase().includes(q); e.gel && e.gel.classList.toggle('hid', !ok); if (ok) n++; });
+  E.forEach(e => { const ok = !q || [e.key || '', e.geo[0].join(' '), e.geo[1]].join(' ').toLowerCase().includes(q); e.gel && e.gel.classList.toggle('hid', !ok); if (ok) n++; });
   document.querySelectorAll('#geo .kgrp').forEach(g => g.classList.toggle('hid', !g.querySelector('.kc:not(.hid)')));
-  $('#gcount').textContent = q ? `${n}回 / ${E.length}回` : `${E.length}回の幾何学（タップで数式と読み）`;
+  $('#gcount').textContent = q ? `${n}回 / ${E.length}回` : `${E.length}回（指で広げるとキーワード・見出し。図を押すと直感）`;
 }
 let gqt; $('#gq').addEventListener('input', () => { clearTimeout(gqt); gqt = setTimeout(geoApply, 120); });
 let gsel = null;
-function geoDetail(e){
-  const [fm, why, t, m, sd, H, N] = e.geo, E = CK.filter(x => x.geo), i = E.indexOf(e);
-  const prev = E[i - 1], next = E[i + 1];
-  return `<div class="dhead"><div class="yy">C${e.c}</div><div class="g">${esc(e.kw)}</div><div class="sp"></div><button class="x" data-close aria-label="閉じる">×</button></div>
-    <div class="dbody">
-      <img class="kbig" src="kikagaku/c${pad3(e.c)}.svg" alt="C${e.c} ${esc(e.kw)} の幾何学">
-      <div class="dsec" style="margin-top:6px"><h4>数式</h4>${fm.map(f => `<p style="font-size:14px;line-height:1.7;margin:0 0 2px${f.startsWith('赤') ? ';color:var(--acc)' : ''}">${esc(f)}</p>`).join('')}
-        <p class="kin">t_k = ${t.map(x => x.toFixed(3)).join(', ')}<br>m = ${m.toFixed(3)}　s = ${sd.toFixed(3)}　H = ${H}　N = ${N}</p></div>
-      <div class="dsec"><h4>なぜこの数式か（読み）</h4><p>${esc(why)}</p></div>
-      <div class="dsec"><h4>入れた作品</h4>${[...e.works].sort((a, b) => a[1] - b[1]).map(w => `<div class="wrow" data-y="${w[1]}" data-t="${esc(w[2])}"><span class="s">${w[0]}</span><span class="y">${w[1]}</span><span>${esc(w[2])}</span></div>`).join('')}</div>
-      <div class="knav">${prev ? `<span class="act" data-g="${prev.c}">← C${prev.c} ${esc(prev.kw)}</span>` : ''}${next ? `<span class="act" data-g="${next.c}">C${next.c} ${esc(next.kw)} →</span>` : ''}</div>
-      <div class="acts"><span class="act kchip" data-k="${esc(e.kw)}" style="cursor:pointer">直感力 C${e.c} を開く<small>→</small></span></div>
-    </div>`;
-}
 function showGeo(e){
   gsel && gsel.gel && gsel.gel.classList.remove('sel'); gsel = e; e.gel && e.gel.classList.add('sel');
-  openDetail(geoDetail(e));
+  const E = CK.filter(x => x.geo), i = E.indexOf(e), prev = E[i - 1], next = E[i + 1];
+  const nav = `<div class="knav">${prev ? `<span class="act" data-g="${prev.c}">← C${prev.c} ${esc(prev.kw)}</span>` : ''}${next ? `<span class="act" data-g="${next.c}">C${next.c} ${esc(next.kw)} →</span>` : ''}</div>`;
+  openDetail(chokDetail(e).replace(/<\/div>\s*$/, nav + '</div>'));
 }
-$('#geo').addEventListener('click', ev => { const c = ev.target.closest('.kc'); if (c) showGeo(CK[+c.dataset.c - 1]); });
-document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
+$('#geo').addEventListener('click', ev => { const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); hikInline(x); return; } const c = ev.target.closest('.kc'); if (c) showGeo(CK[+c.dataset.c - 1]); });
+document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g], #side [data-g], #sheetIn [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
+// 比較の指針を、押した場所のすぐ下に開く（もう一度押すと閉じる）
+function hikItem(r){
+  if (!HK) return null; const sc = HK.sec.find(x => x.id === r[0]); if (!sc) return null;
+  const it = sc.items.find(x => String(x[0]) === r.slice(1)); return it ? {sc, it} : null;
+}
+function hikInline(a){
+  const r = a.dataset.r, host = a.closest('p, li, .why, td') || a.parentElement;
+  const open = host.nextElementSibling && host.nextElementSibling.classList.contains('hkin') && host.nextElementSibling.dataset.r === r;
+  host.parentElement.querySelectorAll(`.hkin[data-r="${r}"]`).forEach(x => x.remove());
+  if (open) return;
+  const f = hikItem(r);
+  const used = (CK || []).filter(e => [e.method, ...e.proc].join(' ').match(new RegExp(`(?<![A-Za-z0-9])${r}(?!\\d)`))).map(e => e.c);
+  const box = document.createElement(host.tagName === 'LI' ? 'li' : 'div'); box.className = 'hkin'; box.dataset.r = r;
+  box.innerHTML = f ? `<div class="hh"><b>${r}</b>｜${esc(f.sc.title)}　${esc(f.it[2])}<span>${esc(String(f.it[1]).slice(5))}</span></div>
+      <div class="hb">${xref(f.it[3])}</div>${f.it[4].length ? `<details class="hst"><summary>ストック ${f.it[4].length}件</summary><ul class="stock">${f.it[4].map(x => `<li>${xref(x)}</li>`).join('')}</ul></details>` : ''}
+      ${used.length ? `<div class="used">使った回：${used.slice(-12).map(c => `<a class="cref" data-g="${c}">C${c}</a>`).join(' ')}${used.length > 12 ? ` ほか${used.length - 12}回` : ''}</div>` : ''}`
+    : `<div class="hb">${r} は比較の指針に見つかりませんでした</div>`;
+  host.after(box);
+}
 
 // 本文の中の P6・M8・K14 などを比較法へのリンクにする
 const xref = s => esc(s).replace(/(?<![A-Za-z0-9])([PMK])(\d{1,3})(?!\d)/g, (m, a, n) => `<a class="xref" data-r="${a}${n}">${m}</a>`);
@@ -993,10 +1030,8 @@ $('#chok').addEventListener('click', ev => { const c = ev.target.closest('.ck');
 function openKw(k){
   const hits = CK.filter(e => e.kw === k); if (!hits.length) return;
   const e = hits[hits.length - 1];
-  if (!$('#view-chok').classList.contains('on')) goTab('chok');
-  e.el.classList.remove('hid');
-  $('#chok').scrollTop = e.el.offsetTop - 10;
-  showChok(e);
+  if (!$('#view-geo').classList.contains('on')) goTab('geo');
+  if (e.geo) loadGeo(); showGeo(e);
 }
 // 作品・出来事から年表へ
 function goWork(y, t){
@@ -1504,10 +1539,17 @@ function addThumb(sc){
     th.style.top = (sc.offsetTop + (sc.scrollTop / max) * (sc.clientHeight - H())) + 'px';
     return true;
   };
+  let dl = 0;   // 左へずらした量：ずらすほど見出しの文が先まで出る
   const label = () => {   // ドラッグ中に、いまいる見出し（帯）を添える
-    const hs = sc.querySelectorAll('h2,.syr,.ksec,.yr'); let t = '';
-    for (const h of hs){ if (h.offsetTop - sc.scrollTop > 40) break; t = h.textContent; }
-    const where = t.trim().slice(0, 18) || Math.round(sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight) * 100) + '%';
+    let t = '';
+    if (sc.id === 'geo'){   // 幾何学：10回ずつの見出し（図の data-lab）
+      for (const k of sc.querySelectorAll('.kc:not(.hid)')){ if (k.offsetTop + k.offsetHeight > sc.scrollTop + 10){ t = k.dataset.lab || ''; break; } }
+    } else {
+      const hs = sc.querySelectorAll('h2,.syr,.ksec,.yr');
+      for (const h of hs){ if (h.offsetTop - sc.scrollTop > 40) break; t = h.textContent; }
+    }
+    t = t.trim(); const n = Math.min(t.length, 12 + Math.floor(Math.max(0, dl) / 7));
+    const where = t ? t.slice(0, n) + (n < t.length ? '…' : '') : Math.round(sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight) * 100) + '%';
     th.querySelector('b').textContent = where;
   };
   const show = () => { if (!place()) return; th.classList.add('on'); clearTimeout(hideT); if (!drag) hideT = setTimeout(() => th.classList.remove('on'), 1600); };
@@ -1520,7 +1562,7 @@ function addThumb(sc){
     pos = Math.max(0, Math.min(max, pos + (e.clientY - lastY) * f * max / Math.max(1, track)));
     lastY = e.clientY; sc.scrollTop = pos;
     th.classList.toggle('slow', f < 1);
-    label(); stretch(th.querySelector('b'), x0 - e.clientX, f, 8);
+    dl = x0 - e.clientX; label(); stretch(th.querySelector('b'), x0 - e.clientX, f, 8);
   };
   th.addEventListener('pointerdown', e => { e.preventDefault(); drag = true; th.setPointerCapture(e.pointerId);
     lastY = e.clientY; x0 = e.clientX; pos = sc.scrollTop; th.classList.add('drag', 'on'); clearTimeout(hideT); label(); });
@@ -1679,8 +1721,22 @@ document.querySelectorAll('.search input[type=search]').forEach(inp => {
   inp.addEventListener('input', sync);
   b.addEventListener('click', () => { inp.value = ''; sync(); inp.dispatchEvent(new Event('input', {bubbles: true})); inp.focus(); });
 });
+
+// ---------- 幾何学のピンチ：広げると図が大きくなり、回とキーワード → 10回ずつの見出しと決まりが出る ----------
+(function(){
+  const G = $('#geo'); let d0 = 0, z0 = GZ, cy = 0, raf = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  G.addEventListener('touchstart', e => { if (e.touches.length === 2){ d0 = dist(e.touches); z0 = GZ; cy = (e.touches[0].clientY + e.touches[1].clientY) / 2; } }, {passive: true});
+  G.addEventListener('touchmove', e => { if (e.touches.length !== 2 || !d0) return; e.preventDefault();
+    const nz = z0 * dist(e.touches) / d0; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => geoSetZ(nz, cy)); }, {passive: false});
+  G.addEventListener('touchend', e => { if (e.touches.length < 2) d0 = 0; });
+  G.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); geoSetZ(GZ * Math.exp(-e.deltaY / 200), e.clientY); }, {passive: false});
+  let gz = 1; G.addEventListener('gesturestart', e => { e.preventDefault(); gz = GZ; });
+  G.addEventListener('gesturechange', e => { e.preventDefault(); geoSetZ(gz * e.scale, e.clientY); });
+})();
 // ---------- タブ ----------
 function goTab(v, dragging){
+  if (v === 'chok' || v === 'hik') v = 'geo';   // 直感・比較は幾何学の中へ移した
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
   if (!dragging) try { indTo(v); } catch(x){}
   ['list','chok','hik','geo','phil','bk','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
@@ -1756,7 +1812,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   const hy = location.hash.match(/^#(\d{4})$/);
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
   else if (store.get('jy')) list.scrollTop = +store.get('jy');
-  if (['phil','chok','hik','geo','sel','bk'].includes(store.get('jt'))) goTab(store.get('jt'));
+  if (['phil','chok','hik','geo','sel','bk'].includes(store.get('jt'))) goTab(store.get('jt'));   // chok・hik は goTab が幾何学へ
   railCur(); pullRemote();
 }).catch(() => { $('#list').innerHTML = '<div class="placeholder">データを読み込めませんでした</div>'; });
 
