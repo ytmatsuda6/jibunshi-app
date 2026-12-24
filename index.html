@@ -186,6 +186,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
 
 /* 作品の画像（Wikipedia の作品記事の代表画像。Commons から直接表示） */
 .wimg{margin:12px 0 2px}
+.wimg[data-for] img{cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;touch-action:manipulation}
 .wimg img{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain;margin:0 auto;background:var(--lg)}
 .wimg figcaption{font-size:11px;color:var(--gray);margin-top:6px;line-height:1.5}
 .wimg figcaption a{color:var(--gray)}
@@ -873,13 +874,13 @@ const atoks = a => a.replace(/[（(].*?[）)]/g, '').split(/[・＝=\s＋+&＆�
 const urlTitle = u => (u && u.includes('/wiki/')) ? decodeURIComponent(u.split('/wiki/')[1]).replace(/_/g, ' ') : '';
 const workName = it => (it.wk.match(/[「『](.+?)[」』]/) || [, it.wk])[1];
 function figHTML(e){
-  return `<a href="${esc(e.u)}" target="_blank" rel="noopener"><img src="${esc(e.th)}" alt="${esc(e.t)}" loading="lazy"></a>
-    <figcaption>Wikipedia「${esc(e.t)}」より ／ 画像：<a href="${esc(e.d)}" target="_blank" rel="noopener">Wikimedia Commons</a>${e.l ? '（' + esc(e.l) + '）' : ''}${e.a ? '　' + esc(e.a) : ''}</figcaption>`;
+  return `<img src="${esc(e.th)}" alt="${esc(e.t)}" loading="lazy" draggable="false">
+    <figcaption><a href="${esc(e.u)}" target="_blank" rel="noopener">Wikipedia「${esc(e.t)}」</a>より ／ 画像：<a href="${esc(e.d)}" target="_blank" rel="noopener">Wikimedia Commons</a>${e.l ? '（' + esc(e.l) + '）' : ''}${e.a ? '　' + esc(e.a) : ''}</figcaption>`;
 }
 function fillFig(it){
   document.querySelectorAll(`.wimg[data-k="${CSS.escape(wkey(it))}"]`).forEach(f => {
     const e = wimg(it); f.classList.remove('wait');
-    f.innerHTML = e ? figHTML(e) + '<p class="lpn">画像を長押しすると差し替えられます</p>' : '';
+    f.innerHTML = e ? figHTML(e) + '<p class="lpn">画像を押すと差し替えられます</p>' : '';
     if (!e) f.style.display = 'none';
   });
 }
@@ -1400,7 +1401,7 @@ function fillUimgs(){
     f.classList.add('done'); const id = f.dataset.uid;
     if (!UIMG[id] && !tok()){ f.innerHTML = '<figcaption>添付画像があります（選別タブで「端末の接続」をすると、この端末でも表示されます）</figcaption>'; return; }
     try { const u = await uimgURL(id); if (!u){ f.innerHTML = '<figcaption>添付画像を読めませんでした</figcaption>'; return; }
-      f.innerHTML = `<img src="${u}" alt="添付画像"><figcaption>添付画像（自分用・非公開。リポジトリ jibunshi の ${esc(UIMG[id].file)}）</figcaption>${f.dataset.for ? '<p class="lpn">画像を長押しすると差し替えられます</p>' : ''}`;
+      f.innerHTML = `<img src="${u}" alt="添付画像"><figcaption>添付画像（自分用・非公開。リポジトリ jibunshi の ${esc(UIMG[id].file)}）</figcaption>${f.dataset.for ? '<p class="lpn">画像を押すと差し替えられます</p>' : ''}`;
     } catch(x){ f.innerHTML = `<figcaption>添付画像を読めませんでした（${esc(x.message)}）</figcaption>`; }
   });
 }
@@ -1453,26 +1454,15 @@ async function attach(id, file){
   catch(e){ delete uBusy[id]; sErr = '画像を反映できませんでした：' + e.message; dNote(id, sErr); }
   buildSel();
 }
-// 年表の詳細の画像を長押しすると、端末の画像に差し替えられる（指を離したときに画像を選ぶ画面が開く）
-(function(){
-  let noClick = 0, x0 = 0, y0 = 0, fig = null, armed = false, tm = 0;
-  document.addEventListener('pointerdown', e => {
-    const f = e.target.closest('.wimg[data-for] img'); if (!f) return;
-    fig = f.closest('.wimg'); armed = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(tm);
-    tm = setTimeout(() => { armed = true; fig.classList.add('lp'); dNote(fig.dataset.for, '指を離すと、差し替える画像を選べます');
-      if (navigator.vibrate) try { navigator.vibrate(12); } catch(x){} }, 550);
-  });
-  document.addEventListener('pointermove', e => { if (fig && !armed && Math.hypot(e.clientX - x0, e.clientY - y0) > 10){ clearTimeout(tm); fig = null; } });
-  const up = e => {
-    clearTimeout(tm); if (!fig) return; const f = fig; fig = null; f.classList.remove('lp');
-    if (!armed) return; armed = false; e.preventDefault(); noClick = Date.now();   // このあとの「押した」で Wikipedia を開かない
-    if (!tok()){ dNote(f.dataset.for, '差し替えるには、選別タブの「端末の接続」をしてください'); return; }
-    iFor = f.dataset.for; IFILE.click();   // 指を離したとき（ブラウザが選ぶ画面を開いてよい操作）に開く
-  };
-  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', () => { clearTimeout(tm); fig && fig.classList.remove('lp'); fig = null; });
-  document.addEventListener('contextmenu', e => { if (e.target.closest('.wimg[data-for] img')) e.preventDefault(); });
-  document.addEventListener('click', e => { if (e.target.closest('.wimg[data-for]') && Date.now() - noClick < 800){ e.preventDefault(); e.stopPropagation(); } }, true);
-})();
+// 年表の詳細の画像を押すと、すぐに端末の画像を選ぶ画面が開き、差し替えられる（長押しはプレビューになるので使わない）
+document.addEventListener('click', e => {
+  const img = e.target.closest('.wimg[data-for] img'); if (!img) return;
+  const f = img.closest('.wimg'); e.preventDefault(); e.stopPropagation();
+  if (!tok()){ dNote(f.dataset.for, '差し替えるには、選別タブの「端末の接続」をしてください'); return; }
+  f.classList.add('lp'); setTimeout(() => f.classList.remove('lp'), 300);
+  iFor = f.dataset.for; IFILE.click();   // 押したその場で開く（ブラウザが選ぶ画面を開いてよい操作）
+}, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest('.wimg[data-for] img')) e.preventDefault(); });
 // 画像が出るかを、まだ確かめていない作品について Wikipedia に20件ずつ問い合わせる（この端末に覚える）
 async function imgScan(){
   if (iScan || Date.now() - iScanFail < 60000) return iScan;   // つながらなかったときは1分おいてから
