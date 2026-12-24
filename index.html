@@ -337,6 +337,21 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .fthumb.drag b{display:block}
 .fthumb.slow i{background:var(--ink);width:14px}
 @media (pointer:fine){.fthumb{display:none}}
+
+/* ---------- 画像添付 ---------- */
+.ibox{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.ipick{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1.5px solid var(--ink);background:#fff;font-weight:700;font-size:13px;position:relative;overflow:hidden;white-space:nowrap}
+.irm{border:1px solid var(--line);background:#fff;font-size:12px;padding:4px 8px;color:var(--gray)}
+.uimg.ith{margin:0;width:72px}
+.uimg.ith img{width:72px;height:72px;object-fit:cover;display:block;background:var(--lg)}
+.uimg.ith figcaption{display:none}
+
+/* 1年1作品（いちばん縮めたとき） */
+#list.dig .yr>h3{padding-top:calc(6px*var(--z))}
+#list.dig .yr>ul{padding-top:calc(2px*var(--z));padding-bottom:calc(2px*var(--z))}
+#list.dig .it{padding:calc(2px*var(--z)) 0}
+#list.dig .it .au{display:inline;margin-right:.6em}
+#list.dig .it .new{display:none}
 @media (min-width:1200px){:root{--panel:460px}}
 </style>
 </head>
@@ -484,7 +499,15 @@ function build(){
 
 // ---------- 絞り込み ----------
 const F = new Set();
+// 代表作：直感で使った回数・哲学と分解の本文に出る回数・★☆の点数（export_app.py の use_score）が高い作品。同点ならデータの順
+let DIG = store.get('jdig') === '1', REP = {};
+function makeRep(){
+  REP = {};
+  ITEMS.forEach(it => { if (it.s === '・' || it.gone) return; const r = REP[it.y];
+    if (!r || it.sc > r.sc || (it.sc === r.sc && it.st === '★' && r.st !== '★')) REP[it.y] = it; });
+}
 function apply(){
+  if (DIG) makeRep();
   const q = $('#q').value.trim().toLowerCase();
   const syms = [...F].filter(f => SYM[f]), stars = [...F].filter(f => f === '★' || f === '☆');
   let n = 0;
@@ -492,6 +515,7 @@ function apply(){
     let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st));
     if (ok && q) ok = it.key.includes(q);
     if (it.gone) ok = false;
+    if (ok && DIG && REP[it.y] !== it) ok = false;   // いちばん縮めたとき：1年1作品（代表作）
     it.el.classList.toggle('hid', !ok); if (ok) n++;
   });
   document.querySelectorAll('#list .yr').forEach(y => y.classList.toggle('hid', !y.querySelector('.it:not(.hid)')));
@@ -504,7 +528,7 @@ function apply(){
     const c = $('#c' + s.dataset.c); s.style.opacity = c && !c.classList.contains('hid') ? 1 : .25;
   });
   const filtered = q || F.size;
-  $('#count').textContent = filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
+  $('#count').textContent = DIG ? `${n.toLocaleString()}件（1年1作品・代表作。広げると全部に戻る）` : filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
     `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
   $('#empty').style.display = n ? 'none' : 'block';
   $('#sbox').classList.toggle('on', !!q);
@@ -585,6 +609,7 @@ function detailHTML(it){
       ${ev ? `<div class="dwk" style="font-size:19px">${esc(it.t)}</div>`
            : `${it.au ? `<div class="dau">${esc(it.au)}</div>` : ''}<div class="dwk">${esc(it.wk)}${it.st ? `<span class="star"> ${it.st}</span>` : ''}</div>`}
       ${notes.map(n => `<p class="dnote">${esc(n)}</p>`).join('')}
+      ${!ev && uHas(it) ? `<figure class="wimg uimg" data-uid="${it.id}"><figcaption>添付画像を読み込んでいます…</figcaption></figure>` : ''}
       ${ev ? '' : `<figure class="wimg wait" data-k="${esc(wkey(it))}">${wimg(it) ? figHTML(wimg(it)) : '作品の記事と画像を探しています…'}</figure>`}
       <div class="acts">${acts}</div>
       ${same.length ? `<div class="same"><h4>${it.y}年のほかの項目</h4><ul style="list-style:none;margin:0;padding:0">${same.map(rowHTML).join('')}</ul></div>` : ''}
@@ -601,6 +626,7 @@ function show(it, scroll){
   if (wide()){ $('#side').innerHTML = detailHTML(it); $('#side .dbody').scrollTop = 0; }
   else { $('#sheetIn').innerHTML = detailHTML(it); $('#sheet').classList.add('on'); $('#scrim').classList.add('on'); }
   if (it.s !== '・') wikiOne(it).then(() => fillFig(it));
+  fillUimgs();
   history.replaceState(null, '', '#' + it.y);
 }
 function hide(){ $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); }
@@ -989,6 +1015,7 @@ const SBUND = [
   {k:'added', name:'追加作品', yes:['要','keep'], no:['不要','drop'], help:'年表に残すか'},
   {k:'star', name:'☆→★', yes:['★','star'], no:['外す','unstar'], help:'確認済みを★にするか'},
   {k:'nolink', name:'リンクなし', url:true, help:'Wikipedia の URL を貼って差し替え'},
+  {k:'img', name:'画像添付', img:true, help:'年表で画像が出ない作品に、端末の画像を添付'},
 ];
 const loadJ = (k, d) => { try { return JSON.parse(store.get(k) || '') || d; } catch(e){ return d; } };
 let REMOTE = loadJ('jsel-remote', {}), PEND = loadJ('jsel-pend', {}), sb = store.get('jsel-b') || 'added', sf = 'todo', sMax = 150;
@@ -1000,9 +1027,10 @@ const isWork = it => it.s !== '・';
 function sRows(k){
   if (k === 'added') return ITEMS.filter(it => it.a0);
   if (k === 'star') return ITEMS.filter(it => it.st0 === '☆');
+  if (k === 'img') return ITEMS.filter(it => isWork(it) && !it.gone && WI[wkey(it)] !== undefined && !wimg(it));   // 確かめて画像が無かった作品
   return ITEMS.filter(it => !it.u0);
 }
-const sDone = (k, it) => { const d = decOf(it.id); return !!(d && (k === 'nolink' ? d.url : d.v)); };
+const sDone = (k, it) => { if (k === 'img') return uHas(it); const d = decOf(it.id); return !!(d && (k === 'nolink' ? d.url : d.v)); };
 
 // 記録を年表の表示に重ねる（公開のデータが作り直されるまでの間も、選んだ結果で見せる）
 function overlay(){
@@ -1028,22 +1056,24 @@ function buildSel(){
   const all = sRows(t.k), cy = all.filter(it => (decOf(it.id) || {}).v === (t.yes || [])[1]).length,
         cn = all.filter(it => (decOf(it.id) || {}).v === (t.no || [])[1]).length, cu = all.filter(it => (decOf(it.id) || {}).url).length;
   const w = v => (all.length ? v / all.length * 100 : 0).toFixed(2) + '%';
-  $('#smeter').innerHTML = t.url ? `<i style="width:${w(cu)};background:var(--img)"></i>`
+  const ci = all.filter(it => uHas(it)).length;
+  $('#smeter').innerHTML = t.img ? `<i style="width:${w(ci)};background:var(--ink)"></i>` : t.url ? `<i style="width:${w(cu)};background:var(--img)"></i>`
     : `<i style="width:${w(cy)};background:var(--ink)"></i><i style="width:${w(cn)};background:var(--acc)"></i>`;
-  $('#sleg').innerHTML = `<span>${esc(t.help)}</span>` + (t.url ? `<span>差し替え ${cu}</span>`
+  $('#sleg').innerHTML = `<span>${esc(t.help)}</span>` + (t.img ? `<span>添付 ${ci}</span><span>未添付 ${all.length - ci}</span><span id="iscan" style="color:var(--acc)">${esc(iScanMsg)}</span>` : t.url ? `<span>差し替え ${cu}</span>`
     : `<span>${esc(t.yes[0])} ${cy}</span><span style="color:var(--acc)">${esc(t.no[0])} ${cn}</span><span>未選択 ${all.length - cy - cn}</span>`);
   const q = $('#sq').value.trim().toLowerCase();
   let rows = all.filter(it => (!q || it.key.includes(q)) && (sf === 'all' || sKeep.has(it.id) || (sf === 'todo') === !sDone(t.k, it)));   // 選んだ直後の行は、束や絞り込みを変えるまで残す
   let h = '';
-  if (!rows.length) h = `<div class="placeholder">${sf === 'todo' && !q ? 'この束はすべて選び終えました' : '当てはまる項目がありません'}</div>`;
+  if (!rows.length) h = `<div class="placeholder">${t.img && iScanMsg ? '画像の無い作品を探しています…' : sf === 'todo' && !q ? 'この束はすべて選び終えました' : '当てはまる項目がありません'}</div>`;
   else {
     const rest = rows.length - sMax; rows = rows.slice(0, sMax); let y = null;
-    rows.forEach(it => { if (it.y !== y){ y = it.y; h += `<div class="syr">${y}</div>`; } h += sRowHTML(t, it); });
+    rows.forEach(it => { if (it.y !== y){ y = it.y; h += `<div class="syr">${y}</div>`; } h += t.img ? imgRowHTML(it) : sRowHTML(t, it); });
     if (rest > 0) h += `<button class="smore" id="smore">続きを表示（あと ${rest}件）</button>`;
   }
   h += setHTML();
   const top = box.scrollTop; box.innerHTML = h; box.scrollTop = top;
   syncLine();
+  if (t.img){ fillUimgs(); if (ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)) imgScan(); }
 }
 function sRowHTML(t, it){
   const d = decOf(it.id) || {}, lk = locked(it.id), cls = d.v === (t.yes || [])[1] ? 'y' : d.v === (t.no || [])[1] ? 'n' : '';
@@ -1161,9 +1191,126 @@ async function flush(){
   sBusy = false; buildSel(); refreshList();
   if (Object.keys(PEND).length && !sErr) sTimer = setTimeout(flush, 1500);
 }
+// ---------- 画像添付：年表で画像が出ない作品に、端末の画像を添付する ----------
+// 画像は非公開のリポジトリ（images/<項目ID>.jpg）にだけ置き、公開のアプリには載せない。目録は images/index.json
+// （{ID: {file, at, w, h}}）、年表（jibunshi_data.json）の項目には "img": "images/<ID>.jpg" を書く。1回の commit でまとめて。
+// 表示は、接続した端末がリポジトリから読み、その端末の Cache Storage に覚える。
+const IPATH = 'images/index.json';
+let UIMG = loadJ('jimg-idx', {}), uBusy = {}, uURL = {}, iScan = null, iScanMsg = '', iScanFail = 0;
+const uHas = it => !!(UIMG[it.id] || it.ug);
+async function ghBin(path, ref){
+  const r = await fetch(GH + `/contents/${path}?ref=${ref || GBR}`, {cache: 'no-store', headers: {
+    Authorization: 'Bearer ' + tok(), 'X-GitHub-Api-Version': '2022-11-28', Accept: 'application/vnd.github.raw'}});
+  if (!r.ok){ const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+  return r.blob();
+}
+async function readIdx(ref){
+  try { return JSON.parse(await gh(`/contents/${IPATH}?ref=${ref}`, {}, true)); }
+  catch(e){ if (e.status === 404) return {}; throw e; }
+}
+async function uimgURL(id){
+  const e = UIMG[id]; if (!e) return null;
+  const key = `https://jimg.local/${id}?v=${encodeURIComponent(e.at)}`;
+  if (uURL[key]) return uURL[key];
+  let blob = null, c = null;
+  try { c = await caches.open('jimg'); const m = await c.match(key); if (m) blob = await m.blob(); } catch(x){}
+  if (!blob){ if (!tok()) return null; blob = await ghBin(e.file); try { c && await c.put(key, new Response(blob)); } catch(x){} }
+  return uURL[key] = URL.createObjectURL(blob);
+}
+function fillUimgs(){
+  document.querySelectorAll('figure.uimg:not(.done)').forEach(async f => {
+    f.classList.add('done'); const id = f.dataset.uid;
+    if (!UIMG[id] && !tok()){ f.innerHTML = '<figcaption>添付画像があります（選別タブで「端末の接続」をすると、この端末でも表示されます）</figcaption>'; return; }
+    try { const u = await uimgURL(id); if (!u){ f.innerHTML = '<figcaption>添付画像を読めませんでした</figcaption>'; return; }
+      f.innerHTML = `<img src="${u}" alt="添付画像"><figcaption>添付画像（自分用・非公開。リポジトリ jibunshi の ${esc(UIMG[id].file)}）</figcaption>`;
+    } catch(x){ f.innerHTML = `<figcaption>添付画像を読めませんでした（${esc(x.message)}）</figcaption>`; }
+  });
+}
+// 端末の画像を、長い辺 1600px までの JPEG にする（向きは端末の表示どおり）
+function toJpeg(file){
+  return new Promise((ok, ng) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+      const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+      cv.toBlob(b => b ? ok({b, w: cv.width, h: cv.height}) : ng(new Error('画像を変換できませんでした')), 'image/jpeg', 0.85); };
+    im.onerror = () => { URL.revokeObjectURL(u); ng(new Error('この形式の画像は読めませんでした')); };
+    im.src = u;
+  });
+}
+const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
+// 画像・目録・年表を1回の commit で（ほかの端末と同時なら取り直してもう一度）
+async function imgCommit(id, jpg){
+  for (let tryN = 0; ; tryN++){
+    const head = await headSha(), base = (await gh(`/git/commits/${head}`)).tree.sha;
+    const idx = await readIdx(head), d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true));
+    const file = `images/${id}.jpg`, tree = [];
+    let target = null; for (const it of d.items){ if (await sha1(`${it.sym}|${it.year}|${it.text}`) === id){ target = it; break; } }
+    if (!target) throw new Error('年表にこの作品が見つかりません');
+    if (jpg){
+      const bsha = (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: await b64(jpg.b), encoding: 'base64'})})).sha;
+      tree.push({path: file, mode: '100644', type: 'blob', sha: bsha});
+      idx[id] = {file, at: new Date().toISOString(), w: jpg.w, h: jpg.h}; target.img = file;
+    } else {
+      if (idx[id]) tree.push({path: idx[id].file, mode: '100644', type: 'blob', sha: null});
+      delete idx[id]; delete target.img;
+    }
+    const blob = async c => (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: c, encoding: 'utf-8'})})).sha;
+    tree.push({path: IPATH, mode: '100644', type: 'blob', sha: await blob(JSON.stringify(idx, null, 1))},
+              {path: 'jibunshi_data.json', mode: '100644', type: 'blob', sha: await blob(JSON.stringify(d, null, 1))});
+    const t = (await gh('/git/trees', {method: 'POST', body: JSON.stringify({base_tree: base, tree})})).sha;
+    const msg = `画像を${jpg ? '添付' : '外す'}（アプリ）：${target.year} ${target.text}`;
+    const c = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: msg, tree: t, parents: [head]})})).sha;
+    try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: c, force: false})}); }
+    catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }
+    UIMG = idx; store.set('jimg-idx', JSON.stringify(UIMG)); return;
+  }
+}
+async function attach(id, file){
+  if (!tok()){ sErr = '画像を添付するには、下の「端末の接続」をしてください'; syncLine(); return; }
+  uBusy[id] = file ? '縮めて送っています…' : '外しています…'; sKeep.add(id); buildSel();
+  try { await imgCommit(id, file ? await toJpeg(file) : null); delete uBusy[id]; sMsg = `年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）`; }
+  catch(e){ uBusy[id] = ''; delete uBusy[id]; sErr = '画像を反映できませんでした：' + e.message; }
+  buildSel();
+}
+// 画像が出るかを、まだ確かめていない作品について Wikipedia に20件ずつ問い合わせる（この端末に覚える）
+async function imgScan(){
+  if (iScan || Date.now() - iScanFail < 60000) return iScan;   // つながらなかったときは1分おいてから
+  return iScan = (async () => {
+    const todo = ITEMS.filter(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined);
+    for (let k = 0; k < todo.length; k += 20){
+      if (sb !== 'img' || !$('#view-sel').classList.contains('on')) break;
+      iScanMsg = `Wikipedia で画像を確かめています ${Math.min(k + 20, todo.length)}/${todo.length}`; sLegImg();
+      try { await wikiBatch(todo.slice(k, k + 20)); } catch(x){ iScanFail = Date.now(); break; }
+      if (k % 100 === 80) buildSel();
+    }
+    iScanMsg = ''; iScan = null; if (sb === 'img') buildSel();
+  })();
+}
+function sLegImg(){ const el = $('#iscan'); if (el) el.textContent = iScanMsg; }
+function imgRowHTML(it){
+  const busy = uBusy[it.id], has = UIMG[it.id];
+  const body = (it.au ? `<a class="au" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}</a>` : '') +
+    `<a class="ti" href="${esc(imgUrl(it.t))}" target="_blank" rel="noopener">${esc(it.wk)}</a>`;
+  const meta = [busy || (has ? '<span class="lk">年表へ反映済み</span>' : ''),
+    `<a href="${esc(imgUrl(it.t))}" target="_blank" rel="noopener">画像検索</a>`].filter(Boolean).join('<span>・</span>');
+  return `<div class="srow ${has ? 'y' : ''}"><div><div class="st"><span class="sy">${it.s}</span>${body}</div><div class="sm">${meta}</div></div>
+    <div class="ibox">${has ? `<figure class="uimg ith" data-uid="${it.id}"></figure>` : ''}
+      <button class="ipick" data-iid="${it.id}"${busy ? ' disabled' : ''}>${has ? '差し替え' : '画像を添付'}</button>
+      ${has ? `<button class="irm" data-irm="${it.id}"${busy ? ' disabled' : ''}>外す</button>` : ''}</div></div>`;
+}
+// ファイルを選ぶ入力は1つだけ（一覧を作り直しても、選んでいる途中の入力が消えないように）
+const IFILE = document.createElement('input'); IFILE.type = 'file'; IFILE.accept = 'image/*'; IFILE.style.display = 'none'; document.body.appendChild(IFILE);
+let iFor = '';
+IFILE.addEventListener('change', () => { const f = IFILE.files && IFILE.files[0]; if (f && iFor) attach(iFor, f); IFILE.value = ''; });
+document.addEventListener('click', e => { const b = e.target.closest('[data-iid]'); if (!b) return; iFor = b.dataset.iid; IFILE.click(); });
+document.addEventListener('click', e => { const r = e.target.closest('[data-irm]'); if (r && confirmRm(r.dataset.irm)) attach(r.dataset.irm, null); });
+const confirmRm = id => { const b = document.querySelector(`[data-irm="${id}"]`); if (b.dataset.sure){ return true; } b.dataset.sure = 1; b.textContent = 'もう一度押すと外す'; setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = '外す'; } }, 3000); return false; };
+
 async function pullRemote(){
   if (!tok()) return;
-  try { REMOTE = await readRemote(await headSha()); store.set('jsel-remote', JSON.stringify(REMOTE));
+  try { const hd = await headSha(); REMOTE = await readRemote(hd); store.set('jsel-remote', JSON.stringify(REMOTE));
+    try { UIMG = await readIdx(hd); store.set('jimg-idx', JSON.stringify(UIMG)); } catch(x){}
     Object.keys(PEND).forEach(id => { const r = REMOTE[id]; if (r && r.v === PEND[id].v && (r.url || '') === (PEND[id].url || '')) delete PEND[id]; });
     store.set('jsel-pend', JSON.stringify(PEND)); sErr = '';
   } catch(e){ sErr = e.message; }
@@ -1328,15 +1475,33 @@ document.querySelectorAll('.scroll').forEach(sc => { if (sc.id !== 'list') addTh
     store.set('jz', z.toFixed(3));
   };
   L.style.setProperty('--z', z.toFixed(3));
+  window.setDig = (on, py) => {
+    const r = L.getBoundingClientRect(), y = py == null ? r.height / 2 : py - r.top;
+    let yr = null; for (const el of L.querySelectorAll('.yr:not(.hid)')){ if (el.offsetTop > L.scrollTop + y) break; yr = el; }
+    DIG = on; store.set('jdig', on ? '1' : ''); L.classList.toggle('dig', on); if (on) setZ(ZMIN, py); apply();
+    if (yr){ const el = $('#y' + yr.dataset.y); const t = el && !el.classList.contains('hid') ? el : [...L.querySelectorAll('.yr:not(.hid)')].find(x => +x.dataset.y >= +yr.dataset.y);
+      if (t) L.scrollTop = t.offsetTop - y; }
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch(x){}
+  };
+  L.classList.toggle('dig', DIG);
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   L.addEventListener('touchstart', e => { if (e.touches.length === 2){ d0 = dist(e.touches); z0 = z; cy = (e.touches[0].clientY + e.touches[1].clientY) / 2; } }, {passive: true});
   L.addEventListener('touchmove', e => {
     if (e.touches.length !== 2 || !d0) return; e.preventDefault();
-    const nz = z0 * dist(e.touches) / d0; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setZ(nz, cy));
+    const k = dist(e.touches) / d0, nz = z0 * k;
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      if (!DIG && nz < ZMIN * 0.78){ setDig(true, cy); d0 = dist(e.touches); z0 = z; return; }       // 最小からさらに縮める
+      if (DIG && k > 1.28){ setDig(false, cy); d0 = dist(e.touches); z0 = z; return; }                // 広げると全部に戻る
+      if (!DIG) setZ(nz, cy);
+    });
   }, {passive: false});
   L.addEventListener('touchend', e => { if (e.touches.length < 2) d0 = 0; });
   // iPad・Mac のトラックパッドのピンチ（ctrl＋ホイール）と、Safari の gesture
-  L.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setZ(z * Math.exp(-e.deltaY / 200), e.clientY); }, {passive: false});
+  L.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault();
+    const nz = z * Math.exp(-e.deltaY / 200);
+    if (!DIG && z <= ZMIN + 0.001 && e.deltaY > 8) return setDig(true, e.clientY);
+    if (DIG){ if (e.deltaY < -8) setDig(false, e.clientY); return; }
+    setZ(nz, e.clientY); }, {passive: false});
   let gz = 1; L.addEventListener('gesturestart', e => { e.preventDefault(); gz = z; });
   L.addEventListener('gesturechange', e => { e.preventDefault(); setZ(gz * e.scale, e.clientY); });
 })();
@@ -1396,10 +1561,10 @@ indNow(); document.fonts && document.fonts.ready.then(indNow);
 fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   D = d;
   ITEMS = d.items.map((r, i) => {
-    const [y, s, dd, t, st, u, a, id, uc] = r;
+    const [y, s, dd, t, st, u, a, id, uc, ug, sc] = r;
     const [au, wk] = s === '・' ? ['', t] : splitWork(t);
     return {i, y, s, d: dd, t, st, u, a: a === 'a', au, wk, key: (y + ' ' + t).toLowerCase(),
-            id, uc: uc === 'u', st0: st, u0: u, a0: a === 'a'};
+            id, uc: uc === 'u', ug: ug === 'g', sc: sc || 0, st0: st, u0: u, a0: a === 'a'};
   });
   // 年表データに入っている画像（PC の Chrome で探した結果）を、端末の記録より先に使う
   Object.entries(d.wi || {}).forEach(([n, [t, f, th, l, a]]) => {
