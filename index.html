@@ -70,25 +70,25 @@ main{flex:1;display:flex;min-height:0;position:relative}
   padding-bottom:calc(var(--bot) + 40px)}
 
 /* 年表 */
-#list{margin-right:var(--rail)}
-.cen{position:sticky;top:0;z-index:3;background:var(--ink);color:#fff;display:flex;align-items:baseline;gap:10px;
-  padding:7px 14px;font-weight:700;font-size:15px;letter-spacing:.06em}
-.cen small{font-size:11px;font-weight:400;color:#bdb8b0;letter-spacing:.06em}
-.yr{display:grid;grid-template-columns:62px 1fr;border-bottom:1px solid var(--lg)}
-.yr>h3{margin:0;font-size:15px;font-weight:700;padding:11px 0 0 14px;letter-spacing:.02em;
-  font-variant-numeric:tabular-nums;align-self:start;position:sticky;top:31px}
-.yr>ul{list-style:none;margin:0;padding:6px 12px 8px 0}
-.it{display:flex;gap:7px;padding:5px 0;font-size:14.5px;line-height:1.5;cursor:pointer;border-radius:2px}
+#list{margin-right:var(--rail);--z:1;touch-action:pan-y}
+.cen{position:sticky;top:0;z-index:3;background:var(--ink);color:#fff;display:flex;align-items:baseline;gap:calc(10px*var(--z));
+  padding:calc(7px*var(--z)) calc(14px*var(--z));font-weight:700;font-size:calc(15px*var(--z));letter-spacing:.06em}
+.cen small{font-size:calc(11px*var(--z));font-weight:400;color:#bdb8b0;letter-spacing:.06em}
+.yr{display:grid;grid-template-columns:calc(62px*var(--z)) 1fr;border-bottom:1px solid var(--lg)}
+.yr>h3{margin:0;font-size:calc(15px*var(--z));font-weight:700;padding:calc(11px*var(--z)) 0 0 calc(14px*var(--z));letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;align-self:start;position:sticky;top:calc(31px*var(--z))}
+.yr>ul{list-style:none;margin:0;padding:calc(6px*var(--z)) calc(12px*var(--z)) calc(8px*var(--z)) 0}
+.it{display:flex;gap:calc(7px*var(--z));padding:calc(5px*var(--z)) 0;font-size:calc(14.5px*var(--z));line-height:1.5;cursor:pointer;border-radius:calc(2px*var(--z))}
 .it:active,.it.sel{background:var(--lg)}
 .it .s{flex:none;width:1.1em;text-align:center;color:var(--ink)}
 .it .t{min-width:0}
-.it .au{color:var(--gray);font-size:12.5px;display:block;line-height:1.35}
+.it .au{color:var(--gray);font-size:calc(12.5px*var(--z));display:block;line-height:1.35}
 .it .wk{font-weight:600}
-.it .star{color:var(--acc);margin-left:3px;font-weight:700}
-.it .new{font-size:10px;color:var(--gray);border:1px solid var(--line);padding:0 3px;margin-left:5px;vertical-align:2px;font-weight:400}
-.it.ev{color:#55524d;font-size:13.5px}
+.it .star{color:var(--acc);margin-left:calc(3px*var(--z));font-weight:700}
+.it .new{font-size:calc(10px*var(--z));color:var(--gray);border:1px solid var(--line);padding:0 calc(3px*var(--z));margin-left:calc(5px*var(--z));vertical-align:calc(2px*var(--z));font-weight:400}
+.it.ev{color:#55524d;font-size:calc(13.5px*var(--z))}
 .it.ev .s{color:var(--gray)}
-.it .d{font-variant-numeric:tabular-nums;color:var(--gray);margin-right:5px;font-size:12px}
+.it .d{font-variant-numeric:tabular-nums;color:var(--gray);margin-right:calc(5px*var(--z));font-size:calc(12px*var(--z))}
 .hid{display:none!important}
 .empty{position:absolute;left:0;right:var(--rail);top:30px;padding:40px 20px;text-align:center;color:var(--gray);font-size:14px;display:none}
 
@@ -1315,6 +1315,31 @@ function addThumb(sc){
 }
 document.querySelectorAll('.scroll').forEach(sc => { if (sc.id !== 'list') addThumb(sc); });
 
+
+// ---------- 年表のピンチ：指2本で縮めると文字が小さくなり、一度に見える作品が増える（今の大きさが最大） ----------
+(function(){
+  const L = $('#list'), ZMIN = 0.45;
+  let z = Math.min(1, Math.max(ZMIN, parseFloat(store.get('jz')) || 1)), d0 = 0, z0 = 1, cy = 0, raf = 0;
+  const setZ = (nz, py) => {
+    nz = Math.min(1, Math.max(ZMIN, nz)); if (Math.abs(nz - z) < 0.002) return;
+    const r = L.getBoundingClientRect(), y = (py == null ? r.height / 2 : py - r.top), anchor = (L.scrollTop + y) / Math.max(1, L.scrollHeight);
+    z = nz; L.style.setProperty('--z', z.toFixed(3));
+    L.scrollTop = anchor * L.scrollHeight - y;   // 指の間にあった年をその場に残す
+    store.set('jz', z.toFixed(3));
+  };
+  L.style.setProperty('--z', z.toFixed(3));
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  L.addEventListener('touchstart', e => { if (e.touches.length === 2){ d0 = dist(e.touches); z0 = z; cy = (e.touches[0].clientY + e.touches[1].clientY) / 2; } }, {passive: true});
+  L.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2 || !d0) return; e.preventDefault();
+    const nz = z0 * dist(e.touches) / d0; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setZ(nz, cy));
+  }, {passive: false});
+  L.addEventListener('touchend', e => { if (e.touches.length < 2) d0 = 0; });
+  // iPad・Mac のトラックパッドのピンチ（ctrl＋ホイール）と、Safari の gesture
+  L.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setZ(z * Math.exp(-e.deltaY / 200), e.clientY); }, {passive: false});
+  let gz = 1; L.addEventListener('gesturestart', e => { e.preventDefault(); gz = z; });
+  L.addEventListener('gesturechange', e => { e.preventDefault(); setZ(gz * e.scale, e.clientY); });
+})();
 // ---------- タブ ----------
 function goTab(v, dragging){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
