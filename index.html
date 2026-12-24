@@ -99,6 +99,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
   font-size:26px;font-weight:700;padding:10px 16px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:6;
   font-variant-numeric:tabular-nums}
 .bubble.on{opacity:1}
+.bubble.fine{font-size:18px}
 
 /* 哲学 */
 #phil{padding:0 0 calc(var(--bot) + 40px)}
@@ -527,9 +528,26 @@ function railJump(e){
   if (el) list.scrollTop = cenTop(el);
   bubble.textContent = c + '世紀'; bubble.classList.add('on');
 }
-rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); railJump(e); });
-rail.addEventListener('pointermove', e => { if (rail.hasPointerCapture(e.pointerId)) railJump(e); });
-const railEnd = () => setTimeout(() => bubble.classList.remove('on'), 350);
+// 押さえたまま左へずらすと、世紀ごとに飛ぶのをやめ、上下の動きに合わせてゆっくり進む（1/2〜1/16）
+let rx0 = 0, ry = 0, rpos = 0, rfine = false;
+const railSpeed = e => { const d = Math.max(0, rx0 - e.clientX); return d < 24 ? 1 : d < 90 ? 1/2 : d < 160 ? 1/4 : d < 230 ? 1/8 : 1/16; };
+function railYear(){
+  const ys = list.querySelectorAll('.yr:not(.hid)'); let y = '';
+  for (const el of ys){ if (el.offsetTop > list.scrollTop + 40) break; y = el.dataset.y || el.textContent.trim().slice(0, 4); }
+  return y;
+}
+rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); rx0 = e.clientX; ry = e.clientY; rfine = false; railJump(e); rpos = list.scrollTop; });
+rail.addEventListener('pointermove', e => {
+  if (!rail.hasPointerCapture(e.pointerId)) return;
+  const f = railSpeed(e);
+  if (f === 1 && !rfine){ railJump(e); rpos = list.scrollTop; ry = e.clientY; return; }
+  rfine = f < 1 || rfine;
+  const max = list.scrollHeight - list.clientHeight, track = rail.getBoundingClientRect().height;
+  rpos = Math.max(0, Math.min(max, rpos + (e.clientY - ry) * f * max / Math.max(1, track)));
+  ry = e.clientY; list.scrollTop = rpos;
+  bubble.textContent = railYear() + (f < 1 ? '｜速さ 1/' + Math.round(1 / f) : ''); bubble.classList.add('on', 'fine');
+});
+const railEnd = () => { rfine = false; setTimeout(() => bubble.classList.remove('on', 'fine'), 350); };
 rail.addEventListener('pointerup', railEnd); rail.addEventListener('pointercancel', railEnd);
 function railCur(){
   const cs = [...document.querySelectorAll('#list .cen:not(.hid)')]; let cur = cs[0];
