@@ -334,6 +334,8 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .bcard .bn{font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 .bcard .bn small{font-weight:400;color:var(--gray);margin-left:6px}
 .bcard .bt{font-size:14px;line-height:1.4;font-weight:600}
+.bml ruby rt{font-size:.55em;font-weight:400;color:var(--gray)}
+.bml li{line-height:1.9}
 .bcard .ba{font-size:11px;color:var(--gray)}
 .bfig{margin:0 0 10px;float:right;width:96px;margin-left:12px}
 .bfig.big{float:none;width:140px;margin:0 0 12px}
@@ -1609,9 +1611,20 @@ function buildBk(){
   fillCovers();
 }
 const BKLEGAL = `<div class="legal">【引用】と示した図は、本文で論じている作品について、著作権法32条に基づき引用しています（図ごとに出所を記載）。書影は国立国会図書館サーチ、または openBD（版元ドットコム）から表示しています。「添付画像」と記した書影は、自分で用意した画像で、非公開のリポジトリにだけ置き、接続した端末でだけ表示します。</div>`;
+// 読みにくい語に読みを振る（bunkai/yomi.json。欄ごとに、その語の初出にだけ。長い語から先に当てる）
+function yomi(t){
+  const Y = (BK && BK.yomi || []).slice().sort((a, b) => b[0].length - a[0].length);
+  let seg = [String(t || '')];   // 文字列＝まだ振っていない所、配列＝振った所
+  for (const [w, base, r] of Y){
+    const i = seg.findIndex(x => typeof x === 'string' && x.includes(w)); if (i < 0) continue;
+    const x = seg[i], k = x.indexOf(w), j = w.indexOf(base);
+    seg.splice(i, 1, x.slice(0, k + j), [base, r], x.slice(k + j + base.length));
+  }
+  return seg.map(x => typeof x === 'string' ? esc(x) : `<ruby>${esc(x[0])}<rt>${esc(x[1])}</rt></ruby>`).join('');
+}
 function bkDetail(n){
   const nt = n.note ? `<a class="bref" data-n="${n.note}">前文＊${n.note}</a>` : '';
-  const mx = n.maxims.map(m => `<li><b>${esc(m.phrase)}</b><span class="mk">${esc(m.kind)}${m.who ? '｜' + esc(m.who) : ''}</span><br><span class="ms">出所：${esc(m.src)}</span><br>${esc(m.analysis)}</li>`).join('');
+  const mx = n.maxims.map(m => `<li><b>${yomi(m.phrase)}</b><span class="mk">${esc(m.kind)}${m.who ? '｜' + yomi(m.who) : ''}</span><br><span class="ms">出所：${yomi(m.src)}</span><br>${yomi(m.analysis)}</li>`).join('');
   const rk = n.renkan.map(r => { const has = BK.nights.some(x => x.no === r.no);
     return `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.text)}</a>${has ? ` <a class="bopen" data-no="${r.no}">分解済み →</a>` : ''}<br><span class="ms">${esc(r.author)}『${esc(r.title)}』</span></li>`; }).join('');
   return `<div class="dhead"><span class="yy">${n.no}夜</span><span class="g">${esc(n.hen || '')}・${esc(n.date || '')}</span><span style="flex:1"></span><button class="x" data-close aria-label="閉じる">×</button></div>
