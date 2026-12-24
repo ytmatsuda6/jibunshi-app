@@ -1629,7 +1629,10 @@ const SUGG = {
   gq:  () => (CK || []).filter(e => e.geo).flatMap(e => [e.kw, 'C' + e.c]),
   phq: () => [...document.querySelectorAll('#phil b, #phil .wlink, #phil details .k')].map(b => b.textContent.replace(/[「」『』]/g, '')),
   bkq: () => [...document.querySelectorAll('#bk b, #bk .wlink, #bk details .k, #bk .bcard .bt, #bk .bcard .ba')].map(b => b.textContent.replace(/[「」『』]/g, '').split('・')[0]),
-  sq:  () => ITEMS.filter(it => it.s !== '・' && !it.gone).flatMap(it => [workName(it), it.au.split(/[・＝]/).pop()]).filter(Boolean),
+  // 選別：いま開いている束と絞り込み（未選択／選択済み／すべて）に入っている項目からだけ選ぶ
+  sq:  () => { const k = (SBUND.find(b => b.k === sb) || SBUND[0]).k;
+    return sRows(k).filter(it => sf === 'all' || (sf === 'todo') === !sDone(k, it))
+      .flatMap(it => it.s === '・' ? [it.t.split(/[、（(：:]/)[0], String(it.y)] : [workName(it), it.au.split(/[・＝]/).pop(), String(it.y)]).filter(Boolean); },
 };
 function pickRand(arr, n){
   const u = [...new Set(arr.map(s => s.trim()).filter(s => s.length >= 2 && s.length <= 18))], out = [];
