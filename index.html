@@ -359,6 +359,19 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .wimg.lp img{transform:scale(.97);filter:brightness(.82)}
 .lpn{font-size:11px;color:var(--gray);margin:4px 0 0}
 .lpn.on{color:var(--acc)}
+
+/* 画像の並び（年表で「画像」を選んだとき） */
+#list:not(.gal) .ith{display:none}
+#list.gal .yr>ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(112px*var(--z)),1fr));gap:calc(10px*var(--z)) calc(10px*var(--z))}
+#list.gal .it{display:block;padding:0}
+#list.gal .it .s{display:inline;width:auto;margin-right:.3em}
+#list.gal .it .au{display:inline;margin-right:.4em}
+#list.gal .it.hid{display:none}
+#list.gal .ith{display:block;width:100%;aspect-ratio:1/1;background:var(--lg);overflow:hidden;margin-bottom:calc(4px*var(--z))}
+#list.gal .ith img{width:100%;height:100%;object-fit:cover;display:block}
+#list.gal .ith.wait{animation:vin 1s ease-in-out infinite alternate}
+#list.gal .it .t{font-size:.92em}
+#list.gal.dig .yr>ul{grid-template-columns:calc(220px*var(--z))}
 @media (min-width:1200px){:root{--panel:460px}}
 </style>
 </head>
@@ -540,6 +553,8 @@ function apply(){
   const filtered = q || F.size;
   $('#count').textContent = DIG ? `${n.toLocaleString()}件（1年1作品${F.has('・') ? '・出来事1件' : ''}・代表作。広げると全部に戻る）` : filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
     `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
+  $('#list').classList.toggle('gal', F.has('画'));
+  if (F.has('画')) galFill();
   if (F.has('画') && typeof imgScan === 'function' && Date.now() - iScanFail > 60000 && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)){
     $('#count').textContent += '　まだ確かめていない作品を調べています…'; setTimeout(imgScan, 0); }
   $('#empty').style.display = n ? 'none' : 'block';
@@ -1498,6 +1513,21 @@ function addThumb(sc){
 document.querySelectorAll('.scroll').forEach(sc => { if (sc.id !== 'list') addThumb(sc); });
 
 
+
+// ---------- 「画像」で絞ったとき：一覧そのものを画像の並びにする（作品ごとに画像、下に記号・作者・作品名） ----------
+function galFill(){
+  ITEMS.forEach(it => {
+    if (!it.el || it.el.classList.contains('hid') || it.el.querySelector('.ith')) return;
+    const box = document.createElement('span'); box.className = 'ith';
+    const w = !uHas(it) && wimg(it);
+    if (w){ box.innerHTML = `<img src="${esc(w.th)}" alt="" loading="lazy" decoding="async">`; }
+    else if (uHas(it)){
+      box.classList.add('wait');
+      uimgURL(it.id).then(u => { if (u) box.innerHTML = `<img src="${u}" alt="" decoding="async">`; box.classList.remove('wait'); }).catch(() => box.classList.remove('wait'));
+    }
+    it.el.prepend(box);
+  });
+}
 // ---------- 年表のピンチ：指2本で縮めると文字が小さくなり、一度に見える作品が増える（今の大きさが最大） ----------
 (function(){
   const L = $('#list'), ZMIN = 0.45;
