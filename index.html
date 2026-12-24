@@ -360,18 +360,17 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .lpn{font-size:11px;color:var(--gray);margin:4px 0 0}
 .lpn.on{color:var(--acc)}
 
-/* 画像の並び（年表で「画像」を選んだとき） */
+/* 画像の並び（年表で「画像」を選んだとき）：年・記号・作者・作品名は出さず、画像だけを年の順にすき間なく並べる */
 #list:not(.gal) .ith{display:none}
-#list.gal .yr>ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(112px*var(--z)),1fr));gap:calc(10px*var(--z)) calc(10px*var(--z))}
-#list.gal .it{display:block;padding:0}
-#list.gal .it .s{display:inline;width:auto;margin-right:.3em}
-#list.gal .it .au{display:inline;margin-right:.4em}
-#list.gal .it.hid{display:none}
-#list.gal .ith{display:block;width:100%;aspect-ratio:1/1;background:var(--lg);overflow:hidden;margin-bottom:calc(4px*var(--z))}
+#list.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(110px*var(--z)),1fr));gap:2px;align-content:start}
+#list.gal .cen,#list.gal .yr>h3,#list.gal .it .s,#list.gal .it .t{display:none}
+#list.gal .yr,#list.gal .yr>ul{display:contents}
+#list.gal .yr.hid,#list.gal .it.hid{display:none}
+#list.gal .it{display:block;padding:0;border-radius:0}
+#list.gal .legal,#list.gal #empty{grid-column:1/-1}
+#list.gal .ith{display:block;width:100%;aspect-ratio:1/1;background:var(--lg);overflow:hidden}
 #list.gal .ith img{width:100%;height:100%;object-fit:cover;display:block}
 #list.gal .ith.wait{animation:vin 1s ease-in-out infinite alternate}
-#list.gal .it .t{font-size:.92em}
-#list.gal.dig .yr>ul{grid-template-columns:calc(220px*var(--z))}
 @media (min-width:1200px){:root{--panel:460px}}
 </style>
 </head>
@@ -574,7 +573,9 @@ $('#reset').addEventListener('click', () => { F.clear(); document.querySelectorA
 
 // ---------- 世紀のレール ----------
 const rail = $('#rail'), bubble = $('#bubble'), list = $('#list');
-const cenTop = c => { let y = c.nextElementSibling; while (y && y.classList.contains('hid')) y = y.nextElementSibling; return y && y.classList.contains('yr') ? Math.max(0, y.offsetTop - c.offsetHeight) : 0; };
+// 画像だけの並び（年の枠が消える）では、年の位置をその年の最初の画像の位置で測る
+const yTop = y => { if (!list.classList.contains('gal')) return y.offsetTop; const f = y.querySelector('.it:not(.hid)'); return f ? f.offsetTop : 0; };
+const cenTop = c => { let y = c.nextElementSibling; while (y && y.classList.contains('hid')) y = y.nextElementSibling; return y && y.classList.contains('yr') ? Math.max(0, yTop(y) - c.offsetHeight) : 0; };
 function railJump(e){
   const spans = [...rail.children].filter(s => s.style.opacity != .25);
   if (!spans.length) return;
@@ -591,7 +592,7 @@ let rx0 = 0, ry = 0, rpos = 0, rfine = false;
 const railSpeed = e => { const d = Math.max(0, rx0 - e.clientX); return d < 24 ? 1 : d < 90 ? 1/4 : d < 160 ? 1/16 : d < 230 ? 1/64 : 1/256; };
 function railYear(){
   const ys = list.querySelectorAll('.yr:not(.hid)'); let y = '';
-  for (const el of ys){ if (el.offsetTop > list.scrollTop + 40) break; y = el.dataset.y || el.textContent.trim().slice(0, 4); }
+  for (const el of ys){ if (yTop(el) > list.scrollTop + 40) break; y = el.dataset.y || el.textContent.trim().slice(0, 4); }
   return y;
 }
 rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); rx0 = e.clientX; ry = e.clientY; rfine = false; railJump(e); rpos = list.scrollTop; });
