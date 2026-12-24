@@ -35,6 +35,10 @@ header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px
 .hrow{display:flex;align-items:flex-end;gap:10px}
 .ttl{font-size:21px;font-weight:700;letter-spacing:.04em;line-height:1}
 .sub{font-size:11px;color:#bdb8b0;letter-spacing:.08em;padding-bottom:2px}
+.ketsu{font-size:15px;color:#bdb8b0;letter-spacing:.08em;margin-left:4px}
+.hw{font-size:15px;font-weight:700;color:#e6e1d8;letter-spacing:.08em;border-bottom:1px dotted #8a857d;padding:0 0 1px;line-height:1.2}
+.hw.on{color:#fff;border-bottom:1px solid #fff}
+.tab.hid{display:none}
 .sp{flex:1}
 .kuji{font-size:13px;font-weight:600;border:1px solid #fff;padding:6px 12px;line-height:1}
 .kuji:active{background:#fff;color:var(--ink)}
@@ -405,15 +409,16 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <body>
 <header>
   <div class="hrow">
-    <div class="ttl">自分史</div><div class="sub">1433 — <span id="last">2026</span>　分解の決議</div>
+    <div class="ttl">自分史</div><div class="sub">1433 — <span id="last">2026</span>　<span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button>の<button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
     <div class="sp"></div>
     <button class="kuji" id="kuji" aria-label="年表から作品をくじで選ぶ">くじ</button>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
     <button class="tab" role="tab" aria-selected="false" data-v="geo">直観力</button>
-    <button class="tab" role="tab" aria-selected="false" data-v="phil">哲学</button>
-    <button class="tab" role="tab" aria-selected="false" data-v="bk">分解</button>
+    <button class="tab hid" role="tab" aria-selected="false" data-v="phil">哲学</button>
+    <button class="tab hid" role="tab" aria-selected="false" data-v="bk">分解</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="yo">夜</button>
     <button class="tab" role="tab" aria-selected="false" data-v="sel">選別</button>
   </div>
 </header>
@@ -467,8 +472,13 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   </section>
   <section class="view" id="view-bk"><div class="col">
     <div class="vtools"><div class="search"><span aria-hidden="true">⌕</span>
-      <input id="bkq" type="search" placeholder="分解の中を検索（語・書名・著者・夜）" autocomplete="off" enterkeyhint="search"><span class="tq" id="bkn"></span></div></div>
+      <input id="bkq" type="search" placeholder="分解の中を検索（語・注・作品）" autocomplete="off" enterkeyhint="search"><span class="tq" id="bkn"></span></div></div>
     <div class="scroll" id="bk"></div></div>
+  </section>
+  <section class="view" id="view-yo"><div class="col">
+    <div class="vtools"><div class="search"><span aria-hidden="true">⌕</span>
+      <input id="yoq" type="search" placeholder="夜の中を検索（書名・著者・夜・篇）" autocomplete="off" enterkeyhint="search"><span class="tq" id="yon"></span></div></div>
+    <div class="scroll" id="yo"></div></div>
   </section>
   <section class="view" id="view-sel"><div class="col">
     <div class="vtools">
@@ -1468,9 +1478,9 @@ function coverFallback(img){
 const coverImg = (n, cls) => n.isbn ? `<img class="${cls}" src="${ndlCover(n.isbn)}" data-isbn="${n.isbn}" alt="${esc(n.title)} の書影" loading="lazy" referrerpolicy="no-referrer" onerror="coverFallback(this)">` : '';
 function loadBk(){
   if (BK) return Promise.resolve();
-  $('#bk').innerHTML = '<div class="placeholder">読み込み中…</div>';
+  ['#bk', '#yo'].forEach(q => $(q).innerHTML = '<div class="placeholder">読み込み中…</div>');
   return fetch('bunkai.json', {cache:'no-cache'}).then(r => r.json()).then(d => { BK = d; buildBk(); })
-    .catch(() => { $('#bk').innerHTML = '<div class="placeholder">分解のデータがありません</div>'; });
+    .catch(() => ['#bk', '#yo'].forEach(q => $(q).innerHTML = '<div class="placeholder">分解のデータがありません</div>'));
 }
 const bkInline = s => workLinks(esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
   .replace(/自分史の哲学＊(\d+)|＊(\d+)/g, (m, p, n) => p ? `<a class="pref" data-n="${p}">自分史の哲学＊${p}</a>` : `<a class="bref" data-n="${n}">＊${n}</a>`));
@@ -1497,10 +1507,12 @@ function buildBk(){
       }
     });
   }
-  h += `<h2>夜　${N.length} / ${last}夜</h2><div class="bgrid">`;
+  $('#bk').innerHTML = h + '</div>' + BKLEGAL + LEGAL;
+  // 夜のタブ：分解した夜の一覧だけ
+  h = `<div class="ph"><h2>夜　${N.length} / ${last}夜</h2><div class="bgrid">`;
   N.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(n.hen || '')}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
   h += `</div><div class="foot">出典：松岡正剛「千夜千冊」（<a href="https://1000ya.isis.ne.jp/" target="_blank" rel="noopener">1000ya.isis.ne.jp</a>）の才事記・セイゴオほんほん・各夜を、自分史の考えで要約し論じたもの。松岡の文の引用は短い語句に限り、出所の夜を示す。／ 更新 ${esc(D.built)}</div></div>`;
-  $('#bk').innerHTML = h + BKLEGAL + LEGAL;
+  $('#yo').innerHTML = h + BKLEGAL + LEGAL;
 }
 const BKLEGAL = `<div class="legal">【引用】と示した図は、本文で論じている作品について、著作権法32条に基づき引用しています（図ごとに出所を記載）。書影は国立国会図書館サーチ、または openBD（版元ドットコム）から表示しています。</div>`;
 function bkDetail(n){
@@ -1527,7 +1539,7 @@ document.addEventListener('click', ev => {
   const c = ev.target.closest('.bcard,.bopen'); if (c && BK){ ev.preventDefault(); openBk(c.dataset.no); return; }
   const pr = ev.target.closest('.pref'); if (pr){ ev.preventDefault(); hide(); goTab('phil');
     const d = $('#note' + pr.dataset.n); if (d){ d.open = true; $('#phil').scrollTop = d.offsetTop - 34; d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } return; }
-  const r = ev.target.closest('.bref'); if (r && BK){ ev.preventDefault(); hide(); if (wide()) $('#side').innerHTML = PH;
+  const r = ev.target.closest('.bref'); if (r && BK){ ev.preventDefault(); hide(); if (!$('#view-bk').classList.contains('on')) goTab('bk'); if (wide()) $('#side').innerHTML = PH;
     const d = $('#bnote' + r.dataset.n); if (!d) return; d.open = true; $('#bk').scrollTop = d.offsetTop - 34;
     d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); }
 });
@@ -1675,6 +1687,7 @@ let phT, bkT;
 document.addEventListener('input', e => {
   if (e.target.id === 'phq'){ clearTimeout(phT); phT = setTimeout(() => textFilter($('#phil'), e.target.value, $('#phn')), 180); }
   if (e.target.id === 'bkq'){ clearTimeout(bkT); bkT = setTimeout(() => textFilter($('#bk'), e.target.value, $('#bkn')), 180); }
+  if (e.target.id === 'yoq'){ clearTimeout(bkT); bkT = setTimeout(() => textFilter($('#yo'), e.target.value, $('#yon')), 180); }
 });
 // ---------- 検索の候補：検索欄を押すと、そのタブの中身から乱数で選んだ候補が出る（押すとその語で検索） ----------
 const SUGG = {
@@ -1683,7 +1696,8 @@ const SUGG = {
   hq:  () => [...document.querySelectorAll('#hik .hk')].flatMap(d => [d.querySelector('.n').textContent, d.querySelector('.t').textContent]),
   gq:  () => (CK || []).filter(e => e.geo).flatMap(e => [e.kw, 'C' + e.c]),
   phq: () => [...document.querySelectorAll('#phil b, #phil .wlink, #phil details .k')].map(b => b.textContent.replace(/[「」『』]/g, '')),
-  bkq: () => [...document.querySelectorAll('#bk b, #bk .wlink, #bk details .k, #bk .bcard .bt, #bk .bcard .ba')].map(b => b.textContent.replace(/[「」『』]/g, '').split('・')[0]),
+  bkq: () => [...document.querySelectorAll('#bk b, #bk .wlink, #bk details .k')].map(b => b.textContent.replace(/[「」『』]/g, '')),
+  yoq: () => [...document.querySelectorAll('#yo .bcard .bt, #yo .bcard .ba, #yo .bcard small')].map(b => b.textContent.replace(/[「」『』]/g, '').split('・')[0]),
   // 選別：いま開いている束と絞り込み（未選択／選択済み／すべて）に入っている項目からだけ選ぶ
   sq:  () => { const k = (SBUND.find(b => b.k === sb) || SBUND[0]).k;
     return sRows(k).filter(it => sf === 'all' || (sf === 'todo') === !sDone(k, it))
@@ -1749,22 +1763,38 @@ document.querySelectorAll('.search input[type=search]').forEach(inp => {
 })();
 // ---------- タブ ----------
 function goTab(v, dragging){
-  if (v === 'chok' || v === 'hik') v = 'geo';   // 直感・比較は幾何学の中へ移した
+  if (v === 'chok' || v === 'hik') v = 'geo';   // 直感・比較は直観力の中へ移した
+  if (v === 'phil' || v === 'bk') reveal(v, true);   // 隠れているタブは、開くときに出す
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
   if (!dragging) try { indTo(v); } catch(x){}
-  ['list','chok','hik','geo','phil','bk','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
+  ['list','chok','hik','geo','phil','bk','yo','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
   $('#tools').style.display = v === 'list' ? '' : 'none';
-  $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo' || v === 'bk') ? '' : 'none';
+  $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo' || v === 'bk' || v === 'yo') ? '' : 'none';
   if (wide()) $('#side').innerHTML = PH;
   hide();
-  if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo(); if (v === 'sel') buildSel(); if (v === 'bk') loadBk();
+  if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo(); if (v === 'sel') buildSel(); if (v === 'bk' || v === 'yo') loadBk();
   store.set('jt', v);
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => { if (tabsMoved){ e.preventDefault(); return; } goTab(t.dataset.v); }));
 
 // タブの下線：選んだタブへすべって動く。タブの列の上を指で横になぞると、下線が指についてきて、
 // 通り過ぎたタブへその場で切り替わる（指を離すと、いちばん近いタブに下線が収まる）。
-const TABS = document.querySelector('.tabs'), TBS = [...document.querySelectorAll('.tab')];
+const TABS = document.querySelector('.tabs'), TALL = [...document.querySelectorAll('.tab')];
+let TBS = TALL.filter(t => !t.classList.contains('hid'));   // 見えているタブだけ（下線・なぞり）
+// 上の「分解の決議」：「分解」「決議」を押すと、隠れていた分解・哲学（決議）のタブが出て開く。もう一度押すと隠れる
+function reveal(v, on){
+  const t = TALL.find(b => b.dataset.v === v); if (!t) return;
+  t.classList.toggle('hid', !on); document.querySelector(`.hw[data-t="${v}"]`).classList.toggle('on', on);
+  TBS = TALL.filter(b => !b.classList.contains('hid'));
+  const sh = JSON.parse(store.get('jshow') || '[]').filter(x => x !== v); if (on) sh.push(v); store.set('jshow', JSON.stringify(sh));
+  requestAnimationFrame(() => indNow());
+}
+document.querySelectorAll('.hw').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.t, t = TALL.find(x => x.dataset.v === v);
+  if (t.classList.contains('hid')) goTab(v);
+  else { const cur = t.getAttribute('aria-selected') === 'true'; reveal(v, false); if (cur) goTab('yo'); }
+}));
+try { JSON.parse(store.get('jshow') || '[]').forEach(v => reveal(v, true)); } catch(e){}
 const tabInd = document.createElement('i'); tabInd.className = 'tabind'; TABS.appendChild(tabInd);
 let tabsMoved = false;
 const tabBox = t => ({c: t.offsetLeft + t.offsetWidth / 2, w: t.offsetWidth, l: t.offsetLeft});
@@ -1825,7 +1855,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   const hy = location.hash.match(/^#(\d{4})$/);
   if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
   else if (store.get('jy')) list.scrollTop = +store.get('jy');
-  if (['phil','chok','hik','geo','sel','bk'].includes(store.get('jt'))) goTab(store.get('jt'));   // chok・hik は goTab が幾何学へ
+  if (['phil','chok','hik','geo','sel','bk','yo'].includes(store.get('jt'))) goTab(store.get('jt'));   // chok・hik は goTab が幾何学へ
   railCur(); pullRemote();
 }).catch(() => { $('#list').innerHTML = '<div class="placeholder">データを読み込めませんでした</div>'; });
 
