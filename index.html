@@ -328,6 +328,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .fthumb b{position:absolute;right:34px;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:12px;
   padding:4px 8px;white-space:nowrap;display:none;font-weight:600}
 .fthumb.drag b{display:block}
+.fthumb.slow i{background:var(--ink);width:14px}
 @media (pointer:fine){.fthumb{display:none}}
 @media (min-width:1200px){:root{--panel:460px}}
 </style>
@@ -1258,18 +1259,25 @@ function addThumb(sc){
   const label = () => {   // ドラッグ中に、いまいる見出し（帯）を添える
     const hs = sc.querySelectorAll('h2,.syr,.ksec,.yr'); let t = '';
     for (const h of hs){ if (h.offsetTop - sc.scrollTop > 40) break; t = h.textContent; }
-    th.querySelector('b').textContent = t.trim().slice(0, 18) || Math.round(sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight) * 100) + '%';
+    const where = t.trim().slice(0, 18) || Math.round(sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight) * 100) + '%';
+    th.querySelector('b').textContent = th.dataset.f ? where + '｜' + th.dataset.f : where;
   };
   const show = () => { if (!place()) return; th.classList.add('on'); clearTimeout(hideT); if (!drag) hideT = setTimeout(() => th.classList.remove('on'), 1600); };
   sc.addEventListener('scroll', () => { show(); if (drag) label(); }, {passive:true});
+  // つまみを押さえたまま左へずらすほど、上下の動きに対するスクロールがゆっくりになる（細かく合わせる）
+  let lastY = 0, x0 = 0, pos = 0;
+  const speed = e => { const d = Math.max(0, x0 - e.clientX); return d < 24 ? 1 : d < 90 ? 1/2 : d < 160 ? 1/4 : d < 230 ? 1/8 : 1/16; };
   const move = e => {
-    const r = sc.getBoundingClientRect(), y = e.clientY - r.top - off;
-    sc.scrollTop = Math.max(0, Math.min(1, y / (sc.clientHeight - H()))) * (sc.scrollHeight - sc.clientHeight);
+    const f = speed(e), max = sc.scrollHeight - sc.clientHeight, track = sc.clientHeight - H();
+    pos = Math.max(0, Math.min(max, pos + (e.clientY - lastY) * f * max / Math.max(1, track)));
+    lastY = e.clientY; sc.scrollTop = pos;
+    th.classList.toggle('slow', f < 1); th.dataset.f = f < 1 ? '速さ 1/' + Math.round(1 / f) : '';
+    label();
   };
   th.addEventListener('pointerdown', e => { e.preventDefault(); drag = true; th.setPointerCapture(e.pointerId);
-    off = e.clientY - th.getBoundingClientRect().top; th.classList.add('drag', 'on'); clearTimeout(hideT); label(); });
+    lastY = e.clientY; x0 = e.clientX; pos = sc.scrollTop; th.classList.add('drag', 'on'); clearTimeout(hideT); label(); });
   th.addEventListener('pointermove', e => { if (drag) move(e); });
-  const end = () => { drag = false; th.classList.remove('drag'); hideT = setTimeout(() => th.classList.remove('on'), 1600); };
+  const end = () => { drag = false; th.classList.remove('drag', 'slow'); th.dataset.f = ''; hideT = setTimeout(() => th.classList.remove('on'), 1600); };
   th.addEventListener('pointerup', end); th.addEventListener('pointercancel', end);
 }
 document.querySelectorAll('.scroll').forEach(sc => { if (sc.id !== 'list') addThumb(sc); });
