@@ -194,6 +194,8 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .ksec .h{font-size:15px;font-weight:700;line-height:1.4;margin-top:2px}
 /* 比較の指針（その場で開く） */
 .hkin{list-style:none;margin:6px 0 10px;border-left:3px solid var(--link);background:#f7f6f3;padding:8px 10px;font-size:13px;line-height:1.7;color:var(--ink)}
+tr.hkin{background:none;border:0;padding:0}
+tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !important;font-weight:400 !important}
 .hkin .hh{font-size:13px;margin-bottom:4px}
 .hkin .hh b{color:var(--link)}
 .hkin .hh span{color:var(--gray);font-size:11px;margin-left:6px}
@@ -202,14 +204,15 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .hkin .used{margin-top:6px;font-size:12px;color:var(--gray)}
 .hkin .cref{color:var(--link);cursor:pointer;margin-right:4px}
 .krules{background:#fff;border-bottom:1px solid var(--line)}
-.krules summary{list-style:none;padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between}
-.krules summary::-webkit-details-marker{display:none}
-.krules summary::after{content:"＋";color:var(--gray)}
-.krules[open] summary::after{content:"－"}
+.krules>summary{list-style:none;padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between}
+.krules>summary::-webkit-details-marker{display:none}
+.krules>summary::after{content:"＋";color:var(--gray)}
+.krules[open]>summary::after{content:"－"}
 .krules .body{padding:0 14px 14px;font-size:13.5px;line-height:1.8}
 .krules table{border-collapse:collapse;width:100%;margin:4px 0 10px}
 .krules td{border-bottom:1px solid var(--lg);padding:5px 6px 5px 0;vertical-align:top}
 .krules td:first-child{font-weight:700;white-space:nowrap;width:3.2em}
+.krules td .xref{font-weight:600;font-size:12px}
 .krules .acc{color:var(--acc)}
 .kpages{padding:14px;font-size:13px;line-height:2}
 .kpages a{color:var(--link);margin-right:12px;white-space:nowrap}
@@ -921,9 +924,13 @@ function loadGeo(){
   Promise.all([loadChok(), loadHik()]).then(() => {
     const M = KMETA, E = CK.filter(e => e.geo);
     let h = `<div class="kall">
-      <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">
-        <p style="margin:0 0 8px">回ごとに、くじで時事と比べ方を選び、年表から作品を選んで読み、比べてキーワードを1つ出す。番号（M6 など）を押すと比較の指針が開く。</p>
-        ${(M.select || []).map((r, i) => `<p style="margin:0 0 6px">${i + 1}．${xref(r)}</p>`).join('')}</div></details>
+      <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">${(() => { const S = M.select || {};
+        return `<p style="margin:0 0 8px">${esc(S.intro || '')}</p>
+        <p style="margin:0 0 2px;font-weight:700">くじで引くもの</p>
+        <table>${(S.lots || []).map(([a, r, b]) => `<tr><td>${esc(a)}<br>${xref(r)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
+        ${(S.steps || []).map((st, i) => `<p style="margin:10px 0 2px;font-weight:700">${i + 1}．${esc(st.t)}</p>${st.items.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}`).join('')}
+        ${(S.after || []).length ? `<p style="margin:10px 0 2px;font-weight:700">決まったあと</p>${S.after.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}` : ''}
+        ${(S.note || []).map(x => `<p style="margin:6px 0 0" class="acc">・${xref(x)}</p>`).join('')}`; })()}</div></details>
       <details class="krules"><summary>描き方の決まり</summary><div class="body">
       <p style="margin:0 0 8px">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野だけを入れて描いた図。</p>
       <table>${(M.inputs || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
@@ -964,17 +971,19 @@ function hikItem(r){
   const it = sc.items.find(x => String(x[0]) === r.slice(1)); return it ? {sc, it} : null;
 }
 function hikInline(a){
-  const r = a.dataset.r, host = a.closest('p, li, .why, td') || a.parentElement;
+  const r = a.dataset.r; let host = a.closest('p, li, .why, td') || a.parentElement;
+  if (host.tagName === 'TD') host = host.closest('tr');   // 表の中なら、その行の下に1行足して開く
   const open = host.nextElementSibling && host.nextElementSibling.classList.contains('hkin') && host.nextElementSibling.dataset.r === r;
   host.parentElement.querySelectorAll(`.hkin[data-r="${r}"]`).forEach(x => x.remove());
   if (open) return;
   const f = hikItem(r);
   const used = (CK || []).filter(e => [e.method, ...e.proc].join(' ').match(new RegExp(`(?<![A-Za-z0-9])${r}(?!\\d)`))).map(e => e.c);
-  const box = document.createElement(host.tagName === 'LI' ? 'li' : 'div'); box.className = 'hkin'; box.dataset.r = r;
+  let box = document.createElement(host.tagName === 'LI' ? 'li' : 'div'); box.className = 'hkin'; box.dataset.r = r;
   box.innerHTML = f ? `<div class="hh"><b>${r}</b>｜${esc(f.sc.title)}　${esc(f.it[2])}<span>${esc(String(f.it[1]).slice(5))}</span></div>
       <div class="hb">${xref(f.it[3])}</div>${f.it[4].length ? `<details class="hst"><summary>ストック ${f.it[4].length}件</summary><ul class="stock">${f.it[4].map(x => `<li>${xref(x)}</li>`).join('')}</ul></details>` : ''}
       ${used.length ? `<div class="used">使った回：${used.slice(-12).map(c => `<a class="cref" data-g="${c}">C${c}</a>`).join(' ')}${used.length > 12 ? ` ほか${used.length - 12}回` : ''}</div>` : ''}`
     : `<div class="hb">${r} は比較の指針に見つかりませんでした</div>`;
+  if (host.tagName === 'TR'){ const tr = document.createElement('tr'); tr.className = 'hkin'; tr.dataset.r = r; const td = document.createElement('td'); td.colSpan = 2; box.className = 'hkin hkcell'; td.appendChild(box); tr.appendChild(td); box = tr; }
   host.after(box);
 }
 
