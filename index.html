@@ -502,10 +502,10 @@ function build(){
 // ---------- 絞り込み ----------
 const F = new Set();
 // 代表作：直感で使った回数・哲学と分解の本文に出る回数・★☆の点数（export_app.py の use_score）が高い作品。同点ならデータの順
-let DIG = store.get('jdig') === '1', REP = {};
+let DIG = store.get('jdig') === '1', REP = {}, REPE = {};
 function makeRep(){
-  REP = {};
-  ITEMS.forEach(it => { if (it.s === '・' || it.gone) return; const r = REP[it.y];
+  REP = {}; REPE = {};
+  ITEMS.forEach(it => { if (it.gone) return; if (it.s === '・'){ if (!REPE[it.y]) REPE[it.y] = it; return; } const r = REP[it.y];
     if (!r || it.sc > r.sc || (it.sc === r.sc && it.st === '★' && r.st !== '★')) REP[it.y] = it; });
 }
 function apply(){
@@ -517,7 +517,8 @@ function apply(){
     let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st));
     if (ok && q) ok = it.key.includes(q);
     if (it.gone) ok = false;
-    if (ok && DIG && REP[it.y] !== it) ok = false;   // いちばん縮めたとき：1年1作品（代表作）
+    // いちばん縮めたとき：1年1作品（代表作）。「・歴史」を選んでいるときだけ、出来事も1年1件（その年の最初の出来事）
+    if (ok && DIG && REP[it.y] !== it && !(F.has('・') && REPE[it.y] === it)) ok = false;
     it.el.classList.toggle('hid', !ok); if (ok) n++;
   });
   document.querySelectorAll('#list .yr').forEach(y => y.classList.toggle('hid', !y.querySelector('.it:not(.hid)')));
@@ -530,7 +531,7 @@ function apply(){
     const c = $('#c' + s.dataset.c); s.style.opacity = c && !c.classList.contains('hid') ? 1 : .25;
   });
   const filtered = q || F.size;
-  $('#count').textContent = DIG ? `${n.toLocaleString()}件（1年1作品・代表作。広げると全部に戻る）` : filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
+  $('#count').textContent = DIG ? `${n.toLocaleString()}件（1年1作品${F.has('・') ? '・出来事1件' : ''}・代表作。広げると全部に戻る）` : filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
     `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
   $('#empty').style.display = n ? 'none' : 'block';
   $('#sbox').classList.toggle('on', !!q);
