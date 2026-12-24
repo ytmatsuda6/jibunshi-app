@@ -99,7 +99,8 @@ main{flex:1;display:flex;min-height:0;position:relative}
   font-size:26px;font-weight:700;padding:10px 16px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:6;
   font-variant-numeric:tabular-nums}
 .bubble.on{opacity:1}
-.bubble.fine{font-size:18px}
+.bubble.fine{font-size:22px}
+.bubble,.fthumb b{transition:opacity .15s,padding-left .08s linear}
 
 /* 哲学 */
 #phil{padding:0 0 calc(var(--bot) + 40px)}
@@ -546,9 +547,10 @@ rail.addEventListener('pointermove', e => {
   const max = list.scrollHeight - list.clientHeight, track = rail.getBoundingClientRect().height;
   rpos = Math.max(0, Math.min(max, rpos + (e.clientY - ry) * f * max / Math.max(1, track)));
   ry = e.clientY; list.scrollTop = rpos;
-  bubble.textContent = railYear() + (f < 1 ? '｜速さ 1/' + Math.round(1 / f) : ''); bubble.classList.add('on', 'fine');
+  bubble.textContent = railYear(); bubble.classList.add('on', 'fine');
+  stretch(bubble, rx0 - e.clientX, f, 16);   // 速さの数字は出さず、年の札が左へ伸びて速さが変わったことを伝える
 });
-const railEnd = () => { rfine = false; setTimeout(() => bubble.classList.remove('on', 'fine'), 350); };
+const railEnd = () => { rfine = false; setTimeout(() => { bubble.classList.remove('on', 'fine'); stretch(bubble, 0, 1, 16); }, 350); };
 rail.addEventListener('pointerup', railEnd); rail.addEventListener('pointercancel', railEnd);
 function railCur(){
   const cs = [...document.querySelectorAll('#list .cen:not(.hid)')]; let cur = cs[0];
@@ -1263,6 +1265,13 @@ document.addEventListener('click', ev => {
 });
 
 
+// 左へずらした分だけ札（年・見出し）が左へ伸びる。速さの段が変わるたびに、ぽんと少しはずむ。
+function stretch(el, d, f, base){
+  d = Math.max(0, d);
+  el.style.paddingLeft = (base + d * 0.85) + 'px';
+  el.style.textAlign = 'right';
+  if (el._f !== f){ if (el._f !== undefined && f < 1) el.animate([{transform: 'translateY(-50%)'}, {transform: 'translateY(-50%) scaleY(1.2)'}, {transform: 'translateY(-50%)'}], {duration: 220, easing: 'ease-out'}); el._f = f; }
+}
 // ---------- つまみ：年表以外の長いページに、指で上下にドラッグできるつまみを付ける ----------
 function addThumb(sc){
   const host = sc.parentElement; if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
@@ -1279,7 +1288,7 @@ function addThumb(sc){
     const hs = sc.querySelectorAll('h2,.syr,.ksec,.yr'); let t = '';
     for (const h of hs){ if (h.offsetTop - sc.scrollTop > 40) break; t = h.textContent; }
     const where = t.trim().slice(0, 18) || Math.round(sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight) * 100) + '%';
-    th.querySelector('b').textContent = th.dataset.f ? where + '｜' + th.dataset.f : where;
+    th.querySelector('b').textContent = where;
   };
   const show = () => { if (!place()) return; th.classList.add('on'); clearTimeout(hideT); if (!drag) hideT = setTimeout(() => th.classList.remove('on'), 1600); };
   sc.addEventListener('scroll', () => { show(); if (drag) label(); }, {passive:true});
@@ -1290,13 +1299,13 @@ function addThumb(sc){
     const f = speed(e), max = sc.scrollHeight - sc.clientHeight, track = sc.clientHeight - H();
     pos = Math.max(0, Math.min(max, pos + (e.clientY - lastY) * f * max / Math.max(1, track)));
     lastY = e.clientY; sc.scrollTop = pos;
-    th.classList.toggle('slow', f < 1); th.dataset.f = f < 1 ? '速さ 1/' + Math.round(1 / f) : '';
-    label();
+    th.classList.toggle('slow', f < 1);
+    label(); stretch(th.querySelector('b'), x0 - e.clientX, f, 8);
   };
   th.addEventListener('pointerdown', e => { e.preventDefault(); drag = true; th.setPointerCapture(e.pointerId);
     lastY = e.clientY; x0 = e.clientX; pos = sc.scrollTop; th.classList.add('drag', 'on'); clearTimeout(hideT); label(); });
   th.addEventListener('pointermove', e => { if (drag) move(e); });
-  const end = () => { drag = false; th.classList.remove('drag', 'slow'); th.dataset.f = ''; hideT = setTimeout(() => th.classList.remove('on'), 1600); };
+  const end = () => { drag = false; th.classList.remove('drag', 'slow'); stretch(th.querySelector('b'), 0, 1, 8); hideT = setTimeout(() => th.classList.remove('on'), 1600); };
   th.addEventListener('pointerup', end); th.addEventListener('pointercancel', end);
 }
 document.querySelectorAll('.scroll').forEach(sc => { if (sc.id !== 'list') addThumb(sc); });
