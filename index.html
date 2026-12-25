@@ -568,6 +568,7 @@ body.srch .search{animation:sdrop .22s ease-out}
 .sw .srow{position:relative;transition:transform .2s;z-index:1}
 .sw.drag .srow{transition:none;user-select:none;-webkit-user-select:none}
 .sw .sdel{position:absolute;top:0;right:0;bottom:0;width:112px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:13px;line-height:1.5;visibility:hidden}
+.sw .sdel small{display:block;font-weight:400;font-size:10px;line-height:1.4;margin-top:4px}
 .sw .sdel.no{width:168px;background:var(--lg);color:var(--ink);font-weight:400;font-size:12px;display:flex;align-items:center;padding:0 12px}
 .sw.drag .sdel,.sw.open .sdel{visibility:visible}
 .sw.open .srow{transform:translateX(-112px)}
@@ -1577,7 +1578,7 @@ let sKeep = new Set(), sTimer = null, sBusy = false, sMsg = '', sErr = '';
 const tok = () => store.get('jsel-tok') || '';
 const decOf = id => PEND[id] || REMOTE[id] || null;
 const locked = id => { const r = REMOTE[id]; return !!(r && r.v); };   // 年表へ反映済み（取り消しは Claude へ）
-const delWait = id => !!(PEND[id] && PEND[id].v === 'del');   // 「年表から削除」を押して、まだ送っていない
+const delWait = id => PEND[id] ? PEND[id].v === 'del' : !!(REMOTE[id] && REMOTE[id].wait);   // 「年表から削除」を押して、まだ送っていないか、補完を待っている
 const isWork = it => it.s !== '・';
 function sRows(k){
   if (k === 'added') return ITEMS.filter(it => it.a0);
@@ -1721,7 +1722,7 @@ async function sha1(s){
 // tools/apply_selection.py と同じ決まり（＋年に「・」があるのに作品が無くなる不要は見送る：ルール2）
 // del（画像添付の行の「年表から削除」）は、いま送る分（sent）だけに当てる。used＝直感力で使っている作品（年|本文）
 async function applyTo(d, dec, sent = {}, used = new Set()){
-  const n = {keep:0, drop:0, star:0, unstar:0, url:0, skip:0, del:0, kept:0, gone:[], names:[]}, ids = [];
+  const n = {keep:0, drop:0, star:0, unstar:0, url:0, skip:0, del:0, kept:0, wait:0, gone:[], names:[]}, ids = [];
   for (const it of d.items) ids.push(await sha1(`${it.sym}|${it.year}|${it.text}`));
   const works = {}, evs = {};
   d.items.forEach((it, k) => { if (it.sym === '・') evs[it.year] = 1;
@@ -1730,7 +1731,9 @@ async function applyTo(d, dec, sent = {}, used = new Set()){
   d.items.forEach((it, k) => {
     if ((sent[ids[k]] || {}).v === 'del' && it.sym !== '・'){
       const f = ITEMS.find(z => z.id === ids[k]);
-      if ((f && f.fx) || used.has(it.year + '|' + it.text) || (evs[it.year] && works[it.year] <= 1)){ n.kept++; delete dec[ids[k]]; }
+      const why = [used.has(it.year + '|' + it.text) ? '直感力' : '', evs[it.year] && works[it.year] <= 1 ? it.year + '年の作品' : ''].filter(Boolean).join('・');
+      if (f && f.fx){ n.kept++; delete dec[ids[k]]; }
+      else if (why){ n.wait++; dec[ids[k]] = Object.assign({}, dec[ids[k]], {wait: why}); }   // 補完が済むまで、年表のデータには残す
       else { works[it.year]--; n.del++; n.gone.push(ids[k]); n.names.push(`${it.year} ${it.text}`); return; }
     }
     const x = dec[ids[k]] || {}, v = x.v || '', url = (x.url || '').trim();
@@ -1769,7 +1772,7 @@ async function flush(){
       const b1 = await blob(JSON.stringify(merged, null, 1)), b2 = await blob(JSON.stringify(d, null, 1));
       const tree = (await gh('/git/trees', {method: 'POST', body: JSON.stringify({base_tree: base, tree: [
         {path: DPATH, mode: '100644', type: 'blob', sha: b1}, {path: 'jibunshi_data.json', mode: '100644', type: 'blob', sha: b2}, ...extra]})})).sha;
-      const msg = (n.del ? `年表から削除（アプリ）：${n.del}件\n\n${n.names.join('\n')}\n\n` : '') + `選別を反映（アプリ）：要 ${n.keep}・不要 ${n.drop}・★ ${n.star}・☆外し ${n.unstar}・URL ${n.url}` + (n.skip ? `・見送り ${n.skip}` : '');
+      const msg = (n.wait ? `年表から削除・補完待ち（アプリ）：${n.wait}件\n\n` : '') + (n.del ? `年表から削除（アプリ）：${n.del}件\n\n${n.names.join('\n')}\n\n` : '') + `選別を反映（アプリ）：要 ${n.keep}・不要 ${n.drop}・★ ${n.star}・☆外し ${n.unstar}・URL ${n.url}` + (n.skip ? `・見送り ${n.skip}` : '');
       const c = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: msg, tree, parents: [head]})})).sha;
       try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: c, force: false})}); }
       catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }   // ほかの端末と同時：取り直してもう一度
@@ -1777,7 +1780,7 @@ async function flush(){
       REMOTE = merged; store.set('jsel-remote', JSON.stringify(REMOTE));
       Object.keys(sent).forEach(id => { if (JSON.stringify(PEND[id]) === JSON.stringify(sent[id])) delete PEND[id]; });
       store.set('jsel-pend', JSON.stringify(PEND)); Object.keys(sent).forEach(dSelSync);
-      sMsg = `年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）` + (n.skip ? `。その年の作品が無くなる「不要」${n.skip}件は見送り` : '') + (n.del ? `。${n.del}件を年表から削除` : '') + (n.kept ? `。${n.kept}件は直感力で使っているか、その年の作品がこれだけなので残しました` : '');
+      sMsg = `年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）` + (n.skip ? `。その年の作品が無くなる「不要」${n.skip}件は見送り` : '') + (n.del ? `。${n.del}件を年表から削除` : '') + (n.kept ? `。確定作品${n.kept}件は残しました` : '') + (n.wait ? `。${n.wait}件は補完待ち` : '');
       break;
     }
   } catch(e){ sErr = failMsg(e); if (e.limit) sTimer = setTimeout(flush, ghWait - Date.now() + 1000); }
@@ -1897,17 +1900,20 @@ function sLegImg(){ const el = $('#iscan'); if (el) el.textContent = iScanMsg; i
 // 左へなぞって「年表から削除」：画像の無い作品だけ。確定作品・直感力で使った作品・その年に1つだけの作品は消せない（理由を出す）
 let swOpen = '', swDrag = false;
 function delWhy(it){
-  if (it.fx) return '確定作品なので消せません';
-  if (it.ck) return `直感力（${it.ck}）で使っているので消せません`;
-  if (ITEMS.filter(x => x.y === it.y && isWork(x) && !x.gone).length <= 1) return `${it.y}年の作品がこれだけなので消せません`;
-  return '';
+  return it.fx ? '確定作品なので消せません' : '';
+}
+// 消すと穴があく作品：アプリではすぐに見えなくし、年表のデータには補完が済むまで残す（補完は Claude。CLAUDE.md「年表から削除」）
+function delFill(it){
+  const last = !ITEMS.some(x => x !== it && x.y === it.y && isWork(x) && !x.gone);
+  return [it.ck ? `直感力 ${it.ck}` : '', last ? `${it.y}年の作品` : ''].filter(Boolean).join('・');
 }
 function swHTML(it){
-  if (delWait(it.id)) return `<div class="srow del"><div><div class="st"><span class="sy">${it.s}</span>${esc(it.t)}</div><div class="sm"><span class="lk">年表から削除します${tok() ? '（送信待ち）' : '（端末の接続をすると反映）'}</span></div></div>
+  const fill = delFill(it);
+  if (delWait(it.id)) return `<div class="srow del"><div><div class="st"><span class="sy">${it.s}</span>${esc(it.t)}</div><div class="sm"><span class="lk">${PEND[it.id] ? `年表から削除します${tok() ? '（送信待ち）' : '（端末の接続をすると反映）'}` : '削除済み・補完待ち'}</span>${fill || !PEND[it.id] ? `<span>${esc(fill || (REMOTE[it.id] || {}).wait)}を補います</span>` : ''}</div></div>
     <div class="ibox"><button class="ipick" data-undel="${it.id}">元に戻す</button></div></div>`;
   if (uHas(it) || uBusy[it.id] || (CP[it.id] && CP[it.id].k >= 0)) return imgRowHTML(it);
   const no = delWhy(it), op = swOpen === it.id;
-  return `<div class="sw${no ? ' no' : ''}${op ? ' open' : ''}" data-sw="${it.id}">${no ? `<div class="sdel no">${esc(no)}</div>` : `<button class="sdel" data-sdel="${it.id}"${op ? '' : ' tabindex="-1"'}>年表から<br>削除</button>`}${imgRowHTML(it)}</div>`;
+  return `<div class="sw${no ? ' no' : ''}${op ? ' open' : ''}" data-sw="${it.id}">${no ? `<div class="sdel no">${esc(no)}</div>` : `<button class="sdel" data-sdel="${it.id}"${op ? '' : ' tabindex="-1"'}>年表から<br>削除${fill ? `<small>（あとで補完）<br>${esc(fill)}</small>` : ''}</button>`}${imgRowHTML(it)}</div>`;
 }
 (() => {
   const box = $('#sel'); let w = null, x0 = 0, y0 = 0, dx = 0, on = false, ate = false;
@@ -1935,7 +1941,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-sdel]'); if (b){ const it = ITEMS.find(x => x.id === b.dataset.sdel); if (!it || delWhy(it)) return;
     swOpen = ''; delete CP[it.id]; saveCP();
     PEND[it.id] = {v: 'del', url: '', at: new Date().toISOString()}; }
-  const u = e.target.closest('[data-undel]'); if (u) delete PEND[u.dataset.undel];
+  const u = e.target.closest('[data-undel]'); if (u){ const id = u.dataset.undel;   // 補完を待っている間は、送ったあとでも戻せる
+    if (PEND[id]) delete PEND[id]; else if (REMOTE[id]) PEND[id] = {v: '', url: REMOTE[id].url || '', at: new Date().toISOString()}; }
   if (!b && !u) return;
   store.set('jsel-pend', JSON.stringify(PEND)); if (Date.now() >= ghWait) sErr = ''; sKeep.add(b ? b.dataset.sdel : u.dataset.undel);
   overlay(); buildSel(); refreshList();
