@@ -429,6 +429,8 @@ body:not(.srch) .search:not(.has){display:none}
 body:not(.srch) #tools .lhead{margin-top:0}
 /* 「年表　n件」と絞り込みは世紀の帯にしまい、帯をダブルタップすると出す */
 body:not(.lopen) #tools .lhead,body:not(.lopen) #tools .lbar{display:none}
+body.lopen #tools .lbar[hidden]{display:block}   /* 絞り込みは見出しに格納せず、帯のダブルタップで見出しと一度に出す */
+#ltog{cursor:default}#ltog .yv{display:none}
 body:not(.srch):not(.lopen) #tools:not(:has(.search.has)){display:none}
 body:not(.srch) .vtools:not(:has(> :not(.search))):not(:has(.has)){display:none}
 body:not(.srch) #view-geo .vtools:not(:has(.has)):has(#gcount:empty){display:none}
@@ -770,7 +772,7 @@ list.addEventListener('click', e => { const c = e.target.closest('.cen'); if (!c
 let bandT = 0;
 function tapBand(){
   if (bandT){ clearTimeout(bandT); bandT = 0; const o = !document.body.classList.contains('lopen'); document.body.classList.toggle('lopen', o);
-    if (!o){ const b = $('#ltog'); b.setAttribute('aria-expanded', false); b.querySelector('.yv').textContent = '▾'; $('.lbar').hidden = true; } return; }
+    return; }
   bandT = setTimeout(() => { bandT = 0; setTate(!list.classList.contains('tate')); }, 300);
 }
 (function(){
@@ -1929,7 +1931,7 @@ function yoBar(N){
     YSORTS.map(([k, t]) => `<button class="chip" data-ys="${k}" aria-pressed="${YS === k}">${t}</button>`).join('') + `</div>`;
 }
 document.addEventListener('click', e => {
-  if (e.target.closest('#ltog')){ const b = $('#ltog'), o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.querySelector('.yv').textContent = o ? '▴' : '▾'; $('.lbar').hidden = !o; return; }
+  if (e.target.closest('#ltog')) return;   // 見出しは押しても開閉しない（絞り込みは帯のダブルタップで一緒に出る）
   if (e.target.closest('#ytog')){ YOPEN = !YOPEN; const b = $('#ytog'); b.setAttribute('aria-expanded', YOPEN); b.querySelector('.yv').textContent = YOPEN ? '▴' : '▾'; $('#yo .ybar').hidden = !YOPEN; return; }
   const a = e.target.closest('[data-yh],[data-ys]'); if (!a || !BK) return;
   if (a.dataset.yh){ YH = a.dataset.yh; store.set('yhen', YH); } else { YS = a.dataset.ys; store.set('ysort', YS); }
