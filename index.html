@@ -132,15 +132,18 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 /* 縦書きの年表：左から右へ（vertical-lr）。世紀の見出しは左に貼りつく縦の帯、年は上に正立の数字 */
 #list.tate:not(.gal){writing-mode:vertical-lr;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
 #list.tate:not(.gal) .cen{position:static;width:0;min-width:0;padding:0;margin:0;overflow:hidden;visibility:hidden;border:0}
-/* 縦書き：Safari は font-feature-settings を指定すると縦組みの字形（ー・「」・…）に替わらないので、vert を明示し、palt の代わりに vpal にする */
-#list.tate:not(.gal) .yr{writing-mode:vertical-rl;font-feature-settings:"vert" 1,"vpal" 1}
+/* 縦書き：字詰め（palt・vpal）とカーニングは使わず、字を全角の送りで並べる。Android の字体では vpal で「」・ー・小さい字の位置がずれて重なるため（2026-12-25）。normal にすれば、縦組みの字形（ー・「」・…）へはブラウザが自分で替える */
+#list.tate:not(.gal) .yr{writing-mode:vertical-rl;font-feature-settings:normal;font-kerning:none}
 #list.tate:not(.gal) .cen small{letter-spacing:0}
 #list.tate:not(.gal) .yr{border-bottom:0;border-left:1px solid var(--lg);grid-template-columns:calc(96px*var(--z)) 1fr}
-#list.tate:not(.gal) .yr>h3{padding:calc(14px*var(--z)) calc(8px*var(--z)) 0;text-orientation:upright;letter-spacing:.12em;line-height:1;font-feature-settings:normal;font-variant-numeric:normal;position:static}
+#list.tate:not(.gal) .yr>h3{padding:calc(14px*var(--z)) calc(14px*var(--z)) 0 calc(8px*var(--z));text-orientation:upright;letter-spacing:.12em;line-height:1;font-feature-settings:normal;font-variant-numeric:normal;position:static}
 #list.tate:not(.gal) .yr>ul{padding:0 calc(6px*var(--z)) calc(12px*var(--z))}
 #list.tate:not(.gal) .it{padding:0 calc(4px*var(--z));line-height:1.6}
 #list.tate:not(.gal) .it .au{display:inline-block;margin-left:0;margin-right:0}
-#list.tate:not(.gal) .it .d{text-combine-upright:none}
+#list.tate:not(.gal) .it .au{line-height:inherit}
+#list.tate:not(.gal) .it .d{text-combine-upright:none;margin:0 0 calc(5px*var(--z))}
+#list.tate:not(.gal) .it .star{margin:0}
+#list.tate:not(.gal) .it .new{display:inline-block;white-space:nowrap;line-height:1.6;padding:calc(3px*var(--z)) 0;margin:calc(1px*var(--z)) 0 0;vertical-align:baseline}   /* 札は途中で折り返さず、上の字との間をあける */
 #list.tate:not(.gal) .legal{writing-mode:horizontal-tb;width:min(90vw,520px)}
 .cen{position:sticky;top:0;z-index:3;background:var(--ink);color:#fff;display:flex;align-items:baseline;gap:calc(10px*var(--z));
   padding:calc(7px*var(--z)) calc(14px*var(--z));font-weight:700;font-size:calc(15px*var(--z));letter-spacing:.06em}
