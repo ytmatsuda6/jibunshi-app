@@ -23,6 +23,11 @@
   --rail:34px; --panel:400px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* 年表の縦書き用の字体（Noto Sans CJK JP から必要な字だけ。tools/build_tate_font.py）。Android の端末の字体は縦書きの送りが崩れ、太字の「」・ー・小さい字がずれるため。縦書きにしたときだけ読み込む */
+@font-face{font-family:JTate;src:url(fonts/tate-400.woff2) format("woff2");font-weight:100 500;font-display:block}
+@font-face{font-family:JTate;src:url(fonts/tate-700.woff2) format("woff2");font-weight:501 900;font-display:block}
+@font-face{font-family:JTate2;src:url(fonts/tate2-400.woff2) format("woff2");font-weight:100 500;font-display:swap}
+@font-face{font-family:JTate2;src:url(fonts/tate2-700.woff2) format("woff2");font-weight:501 900;font-display:swap}
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
   font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
   -webkit-text-size-adjust:100%;font-feature-settings:"palt" 1}
@@ -142,7 +147,9 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 #list.tate:not(.gal){writing-mode:vertical-lr;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
 #list.tate:not(.gal) .cen{position:static;width:0;min-width:0;padding:0;margin:0;overflow:hidden;visibility:hidden;border:0}
 /* 縦書き：字詰め（palt・vpal）とカーニングは使わず、字を全角の送りで並べる。Android の字体では vpal で「」・ー・小さい字の位置がずれて重なるため（2026-12-25）。normal にすれば、縦組みの字形（ー・「」・…）へはブラウザが自分で替える */
-#list.tate:not(.gal) .yr{writing-mode:vertical-rl;font-feature-settings:normal;font-kerning:none}
+#list.tate:not(.gal) .yr{writing-mode:vertical-rl;font-family:"Hiragino Sans",JTate,JTate2,sans-serif;font-feature-settings:normal;font-kerning:none}
+#list.tate:not(.gal) .tcy{text-combine-upright:all}   /* 1〜2けたの数字は横に倒さず立てる */
+@supports not (-webkit-touch-callout:none){#list.tate:not(.gal) .tcy{vertical-align:-.185em}}   /* Chrome では立てた数字が列の右へ寄るので、中心へ戻す */
 #list.tate:not(.gal) .cen small{letter-spacing:0}
 #list.tate:not(.gal) .yr{border-bottom:0;border-left:1px solid var(--lg);grid-template-columns:calc(96px*var(--z)) 1fr}
 #list.tate:not(.gal) .yr>h3{padding:calc(14px*var(--z)) calc(14px*var(--z)) 0 calc(8px*var(--z));text-orientation:upright;letter-spacing:.12em;line-height:1;font-feature-settings:normal;font-variant-numeric:normal;position:static}
@@ -706,13 +713,14 @@ function splitWork(t){
 const wikiUrl = (u, q) => u || 'https://ja.wikipedia.org/w/index.php?search=' + encodeURIComponent(q);
 const imgUrl = q => 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(q);
 
+const tcy = t => esc(t).replace(/(^|[^A-Za-z0-9.,:\/#&;-])(\d{1,2})(?![A-Za-z0-9.,:\/;-])/g, (m, a, n) => `${a}<span class="tcy">${n}</span>`);   // 縦書きで立てる数字
 function rowHTML(it){
   const ev = it.s === '・';
   const d = it.d ? `<span class="d">${esc(it.d)}</span>` : '';
-  if (ev) return `<li class="it ev" data-i="${it.i}"><span class="s">・</span><span class="t">${d}${esc(it.t)}</span></li>`;
+  if (ev) return `<li class="it ev" data-i="${it.i}"><span class="s">・</span><span class="t">${d}${tcy(it.t)}</span></li>`;
   return `<li class="it" data-i="${it.i}"><span class="s">${it.s}</span><span class="t">` +
     (it.au ? `<span class="au">${esc(it.au)}</span>` : '') +
-    `<span class="wk">${esc(it.wk)}</span>` +
+    `<span class="wk">${tcy(it.wk)}</span>` +
     (it.st ? `<span class="star">${it.st}</span>` : '') +
     (it.a ? `<span class="new">選別待ち</span>` : '') + `</span></li>`;
 }
@@ -868,7 +876,7 @@ const hOff = () => 0;   // 世紀の見出しは年表の上の帯（スクロ�
 const yStart = el => isTate() ? Math.max(0, opos(el) + Math.max(0, osz(el) - list.clientWidth)) : Math.max(0, opos(el) - hOff());
 const cStart = c => { let y = c.nextElementSibling; while (y && (y.classList.contains('hid') || !y.classList.contains('yr'))) y = y.nextElementSibling; return y ? yStart(y) : cenTop(c); };   // 貼りついた世紀の見出しの分だけずらす
 function setTate(on, keepY){
-  const y = keepY || railYear();
+  const y = keepY || railYear(); lastY = y;
   list.classList.toggle('tate', on); $('#view-list').classList.toggle('tate', on); store.set('jtate', on ? '1' : '');
   const el = y && $('#y' + y); requestAnimationFrame(() => { lset(el ? yStart(el) : 0); railCur(); });
 }
@@ -932,7 +940,11 @@ function railCur(){
   const tb = $('#tbar'); if (tb){ const m = lmax(); tb.style.left = `calc(${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 40px))`; }
   const th = rail.querySelector('.rth'); if (th){ const m = lmax(); th.style.top = `calc(22px + ${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 44px))`; }
 }
-let st; list.addEventListener('scroll', () => { railCur(); clearTimeout(st); st = setTimeout(() => store.set(isTate() ? 'jyx' : 'jy', lpos()), 300); }, {passive:true});
+let st; list.addEventListener('scroll', () => { railCur(); clearTimeout(st); st = setTimeout(() => { store.set(isTate() ? 'jyx' : 'jy', lpos()); lastY = railYear(); store.set('jyr', lastY); }, 300); }, {passive:true});
+// 縦書きの字体が届くと列の幅が変わるので、見ていた年の位置に合わせ直す
+let lastY = '';
+document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', e => { if (!isTate() || !e.fontfaces.some(f => /JTate/.test(f.family))) return;
+  const el = $('#y' + (lastY || store.get('jyr') || '')); if (el){ lset(yStart(el)); railCur(); } });
 
 // ---------- 詳細 ----------
 // 年表の詳細から、その場で選別する（追加作品＝要／不要、☆→★＝★／外す）。選別タブと同じ記録（decide）に入る
