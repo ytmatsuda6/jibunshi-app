@@ -43,7 +43,6 @@ header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px
 .hw.hno{font-size:18px;padding:0 1px 2px;margin:0 1px}
 /* 上の「分解の決議」：分解・決議・の を押すと、本文を画面いっぱいに重ねて開く（タブにはしない）。「の」は左＝分解・右＝決議の見開き */
 .ketsu{touch-action:none;user-select:none;-webkit-user-select:none}
-.hw.off{color:#8a857d}
 body.over header{padding-bottom:10px}
 body.over .ttl{color:#8a857d}
 body.over .tabs,body.over #tools,body.over #view-home,body.over main > .view{display:none !important}
@@ -53,11 +52,21 @@ body.over main{animation:ovin .24s ease-out}
 body[data-over="both"] #view-bk{order:1;border-right:3px solid var(--ink)}
 body[data-over="both"] #view-phil{order:2}
 body.over .side{order:3}
-@media (max-width:699px){   /* 狭い画面の見開きは1面ずつ。横になぞるとめくれる */
-  body[data-over="both"] main{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
-  body[data-over="both"] main::-webkit-scrollbar{display:none}
-  body[data-over="both"] main > .view{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
-  body[data-over="both"] #view-bk{border-right:0}
+@media (max-width:699px){   /* 狭い画面の見開きも2面を同時に並べる。半分の幅で読めるように、字と余白を小さくする（1面を大きく読むときは「分解」「決議」） */
+  body[data-over="both"] main > .view{flex:1 1 0;min-width:0}
+  body[data-over="both"] #view-bk{border-right-width:2px}
+  body[data-over="both"] .ph .hero{font-size:14.5px;line-height:1.55;padding:12px 9px 11px}
+  body[data-over="both"] .ph h2{font-size:11.5px;letter-spacing:.04em;padding:5px 9px}
+  body[data-over="both"] .ph p{font-size:12px;line-height:1.7;padding:8px 9px}
+  body[data-over="both"] .ph p.big{font-size:12.5px}
+  body[data-over="both"] .ph summary{font-size:12px;gap:5px;padding:9px}
+  body[data-over="both"] .ph summary .n{width:auto}
+  body[data-over="both"] .ph summary .k{min-width:0;overflow-wrap:anywhere}
+  body[data-over="both"] .ph summary .dt{display:none}
+  body[data-over="both"] .ph details .body{font-size:12px;line-height:1.7;padding:0 9px 10px}
+  body[data-over="both"] .ph .foot,body[data-over="both"] .legal{font-size:10px;padding:10px 9px}
+  body[data-over="both"] .search{padding:0 6px}
+  body[data-over="both"] .vtools{padding:8px 6px}
 }
 .sp{flex:1}
 /* スタート画面（home）：タブは「自分史」にしまい、くじで引いた作品の詳細とリンクだけを出す */
@@ -2412,10 +2421,9 @@ const TBS = TALL;
 // 同じ所をもう一度押す（または「自分史」・Esc）と閉じて、開く前の画面（タブかくじ）へ戻る。
 let OVB = null;   // 開く前の画面の覚え（くじだったか・右の詳細・年表などの位置）
 const OVS = ['list', 'geo', 'yo', 'sel', 'home'];
-function ovMark(){   // 上の文字：開いている面だけ濃くする。狭い画面の見開きでは、いま見えている面を濃く
-  const m = document.querySelector('main'), paged = OV === 'both' && m.scrollWidth > m.clientWidth + 10, cur = paged ? (m.scrollLeft > m.clientWidth / 2 ? 'phil' : 'bk') : '';
+function ovMark(){   // 上の文字：開いている面だけ濃くする
   document.querySelectorAll('.hw').forEach(b => { const v = b.dataset.t || 'both';
-    b.classList.toggle('on', OV === 'both' || OV === v); b.classList.toggle('off', !!cur && !!b.dataset.t && b.dataset.t !== cur);
+    b.classList.toggle('on', OV === 'both' || OV === v);
     b.setAttribute('aria-pressed', OV === v); });
 }
 function openOver(v){
@@ -2425,25 +2433,20 @@ function openOver(v){
     B.classList.remove('home', 'srch');
   }
   side.innerHTML = PH; OV = v; B.classList.add('over'); B.dataset.over = v;
-  const m = document.querySelector('main'); m.style.animation = 'none'; void m.offsetWidth; m.style.animation = ''; m.scrollLeft = 0;
+  const m = document.querySelector('main'); m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
   ovMark(); return loadBk();
 }
 function closeOver(back = true){
   if (!OV) return; const B = document.body, o = OVB || {}; OV = ''; OVB = null; hide();
-  B.classList.remove('over', 'srch'); delete B.dataset.over; document.querySelector('main').scrollLeft = 0; ovMark();
+  B.classList.remove('over', 'srch'); delete B.dataset.over; ovMark();
   $('#side').replaceChildren(...(o.side || []));
   if (back && o.home) B.classList.add('home'); else $('#ttl').setAttribute('aria-expanded', true);
   B.classList.toggle('srch', !!(back && o.srch));
   (o.pos || []).forEach(([e, t, l]) => { e.scrollTop = t; e.scrollLeft = l; });
   requestAnimationFrame(() => { if (!B.classList.contains('home')) { indNow(); if ($('#view-list').classList.contains('on')) railCur(); } });
 }
-// 本文の中の＊N から、分解・決議の面へ移る（見開きのときは、その面へめくる）
-function overTo(v){
-  if (OV !== 'both'){ if (OV !== v) openOver(v); return; }
-  const m = document.querySelector('main'); if (m.scrollWidth > m.clientWidth + 10) m.scrollLeft = v === 'phil' ? m.clientWidth : 0;
-}
-document.querySelector('main').addEventListener('scroll', e => { if (OV === 'both' && e.target === e.currentTarget) ovMark(); });
-window.addEventListener('resize', () => { if (OV) ovMark(); });
+// 本文の中の＊N から、分解・決議の面へ移る（見開きのときは両方見えているので、そのまま）
+function overTo(v){ if (OV !== 'both' && OV !== v) openOver(v); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && OV) closeOver(); });
 (function(){   // 「分解の決議」の文字を下へなぞると検索欄が出る（上へなぞるとしまう）。押すと開く・閉じる
   const K = document.querySelector('.ketsu'); let x0 = 0, y0 = null, mv = false;
