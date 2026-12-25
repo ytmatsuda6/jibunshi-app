@@ -169,12 +169,12 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 .tsb{position:absolute;left:0;right:0;bottom:0;height:2px;background:#3a3733}
 .tsb i{position:absolute;top:0;width:40px;height:2px;background:#e6e1d8}
 .tcen[data-f]:not([data-f=""])::after{content:attr(data-f);position:absolute;right:12px;top:12px;font-size:11px;color:#bdb8b0;font-variant-numeric:tabular-nums}
-.bubble.at{transform:none;right:auto!important;font-size:15px!important;padding:calc(11px*var(--z,1)) 10px 4px 14px;--a:22%;background:color-mix(in srgb,var(--acc) var(--a),#fff);color:var(--acc);transition:opacity .15s,background-color 1s ease,color 1s ease;text-align:left;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.bubble.at{transform:none;right:auto!important;padding:2px 4px;line-height:1;--a:22%;background:color-mix(in srgb,var(--acc) var(--a),#fff);color:var(--acc);transition:opacity .15s,background-color 1s ease,color 1s ease;text-align:left;white-space:nowrap;width:auto;height:auto}
 .bubble.at[data-lv="1"]{--a:42%}
 .bubble.at[data-lv="2"]{--a:62%;color:#fff}
 .bubble.at[data-lv="3"]{--a:82%;color:#fff}
 .bubble.at[data-lv="4"]{--a:100%;color:#fff}
-.bubble.at.vt{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:-.05em;padding:12px 6px}
+.bubble.at.vt{writing-mode:vertical-rl;text-orientation:upright;padding:4px 2px}
 .tcl{display:flex;align-items:baseline;gap:10px;padding:10px 14px;font-size:17px;font-weight:700;letter-spacing:.04em;height:44px;box-sizing:border-box}
 .tcl small{font-size:11px;font-weight:400;color:#bdb8b0;letter-spacing:.06em}
 .tcr{display:none;flex-wrap:wrap;gap:4px;padding:0 10px 10px}
@@ -798,16 +798,18 @@ function railYearEl(){
   return y;
 }
 function railYear(){ const el = railYearEl(); return el ? (el.dataset.y || el.textContent.trim().slice(0, 4)) : ''; }
-// 年の札を、いま見えている年の数字の位置に重ねる（横書き＝年の左上、縦書き＝年の右上の縦の数字）
+// 年の札を、いま見えている年の数字に重ねる。年の文字と同じ大きさ・字間で、数字の周りだけを覆う（2本指で縮めた大きさにも合う）
 function bubbleAtYear(){
-  const el = railYearEl(), h = el && el.querySelector('h3'); if (!h) return;
-  const v = $('#view-list').getBoundingClientRect(), r = h.getBoundingClientRect(), L = list.getBoundingClientRect();
+  const el = railYearEl(), h = el && el.querySelector('h3'); if (!h || !h.firstChild) return;
+  const v = $('#view-list').getBoundingClientRect(), L = list.getBoundingClientRect(), cs = getComputedStyle(h);
+  const rg = document.createRange(); rg.selectNodeContents(h); const r = rg.getBoundingClientRect();
   bubble.textContent = el.dataset.y; bubble.classList.add('on', 'at'); bubble.classList.toggle('vt', isTate());
+  Object.assign(bubble.style, {fontSize: cs.fontSize, letterSpacing: cs.letterSpacing, fontWeight: cs.fontWeight, fontFamily: cs.fontFamily, fontFeatureSettings: cs.fontFeatureSettings, fontVariantNumeric: cs.fontVariantNumeric, paddingLeft: '', textAlign: ''});
   const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
-  const x = Math.min(Math.max(r.right - bw, L.left), L.right - bw), y = Math.min(Math.max(r.top, L.top), L.bottom - bh);
-  bubble.style.left = (isTate() ? x : Math.max(r.left, L.left)) - v.left + 'px'; bubble.style.top = y - v.top + 'px';
+  const x = Math.min(Math.max(r.left + r.width / 2 - bw / 2, L.left), L.right - bw), y = Math.min(Math.max(r.top + r.height / 2 - bh / 2, L.top), L.bottom - bh);
+  bubble.style.left = x - v.left + 'px'; bubble.style.top = y - v.top + 'px';
 }
-const bubbleOff = () => { delete bubble.dataset.lv; bubble.classList.remove('on', 'fine', 'at', 'vt'); bubble.style.left = bubble.style.top = ''; };
+const bubbleOff = () => { delete bubble.dataset.lv; bubble.classList.remove('on', 'fine', 'at', 'vt'); ['left', 'top', 'fontSize', 'letterSpacing', 'fontWeight', 'fontFamily', 'fontFeatureSettings', 'fontVariantNumeric'].forEach(k => bubble.style[k] = ''); };
 // レールはふだん細いスクロールバーだけ。右へなぞると世紀の数字が出て、出ているときに左へさっとなぞるとしまう
 let rmini = store.get('jrail') !== 'open', ry0 = 0, rt0 = 0, rmode = '';
 const railMini = on => { rmini = on; rail.classList.toggle('mini', on); $('#view-list').classList.toggle('rmini', on); store.set('jrail', on ? '' : 'open'); };
