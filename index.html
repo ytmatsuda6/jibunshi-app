@@ -306,7 +306,11 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 #geo[data-lv="0"] .ksec,#geo[data-lv="1"] .ksec{display:none}
 .kc{background:#fff;cursor:pointer;position:relative;display:block}
 .kc:active,.kc.sel{background:var(--lg)}
-.kc img{width:100%;aspect-ratio:1;display:block}
+.kc .th,.kc img{width:100%;aspect-ratio:1;display:block}
+.kc .th{background-image:var(--th);background-size:var(--ths);background-repeat:no-repeat}
+.kc .th + img{position:absolute;inset:0;background:#fff;opacity:0}
+.kc .th + img.ok{opacity:1}
+#geo:not(.hires) .kc .th + img{display:none}
 .kc .lb{position:absolute;left:4px;bottom:3px;right:4px;display:none;gap:5px;align-items:baseline;line-height:1.2;background:rgba(255,255,255,.88);padding:1px 4px;width:max-content;max-width:calc(100% - 8px)}
 #geo:not([data-lv="0"]) .kc .lb{display:flex}
 .kc .lb small{font-size:calc(9px*var(--gz) + 4px);font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
@@ -1087,6 +1091,7 @@ function setHome(on){
 }
 $('#ttl').addEventListener('click', () => {
   if (OV){ closeOver(); return; }   // 分解・決議を重ねて開いているときは、閉じて元の画面へ
+  geoLite().catch(() => {});   // タブを出したときに、直観力の軽い一覧と図だけ先に読んでおく
   if (document.body.classList.contains('home')){ setHome(false); const t = store.get('jt') || 'list'; goTab(t); }
   else setHome(true);
 });
@@ -1318,44 +1323,79 @@ function geoSetZ(z, py){
   const off = anchor ? anchor.offsetTop - G.scrollTop : 0;
   GZ = z; G.style.setProperty('--gz', z.toFixed(3)); G.dataset.lv = glv(z); store.set('gz', z.toFixed(3));
   if (anchor) G.scrollTop = anchor.offsetTop - off;
+  geoHi();
 }
+// 開き方：①軽い一覧（geo.json：回とキーワード）と、図を1枚にまとめた画像（thumbs.webp）で、すぐに敷き詰める
+// ②本文（chokkan.json・hikaku.json）は裏で読み、届いたら決まり・詳細・検索が使える。図を押したのが先なら、届きしだい開く
+let GEOP = null, GTH = null;   // GEOP＝本文まで読み終わる約束、GTH＝まとめた画像の情報（無ければ1枚ずつの図）
+const geoLite = (() => { let p = null; return () => p || (p = fetch('geo.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
+  if (d.th) new Image().src = thURL(d.th); return d; }).catch(e => { p = null; throw e; })); })();
+const thURL = t => `kikagaku/thumbs.webp?v=${t.v}`;
 function loadGeo(){
-  if (GEO) return; GEO = true;
-  Promise.all([loadChok(), loadHik()]).then(() => {
-    const M = KMETA, E = CK.filter(e => e.geo);
-    let r = `
-      <details class="krules" open><summary>直観力とは</summary><div class="body">
-      <p style="margin:0 0 6px">最終的にたどり着く目標が<b>直観力</b>（エートス<a class="pref" data-n="4">決議＊4</a>）で、すべてを包む。</p>
-      <p style="margin:0 0 6px">そこに内包される<b>言葉</b>を<b>直感力</b>（回ごとのキーワード）で、<b>かたち</b>を<b>幾何学</b>（その二つの読みを描いた図）で見つけ出し、直観力を萌芽させる。</p>
-      <p style="margin:0">図を押すと直感力の回、その中の P・M・K を押すと比較法の指針が開く。</p></div></details>
-      <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">${(() => { const S = M.select || {};
-        return `<p style="margin:0 0 8px">${esc(S.intro || '')}</p>
-        <p style="margin:0 0 2px;font-weight:700">くじで引くもの</p>
-        <table>${(S.lots || []).map(([a, r, b]) => `<tr><td>${esc(a)}<br>${xref(r)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
-        ${(S.random || []).length ? `<p style="margin:10px 0 2px;font-weight:700">くじの仕組み（乱数をどう使って引くか）</p>
-        <table>${S.random.map(([a, r, b]) => `<tr><td>${esc(a)}${r ? '<br>' + xref(r) : ''}</td><td>${xref(b)}</td></tr>`).join('')}</table>` : ''}
-        ${(S.steps || []).map((st, i) => `<p style="margin:10px 0 2px;font-weight:700">${i + 1}．${esc(st.t)}</p>${st.items.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}`).join('')}
-        ${(S.after || []).length ? `<p style="margin:10px 0 2px;font-weight:700">決まったあと</p>${S.after.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}` : ''}
-        ${(S.note || []).map(x => `<p style="margin:6px 0 0" class="acc">・${xref(x)}</p>`).join('')}`; })()}</div></details>
-      <details class="krules"><summary>描き方の決まり</summary><div class="body">
-      <p style="margin:0 0 8px">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野だけを入れて描いた図。</p>
-      <table>${(M.inputs || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
-      ${(M.rules || []).map(r => `<p style="margin:0 0 4px">・${esc(r)}</p>`).join('')}
-      ${(M.claims || []).map((r, i) => `<p style="margin:6px 0 0" class="${i ? 'acc' : ''}">・${esc(r)}</p>`).join('')}</div></details>`;
-    let h = `<div class="grules" id="grules"${GRULES ? '' : ' hidden'}>${r}</div><div class="kall">`;
-    for (let s0 = 1; s0 <= CK.length; s0 += 10){
-      const grp = E.filter(e => e.c >= s0 && e.c < s0 + 10); if (!grp.length) continue;
-      const hd = (M.heads || {})[s0] || [], lab = `C${s0}–C${grp[grp.length - 1].c}` + (hd.length ? '　' + hd.join('') : '');
-      h += `<div class="kgrp" data-s="${s0}"><div class="ksec"><div class="n">C${s0}–C${grp[grp.length - 1].c}</div>${hd.length ? `<div class="h">${esc(hd.join(''))}</div>` : ''}</div><div class="kgrid">` +
-        grp.map(e => `<div class="kc" data-c="${e.c}" data-lab="${esc(lab)}"><img src="kikagaku/c${pad3(e.c)}.svg" alt="" loading="lazy"><div class="lb"><small>C${e.c}</small><b>${esc(e.kw)}</b></div></div>`).join('') + `</div></div>`;
-    }
-    h += `</div>`;
-    if (M.pages) h += `<div class="kpages">A3 の紙面（幾何学.pdf と同じ）で見る：<br>` + Array.from({length: M.pages}, (_, i) => `<a href="kikagaku/p${String(i + 1).padStart(2, '0')}.svg" target="_blank" rel="noopener">${i ? `C${(i - 1) * 10 + 1}–` : '全回と決まり'}</a>`).join('') + `</div>`;
-    $('#geo').innerHTML = h + LEGAL;
-    E.forEach(e => e.gel = $(`#geo .kc[data-c="${e.c}"]`));
-    geoSetZ(GZ); geoApply();
-  });
+  if (GEO) return GEOP; GEO = true;
+  if (!$('#geo').firstElementChild) $('#geo').innerHTML = '<div class="placeholder">読み込み中…</div>';
+  const lite = geoLite().then(d => geoDraw(d.rows, d.heads || {}, d.pages, d.th, d.n)).catch(() => {});
+  // 一覧を画面に出してから本文を読む
+  return GEOP = lite.then(() => new Promise(r => { let ok = false; const go = () => { if (!ok){ ok = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 200); }))
+    .then(() => Promise.all([loadChok(), loadHik()])).then(geoFull)
+    .catch(e => { GEO = false; GEOP = null; throw e; });
 }
+function geoDraw(rows, heads, pages, th, total){
+  GTH = th || null; const G = $('#geo');
+  let h = `<div class="grules" id="grules"${GRULES ? '' : ' hidden'}><div class="placeholder">読み込み中…</div></div><div class="kall">`;
+  for (let s0 = 1; s0 <= total; s0 += 10){
+    const grp = rows.filter(([c]) => c >= s0 && c < s0 + 10); if (!grp.length) continue;
+    const last = grp[grp.length - 1][0], hd = heads[s0] || [], lab = `C${s0}–C${last}` + (hd.length ? '　' + hd.join('') : '');
+    h += `<div class="kgrp" data-s="${s0}"><div class="ksec"><div class="n">C${s0}–C${last}</div>${hd.length ? `<div class="h">${esc(hd.join(''))}</div>` : ''}</div><div class="kgrid">` +
+      grp.map(([c, kw]) => { const k = rows.findIndex(r => r[0] === c);
+        const pic = th ? `<i class="th" style="background-position:${k % th.cols / (th.cols - 1) * 100}% ${th.rows > 1 ? Math.floor(k / th.cols) / (th.rows - 1) * 100 : 0}%"></i>`
+          : `<img class="ok" src="kikagaku/c${pad3(c)}.svg" alt="" loading="lazy">`;
+        return `<div class="kc" data-c="${c}" data-lab="${esc(lab)}">${pic}<div class="lb"><small>C${c}</small><b>${esc(kw)}</b></div></div>`; }).join('') + `</div></div>`;
+  }
+  h += `</div>`;
+  if (pages) h += `<div class="kpages">A3 の紙面（幾何学.pdf と同じ）で見る：<br>` + Array.from({length: pages}, (_, i) => `<a href="kikagaku/p${String(i + 1).padStart(2, '0')}.svg" target="_blank" rel="noopener">${i ? `C${(i - 1) * 10 + 1}–` : '全回と決まり'}</a>`).join('') + `</div>`;
+  G.innerHTML = h + LEGAL;
+  if (th){ G.style.setProperty('--th', `url("${new URL(thURL(th), location.href).href}")`); G.style.setProperty('--ths', `${th.cols * 100}% ${th.rows * 100}%`); }
+  geoSetZ(GZ);
+}
+function geoFull(){
+  const M = KMETA, E = CK.filter(e => e.geo);
+  if (!$('#geo .kc')) geoDraw(E.map(e => [e.c, e.kw]), M.heads || {}, M.pages, null, CK.length);   // 軽い一覧が読めなかったとき
+  $('#grules').innerHTML = `
+    <details class="krules" open><summary>直観力とは</summary><div class="body">
+    <p style="margin:0 0 6px">最終的にたどり着く目標が<b>直観力</b>（エートス<a class="pref" data-n="4">決議＊4</a>）で、すべてを包む。</p>
+    <p style="margin:0 0 6px">そこに内包される<b>言葉</b>を<b>直感力</b>（回ごとのキーワード）で、<b>かたち</b>を<b>幾何学</b>（その二つの読みを描いた図）で見つけ出し、直観力を萌芽させる。</p>
+    <p style="margin:0">図を押すと直感力の回、その中の P・M・K を押すと比較法の指針が開く。</p></div></details>
+    <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">${(() => { const S = M.select || {};
+      return `<p style="margin:0 0 8px">${esc(S.intro || '')}</p>
+      <p style="margin:0 0 2px;font-weight:700">くじで引くもの</p>
+      <table>${(S.lots || []).map(([a, r, b]) => `<tr><td>${esc(a)}<br>${xref(r)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
+      ${(S.random || []).length ? `<p style="margin:10px 0 2px;font-weight:700">くじの仕組み（乱数をどう使って引くか）</p>
+      <table>${S.random.map(([a, r, b]) => `<tr><td>${esc(a)}${r ? '<br>' + xref(r) : ''}</td><td>${xref(b)}</td></tr>`).join('')}</table>` : ''}
+      ${(S.steps || []).map((st, i) => `<p style="margin:10px 0 2px;font-weight:700">${i + 1}．${esc(st.t)}</p>${st.items.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}`).join('')}
+      ${(S.after || []).length ? `<p style="margin:10px 0 2px;font-weight:700">決まったあと</p>${S.after.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}` : ''}
+      ${(S.note || []).map(x => `<p style="margin:6px 0 0" class="acc">・${xref(x)}</p>`).join('')}`; })()}</div></details>
+    <details class="krules"><summary>描き方の決まり</summary><div class="body">
+    <p style="margin:0 0 8px">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野だけを入れて描いた図。</p>
+    <table>${(M.inputs || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
+    ${(M.rules || []).map(r => `<p style="margin:0 0 4px">・${esc(r)}</p>`).join('')}
+    ${(M.claims || []).map((r, i) => `<p style="margin:6px 0 0" class="${i ? 'acc' : ''}">・${esc(r)}</p>`).join('')}</div></details>`;
+  E.forEach(e => e.gel = $(`#geo .kc[data-c="${e.c}"]`));
+  geoApply();
+}
+// 広げて、まとめた画像では粗くなる大きさになったら、画面に見えている図だけを元の細かい図（SVG）に替える。ピンチの最中は替えず、指が止まってから
+let ghT = 0;
+function geoHi(){
+  if (!GTH) return; clearTimeout(ghT);
+  ghT = setTimeout(() => {
+    const G = $('#geo'), k = G.querySelector('.kc:not(.hid)'); if (!k || !k.offsetWidth) return;
+    const hi = k.offsetWidth * (window.devicePixelRatio || 1) > GTH.cell * 1.25; G.classList.toggle('hires', hi); if (!hi) return;
+    const t = G.scrollTop - 200, b = G.scrollTop + G.clientHeight + 200;
+    G.querySelectorAll('.kc:not(.hid)').forEach(c => { if (c.offsetTop + c.offsetHeight < t || c.offsetTop > b || c.querySelector('img')) return;
+      const im = new Image(); im.alt = ''; im.onload = () => im.classList.add('ok'); im.onerror = () => im.remove(); im.src = `kikagaku/c${pad3(+c.dataset.c)}.svg`; c.insertBefore(im, c.querySelector('.lb')); });
+  }, 140);
+}
+$('#geo').addEventListener('scroll', geoHi, {passive: true}); window.addEventListener('resize', geoHi);
 function geoApply(){
   const q = $('#gq').value.trim().toLowerCase(); let n = 0; const E = (CK || []).filter(e => e.geo);
   E.forEach(e => { const ok = !q || [e.key || '', e.geo[0].join(' '), e.geo[1]].join(' ').toLowerCase().includes(q); e.gel && e.gel.classList.toggle('hid', !ok); if (ok) n++; });
@@ -1370,7 +1410,8 @@ function showGeo(e){
   const nav = `<div class="knav">${prev ? `<span class="act" data-g="${prev.c}">← C${prev.c} ${esc(prev.kw)}</span>` : ''}${next ? `<span class="act" data-g="${next.c}">C${next.c} ${esc(next.kw)} →</span>` : ''}</div>`;
   openDetail(chokDetail(e).replace(/<\/div>\s*$/, nav + '</div>'));
 }
-$('#geo').addEventListener('click', ev => { const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); hikInline(x); return; } const c = ev.target.closest('.kc'); if (c) showGeo(CK[+c.dataset.c - 1]); });
+$('#geo').addEventListener('click', ev => { const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); hikInline(x); return; } const c = ev.target.closest('.kc'); if (!c) return; const n = +c.dataset.c - 1;
+  if (HK && CK && CK[n].gel) showGeo(CK[n]); else if (loadGeo()){ c.classList.add('sel'); GEOP.then(() => showGeo(CK[n])).catch(() => {}).finally(() => { if (!CK || gsel !== CK[n]) c.classList.remove('sel'); }); } });
 document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g], #side [data-g], #sheetIn [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
 // 比較の指針を、押した場所のすぐ下に開く（もう一度押すと閉じる）
 function hikItem(r){
@@ -1397,10 +1438,12 @@ function hikInline(a){
 // 本文の中の P6・M8・K14 などを比較法へのリンクにする
 const xref = s => esc(s).replace(/(?<![A-Za-z0-9])([PMK])(\d{1,3})(?!\d)/g, (m, a, n) => `<a class="xref" data-r="${a}${n}">${m}</a>`);
 const question = e => { const q = e.proc.find(p => p.startsWith('問い')); return q ? q.replace(/^問い[^：]*：/, '') : ''; };
+let CKP = null, HKP = null;   // 読み込み中の約束（同じデータを2回取りに行かない）
 function loadChok(){
-  if (CK) return Promise.resolve();
-  $('#chok').innerHTML = '<div class="placeholder">読み込み中…</div>';
-  return fetch('chokkan.json', {cache:'no-cache'}).then(r => r.json()).then(d => { CK = d.rows; KPAGES = d.kpages || 0; KMETA = d.kmeta || {}; buildChok(); });
+  if (CK) return Promise.resolve(); if (CKP) return CKP;
+  return CKP = fetch('chokkan.json', {cache:'no-cache'}).then(r => r.json()).then(d => { CK = d.rows; KPAGES = d.kpages || 0; KMETA = d.kmeta || {};
+    CK.forEach(e => e.key = [('c' + e.c), e.date, e.kw, e.alaya, e.method, ...e.rel, ...e.works.map(w => w[1] + ' ' + w[2])].join(' ').toLowerCase());   // 検索の語
+  }).catch(e => { CKP = null; throw e; });
 }
 function buildChok(){
   $('#chok').innerHTML = [...CK].reverse().map(e => `<div class="ck" data-c="${e.c}">
@@ -1459,9 +1502,8 @@ function goWork(y, t){
 
 // ---------- 比較法 ----------
 function loadHik(){
-  if (HK) return Promise.resolve();
-  $('#hik').innerHTML = '<div class="placeholder">読み込み中…</div>';
-  return Promise.all([fetch('hikaku.json', {cache:'no-cache'}).then(r => r.json()), loadChok()]).then(([d]) => { HK = d; buildHik(); });
+  if (HK) return Promise.resolve(); if (HKP) return HKP;
+  return HKP = Promise.all([fetch('hikaku.json', {cache:'no-cache'}).then(r => r.json()), loadChok()]).then(([d]) => { HK = d; }).catch(e => { HKP = null; throw e; });
 }
 function buildHik(){
   // 指針が出てくる回（直感力の過程に P6 などとある回）
