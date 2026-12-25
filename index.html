@@ -1010,11 +1010,17 @@ $('#home').addEventListener('click', e => {
 // 本文の「作品名」『書名』が年表の作品と同じなら、押すと年表のその作品へ飛ぶリンクにする。
 // 同じ名の作品がいくつかあるときは、直前の文に出る年（1563年）か作者名で決める。
 let WMAP = null;
+const wnorm = m => m.normalize('NFKC').replace(/[「」『』]/g, '').replace(/<[^>]+>/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/[\s・＝=\-‐－ー〜~、，,]/g, '');
+// 夜の本の題が年表の題と違うもの（合本・著作集など）
+const NALIAS = {1148: '一握の砂', 353: 'スペードの女王', 994: '結合法論'};
+const nightWork = n => { workLinks(''); const cs = WMAP.get(wnorm(NALIAS[n.no] || n.title)); return cs ? (cs.find(c => c.s === '▼') || cs[0]) : null; };
 function workLinks(h){
-  if (!WMAP){ WMAP = new Map(); ITEMS.forEach(it => { if (it.s !== '・' && it.wk){ const k = it.wk.replace(/[★☆]$/, '');
-    (WMAP.get(k) || WMAP.set(k, []).get(k)).push(it); } }); }
+  // 「」『』の中身を、読み（（）の中）・中黒・長音・空白・全角半角の違いを除いてくらべる。作品を先に、無ければ出来事（・）の中の題へ
+  if (!WMAP){ WMAP = new Map(); const put = (k, it) => (WMAP.get(k) || WMAP.set(k, []).get(k)).push(it);
+    [false, true].forEach(ev => ITEMS.forEach(it => { if ((it.s === '・') !== ev) return;
+      (it.t.match(/[「『][^「」『』]+[」』]/g) || []).forEach(m => { const k = wnorm(m); if (k && !(ev && WMAP.has(k))) put(k, it); }); })); }
   return h.replace(/[「『][^「」『』<>]{1,80}[」』]/g, (m, off, all) => {
-    const cs = WMAP.get(m); if (!cs) return m;
+    const cs = WMAP.get(wnorm(m)); if (!cs) return m;
     let it = cs[0];
     if (cs.length > 1){
       const pre = all.slice(Math.max(0, off - 80), off).replace(/<[^>]+>/g, '');
@@ -1950,12 +1956,12 @@ function bkDetail(n){
   return `<div class="dhead"><span class="yy">${n.no}夜</span><span class="g">${esc(n.hen || '')}・${esc(n.date || '')}</span><span style="flex:1"></span><button class="x" data-close aria-label="閉じる">×</button></div>
   <div class="dbody">
     ${bkCovFig(n)}
-    <div class="dtitle" style="font-size:20px;font-weight:700;line-height:1.4">${esc(n.title)}</div>
+    <div class="dtitle" style="font-size:20px;font-weight:700;line-height:1.4">${(w => w ? `<a class="wlink" data-y="${w.y}" data-t="${esc(w.t)}">${esc(n.title)}</a>` : esc(n.title))(nightWork(n))}</div>
     <div style="font-size:14px;margin-top:4px">${esc(n.author)}${n.translator ? `（訳：${esc(n.translator)}）` : ''}</div>
     <div style="font-size:13px;color:var(--gray);margin-top:4px">初版 ${esc(n.first || '')}${n.first_note ? `｜${esc(n.first_note)}` : ''}</div>
     <p style="margin-top:10px"><a href="${esc(n.url)}" target="_blank" rel="noopener" style="color:var(--link)">千夜千冊 ${n.no}夜を開く →</a></p>
-    <div class="dsec"><h4>要旨（自分の言葉で）</h4><p>${esc(n.summary)}</p></div>
-    <div class="dsec"><h4>分解の思考 ${nt}</h4><p>${esc(n.thought)}</p></div>
+    <div class="dsec"><h4>要旨（自分の言葉で）</h4><p>${workLinks(esc(n.summary))}</p></div>
+    <div class="dsec"><h4>分解の思考 ${nt}</h4><p>${workLinks(esc(n.thought))}</p></div>
     <div class="dsec"><h4>格言と擬きの出所</h4><ul class="bml">${mx}</ul></div>
     <div class="dsec"><h4>連環書籍（リンクの語 → 本）</h4><ul class="bml">${rk}</ul>${n.renkan_where ? `<p class="ms">${esc(n.renkan_where)}</p>` : ''}</div>
     ${BKLEGAL}
