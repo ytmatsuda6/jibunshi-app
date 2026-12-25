@@ -403,6 +403,12 @@ body.srch .search{animation:sdrop .22s ease-out}
 .cvadd small{font-size:10px;font-weight:400;line-height:1.4;padding:0 8px;text-align:center}
 .cvadd:disabled{opacity:.6}
 .bfig.big.mine img{cursor:pointer}
+.dsel{margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);background:var(--paper)}
+.dsrow+.dsrow{margin-top:10px}
+.dsl{display:block;font-size:12px;color:var(--gray);margin-bottom:6px}
+.dsel .stp{display:flex;gap:8px}
+.dsel .stp button{flex:1}
+.dsst{font-size:11px;color:var(--gray);margin:8px 0 0}
 .wimg .iadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:150px;border:1.5px dashed #bdb8b0;background:var(--lg);color:var(--gray);font-size:13px;font-weight:700;cursor:pointer}
 .bfig figcaption{font-size:10px;line-height:1.4;color:var(--gray);margin-top:4px}
 .bfig figcaption .csrc{display:block}
@@ -725,6 +731,20 @@ function railCur(){
 let st; list.addEventListener('scroll', () => { railCur(); clearTimeout(st); st = setTimeout(() => store.set('jy', list.scrollTop), 300); }, {passive:true});
 
 // ---------- 詳細 ----------
+// 年表の詳細から、その場で選別する（追加作品＝要／不要、☆→★＝★／外す）。選別タブと同じ記録（decide）に入る
+function dSelHTML(it){
+  const ts = SBUND.filter(t => (t.k === 'added' && it.a0) || (t.k === 'star' && it.st0 === '☆')); if (!ts.length) return '';
+  const d = decOf(it.id) || {}, lk = locked(it.id);
+  const st = lk ? '年表へ反映済み' : PEND[it.id] ? (tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（選別タブで「端末の接続」をすると年表へ）') : '';
+  return `<div class="dsel">${ts.map(t => `<div class="dsrow"><span class="dsl">${esc(t.name)}｜${esc(t.help)}</span>
+    <div class="stp"><button class="y" data-sid="${it.id}" data-sv="${t.yes[1]}" aria-pressed="${d.v === t.yes[1]}"${lk ? ' disabled' : ''}>${esc(t.yes[0])}</button>
+    <button class="n" data-sid="${it.id}" data-sv="${t.no[1]}" aria-pressed="${d.v === t.no[1]}"${lk ? ' disabled' : ''}>${esc(t.no[0])}</button></div></div>`).join('')}
+    ${st ? `<p class="dsst">${esc(st)}</p>` : ''}</div>`;
+}
+function dSelSync(id){
+  document.querySelectorAll('.dsel').forEach(box => { if (!box.querySelector(`[data-sid="${id}"]`)) return;
+    const it = ITEMS.find(x => x.id === id); if (it) box.outerHTML = dSelHTML(it); });
+}
 function detailHTML(it){
   const ev = it.s === '・';
   let acts = '';
@@ -737,7 +757,6 @@ function detailHTML(it){
   }
   const same = ITEMS.filter(o => o.y === it.y && o !== it);
   const notes = [];
-  if (it.a) notes.push('選別待ちの追加作品');
   if (!it.u) notes.push('† リンク先が未設定（Wikipediaの検索が開きます）');
   return `<div class="dhead"><div class="yy">${it.y}${it.d ? '<span style="font-size:14px;color:var(--gray)">.' + esc(it.d) + '</span>' : ''}</div>
       <div class="g">${it.s} ${SYM[it.s]}</div><div class="sp"></div><button class="x" data-close aria-label="閉じる">×</button></div>
@@ -745,6 +764,7 @@ function detailHTML(it){
       ${ev ? `<div class="dwk" style="font-size:19px">${esc(it.t)}</div>`
            : `${it.au ? `<div class="dau">${esc(it.au)}</div>` : ''}<div class="dwk">${esc(it.wk)}${it.st ? `<span class="star"> ${it.st}</span>` : ''}</div>`}
       ${notes.map(n => `<p class="dnote">${esc(n)}</p>`).join('')}
+      ${dSelHTML(it)}
       ${!ev && uHas(it) ? `<figure class="wimg uimg" data-uid="${it.id}" data-for="${it.id}"><figcaption>添付画像を読み込んでいます…</figcaption></figure>` : ''}
       ${ev || uHas(it) ? '' : `<figure class="wimg wait" data-k="${esc(wkey(it))}" data-for="${it.id}">${wimg(it) ? figHTML(wimg(it)) : '作品の記事と画像を探しています…'}</figure>`}
       <div class="acts">${acts}</div>
@@ -1347,7 +1367,7 @@ function decide(id, body){
   if ((body.v || '') === (r.v || '') && (body.url || '') === (r.url || '')) delete PEND[id];
   else PEND[id] = {v: body.v || '', url: body.url || '', at: new Date().toISOString()};
   store.set('jsel-pend', JSON.stringify(PEND)); sErr = ''; sKeep.add(id);
-  buildSel(); refreshList();
+  buildSel(); refreshList(); dSelSync(id);
   clearTimeout(sTimer); if (tok()) sTimer = setTimeout(flush, 4000);
 }
 
@@ -1410,7 +1430,7 @@ async function flush(){
       catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }   // ほかの端末と同時：取り直してもう一度
       REMOTE = merged; store.set('jsel-remote', JSON.stringify(REMOTE));
       Object.keys(sent).forEach(id => { if (JSON.stringify(PEND[id]) === JSON.stringify(sent[id])) delete PEND[id]; });
-      store.set('jsel-pend', JSON.stringify(PEND));
+      store.set('jsel-pend', JSON.stringify(PEND)); Object.keys(sent).forEach(dSelSync);
       sMsg = `年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）` + (n.skip ? `。その年の作品が無くなる「不要」${n.skip}件は見送り` : '');
       break;
     }
