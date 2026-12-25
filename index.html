@@ -496,6 +496,15 @@ body.srch .search{animation:sdrop .22s ease-out}
 
 /* ---------- 画像添付 ---------- */
 .ibox{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+/* 画像の候補（画像検索の冒頭の2枚）。どちらかを選ぶと年表の画像になり、選ばなかったほうはリポジトリから消える */
+.srow.cand{flex-wrap:wrap}
+.cands{display:flex;gap:8px;width:100%;margin-top:8px}
+.cands figure{flex:1 1 0;margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cands .cim{aspect-ratio:1;background:var(--lg);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cands .cim img{max-width:100%;max-height:100%;display:block}
+.cands button{min-height:40px;border:1.5px solid var(--ink);background:#fff;font-weight:700;font-size:13px}
+.cands button:active{background:var(--ink);color:#fff}
+.cnone{font-size:12px;color:var(--gray);text-decoration:underline;background:none;border:0;padding:4px 0;align-self:flex-start}
 .ipick{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1.5px solid var(--ink);background:#fff;font-weight:700;font-size:13px;position:relative;overflow:hidden;white-space:nowrap}
 .irm{border:1px solid var(--line);background:#fff;font-size:12px;padding:4px 8px;color:var(--gray)}
 .uimg.ith{margin:0;width:72px}
@@ -1480,7 +1489,8 @@ const isWork = it => it.s !== '・';
 function sRows(k){
   if (k === 'added') return ITEMS.filter(it => it.a0);
   if (k === 'star') return ITEMS.filter(it => it.st0 === '☆');
-  if (k === 'img') return ITEMS.filter(it => isWork(it) && !it.gone && WI[wkey(it)] !== undefined && !wimg(it));   // 確かめて画像が無かった作品
+  if (k === 'img'){ const r = ITEMS.filter(it => isWork(it) && !it.gone && (CAND[it.id] || (WI[wkey(it)] !== undefined && !wimg(it))));   // 確かめて画像が無かった作品（候補のある作品を先に）
+    return [...r.filter(it => CAND[it.id] && !uHas(it)), ...r.filter(it => !(CAND[it.id] && !uHas(it)))]; }
   if (k === 'cover') return cvRows();
   return ITEMS.filter(it => !it.u0);
 }
@@ -1514,7 +1524,7 @@ function buildSel(){
   const ci = all.filter(it => uHas(it)).length;
   $('#smeter').innerHTML = t.img ? `<i style="width:${w(ci)};background:var(--ink)"></i>` : t.url ? `<i style="width:${w(cu)};background:var(--img)"></i>`
     : `<i style="width:${w(cy)};background:var(--ink)"></i><i style="width:${w(cn)};background:var(--acc)"></i>`;
-  $('#sleg').innerHTML = `<span>${esc(t.help)}</span>` + (t.img ? `<span>添付 ${ci}</span><span>未添付 ${all.length - ci}</span><span id="iscan" style="color:var(--acc)">${esc(t.cover ? cvMsg : iScanMsg)}</span>` : t.url ? `<span>差し替え ${cu}</span>`
+  $('#sleg').innerHTML = `<span>${esc(t.help)}</span>` + (t.img ? `<span>添付 ${ci}</span><span>未添付 ${all.length - ci}</span>${t.cover ? '' : `<span>候補あり ${all.filter(it => CAND[it.id] && !uHas(it)).length}</span>`}<span id="iscan" style="color:var(--acc)">${esc(t.cover ? cvMsg : iScanMsg)}</span>` : t.url ? `<span>差し替え ${cu}</span>`
     : `<span>${esc(t.yes[0])} ${cy}</span><span style="color:var(--acc)">${esc(t.no[0])} ${cn}</span><span>未選択 ${all.length - cy - cn}</span>`);
   const q = $('#sq').value.trim().toLowerCase();
   let rows = all.filter(it => (!q || it.key.includes(q)) && (sf === 'all' || sKeep.has(it.id) || (sf === 'todo') === !sDone(t.k, it)));   // 選んだ直後の行は、束や絞り込みを変えるまで残す
@@ -1528,6 +1538,7 @@ function buildSel(){
   h += setHTML();
   const top = box.scrollTop; box.innerHTML = h; box.scrollTop = top;
   syncLine();
+  if (t.k === 'img'){ fillCands(); loadCand(); }
   if (t.cover){ fillUimgs(); if (!BK) loadBk().then(() => { if (sb === 'cover') buildSel(); }); else cvProbe(); }
   else if (t.img){ fillUimgs(); if (ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)) imgScan(); }
 }
@@ -1758,6 +1769,13 @@ async function imgScan(){
 function sLegImg(){ const el = $('#iscan'); if (el) el.textContent = iScanMsg; if (F.has('画')) $('#count').textContent = iScanMsg || $('#count').textContent; }
 function imgRowHTML(it){
   const busy = uBusy[it.id], has = UIMG[it.id];
+  if (CAND[it.id] && !uHas(it)){   // 画像検索の冒頭の2枚から選ぶ
+    const c = CAND[it.id];
+    return `<div class="srow cand"><div><div class="st"><span class="sy">${it.s}</span>${it.au ? `<span class="au">${esc(it.au)}</span>` : ''}<a class="ti" href="${esc(imgUrl(it.t))}" target="_blank" rel="noopener">${esc(it.wk)}</a></div>
+      <div class="sm">${busy || '画像検索の冒頭の2枚。年表に使うほうを選ぶ（選ばなかったほうは消す）'}</div></div>
+      <div class="cands">${c.f.map((f, k) => `<figure><div class="cim" data-cf="${esc(f)}"></div><button data-cpick="${it.id}" data-k="${k}"${busy ? ' disabled' : ''}>${k ? '右' : '左'}にする</button></figure>`).join('')}</div>
+      <button class="cnone" data-cpick="${it.id}" data-k="-1"${busy ? ' disabled' : ''}>どちらも使わない（2枚とも消す）</button></div>`;
+  }
   const body = (it.au ? `<a class="au" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}</a>` : '') +
     `<a class="ti" href="${esc(imgUrl(it.t))}" target="_blank" rel="noopener">${esc(it.wk)}</a>`;
   const meta = [busy || (has ? '<span class="lk">年表へ反映済み</span>' : ''),
@@ -1767,6 +1785,64 @@ function imgRowHTML(it){
       <button class="ipick" data-iid="${it.id}"${busy ? ' disabled' : ''}>${has ? '差し替え' : '画像を添付'}</button>
       ${has ? `<button class="irm" data-irm="${it.id}"${busy ? ' disabled' : ''}>外す</button>` : ''}</div></div>`;
 }
+// ---- 画像の候補：画像検索の冒頭の2枚（images/cand/<ID>-1.jpg・-2.jpg、目録 images/cand.json＝{ID: {f:[2つ], w:[], h:[], q, at}}） ----
+// 選んだほうは images/<ID>.jpg になり、目録 images/index.json・年表の "img" へ。選ばなかったほう（どちらも使わないなら2枚とも）は消す。1回の commit で。
+const CPATH = 'images/cand.json';
+let CAND = loadJ('jcand', {}), candAt = 0;
+async function loadCand(){
+  if (!tok() || Date.now() - candAt < 60000) return; candAt = Date.now();
+  try { CAND = JSON.parse(await gh(`/contents/${CPATH}?ref=${GBR}`, {}, true)); }
+  catch(e){ if (e.status === 404) CAND = {}; else return; }
+  store.set('jcand', JSON.stringify(CAND)); if (sb === 'img') buildSel();
+}
+const cURL = {};
+async function candImg(f){
+  if (cURL[f]) return cURL[f]; const key = 'https://jimg.local/cand/' + f; let blob = null, c = null;
+  try { c = await caches.open('jimg'); const m = await c.match(key); if (m) blob = await m.blob(); } catch(x){}
+  if (!blob){ blob = await ghBin(f); try { c && await c.put(key, new Response(blob)); } catch(x){} }
+  return cURL[f] = URL.createObjectURL(blob);
+}
+function fillCands(){
+  document.querySelectorAll('.cim:not(.done)').forEach(async d => { d.classList.add('done');
+    try { d.innerHTML = `<img src="${await candImg(d.dataset.cf)}" alt="候補">`; } catch(x){ d.textContent = '読めませんでした'; } });
+}
+async function candCommit(id, k){
+  for (let tryN = 0; ; tryN++){
+    const head = await headSha(), base = (await gh(`/git/commits/${head}`)).tree.sha;
+    const cs = JSON.parse(await gh(`/contents/${CPATH}?ref=${head}`, {}, true)), c = cs[id];
+    if (!c) throw new Error('候補がもうありません（ほかの端末で選んだかもしれません）');
+    const tree = c.f.map(f => ({path: f, mode: '100644', type: 'blob', sha: null}));   // 候補は2枚とも消す
+    let target = null, msg = 'どちらも使わない';
+    if (k >= 0){
+      const idx = await readIdx(head), d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true));
+      for (const it of d.items){ if (await sha1(`${it.sym}|${it.year}|${it.text}`) === id){ target = it; break; } }
+      if (!target) throw new Error('年表にこの作品が見つかりません');
+      const meta = await gh(`/contents/${c.f[k]}?ref=${head}`), file = `images/${id}.jpg`;   // 選んだ画像はそのまま新しい名前へ（送り直さない）
+      tree.push({path: file, mode: '100644', type: 'blob', sha: meta.sha});
+      idx[id] = {file, at: new Date().toISOString(), w: (c.w || [])[k] || 0, h: (c.h || [])[k] || 0, from: 'cand'}; target.img = file;
+      const blob = async t => (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: t, encoding: 'utf-8'})})).sha;
+      tree.push({path: IPATH, mode: '100644', type: 'blob', sha: await blob(JSON.stringify(idx, null, 1))},
+                {path: 'jibunshi_data.json', mode: '100644', type: 'blob', sha: await blob(JSON.stringify(d, null, 1))});
+      msg = `画像の候補から${k ? '右' : '左'}を選ぶ（アプリ）：${target.year} ${target.text}`;
+      var nidx = idx;
+    } else msg = `画像の候補をどちらも使わない（アプリ）：${id}`;
+    delete cs[id];
+    tree.push({path: CPATH, mode: '100644', type: 'blob', sha: (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: JSON.stringify(cs, null, 1), encoding: 'utf-8'})})).sha});
+    const t = (await gh('/git/trees', {method: 'POST', body: JSON.stringify({base_tree: base, tree})})).sha;
+    const cm = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: msg, tree: t, parents: [head]})})).sha;
+    try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: cm, force: false})}); }
+    catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }
+    CAND = cs; store.set('jcand', JSON.stringify(CAND)); if (nidx){ UIMG = nidx; store.set('jimg-idx', JSON.stringify(UIMG)); } return;
+  }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cpick]'); if (!b) return; const id = b.dataset.cpick, k = +b.dataset.k;
+  if (!tok()){ sErr = '選ぶには、選別タブの「端末の接続」をしてください'; syncLine(); return; }
+  uBusy[id] = k >= 0 ? '年表へ反映しています…' : '候補を消しています…'; sKeep.add(id); buildSel();
+  try { await candCommit(id, k); delete uBusy[id]; sMsg = `${k >= 0 ? '年表へ反映しました' : '候補を消しました'}（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）`; }
+  catch(x){ delete uBusy[id]; sErr = '反映できませんでした：' + x.message; }
+  buildSel();
+});
 // ファイルを選ぶ入力は1つだけ（一覧を作り直しても、選んでいる途中の入力が消えないように）
 const IFILE = document.createElement('input'); IFILE.type = 'file'; IFILE.accept = 'image/*'; IFILE.style.display = 'none'; document.body.appendChild(IFILE);
 let iFor = '';
