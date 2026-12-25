@@ -34,8 +34,8 @@ a{color:inherit}
 header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px) 14px 0}
 .hrow{display:flex;align-items:flex-end;gap:10px}
 .ttl{font-size:21px;font-weight:700;letter-spacing:.04em;line-height:1}
-.sub{font-size:11px;color:#bdb8b0;letter-spacing:.08em;display:flex;align-items:flex-end;gap:10px}
-.ketsu{font-size:21px;line-height:1;color:#bdb8b0;letter-spacing:.04em;display:inline-flex;align-items:flex-end}
+.sub{font-size:11px;color:#bdb8b0;letter-spacing:.08em;display:flex;align-items:flex-end;gap:10px;flex:1;min-width:0}
+.ketsu{margin-left:auto;font-size:21px;line-height:1;color:#bdb8b0;letter-spacing:.04em;display:inline-flex;align-items:flex-end}
 .hw{font-size:21px;font-weight:700;color:#8a857d;letter-spacing:.04em;border-bottom:2px solid transparent;padding:0 0 2px;line-height:1;transition:color .2s}
 .hw.on{color:#fff}
 .tab.hid{display:none}
@@ -453,7 +453,6 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <header>
   <div class="hrow">
     <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・夜・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya">‹</span>1433 — <span id="last">2026</span><span class="ya">›</span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button><span style="padding-bottom:4px;font-size:18px;margin:0 1px">の</span><button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
-    <div class="sp"></div>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
