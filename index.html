@@ -38,6 +38,7 @@ header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px
 .ketsu{margin-left:auto;font-size:21px;line-height:1;color:#bdb8b0;letter-spacing:.04em;display:inline-flex;align-items:flex-end}
 .hw{font-size:21px;font-weight:700;color:#8a857d;letter-spacing:.04em;border-bottom:2px solid transparent;padding:0 0 2px;line-height:1;transition:color .2s}
 .hw.on{color:#fff}
+.hw.hno{font-size:18px;padding:0 1px 4px;margin:0 1px}
 .tab.hid{display:none}
 .sp{flex:1}
 /* スタート画面（home）：タブは「自分史」にしまい、くじで引いた作品の詳細とリンクだけを出す */
@@ -464,7 +465,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <body>
 <header>
   <div class="hrow">
-    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・夜・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2026</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button><span style="padding-bottom:4px;font-size:18px;margin:0 1px">の</span><button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
+    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・夜・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2026</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button><button class="hw hno" id="hno" aria-label="分解と決議のタブを一度に出す・しまう">の</button><button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
@@ -2049,9 +2050,16 @@ function reveal(v, on){
   t.classList.toggle('hid', !on); document.querySelector(`.hw[data-t="${v}"]`).classList.toggle('on', on);
   TBS = TALL.filter(b => !b.classList.contains('hid'));
   const sh = JSON.parse(store.get('jshow') || '[]').filter(x => x !== v); if (on) sh.push(v); store.set('jshow', JSON.stringify(sh));
+  const both = ['bk','phil'].every(x => !TALL.find(b => b.dataset.v === x).classList.contains('hid')); $('#hno').classList.toggle('on', both);
   requestAnimationFrame(() => indNow());
 }
-document.querySelectorAll('.hw').forEach(b => b.addEventListener('click', () => {
+// 「の」：分解・決議の両方を一度に出す（両方出ていれば両方しまう）
+$('#hno').addEventListener('click', () => {
+  const sh = ['bk','phil'].map(x => TALL.find(b => b.dataset.v === x));
+  if (sh.every(t => !t.classList.contains('hid'))){ const cur = sh.some(t => t.getAttribute('aria-selected') === 'true'); reveal('bk', false); reveal('phil', false); if (cur) goTab('yo'); }
+  else { reveal('phil', true); reveal('bk', true); const cur = sh.find(t => t.getAttribute('aria-selected') === 'true'); goTab(cur ? cur.dataset.v : 'bk'); }
+});
+document.querySelectorAll('.hw[data-t]').forEach(b => b.addEventListener('click', () => {
   const v = b.dataset.t, t = TALL.find(x => x.dataset.v === v);
   if (t.classList.contains('hid')) goTab(v);
   else { const cur = t.getAttribute('aria-selected') === 'true'; reveal(v, false); if (cur) goTab('yo'); }
