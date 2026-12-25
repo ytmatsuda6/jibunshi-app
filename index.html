@@ -359,6 +359,13 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 #yo .yh2 button{padding:7px 18px}
 .yh2 .ys{font-size:12px;font-weight:400;opacity:.75;margin-left:auto}
 .yh2 .yv{font-size:12px;opacity:.75}
+.lhead{margin-top:8px}
+.lhead button{display:flex;align-items:baseline;gap:10px;width:100%;background:var(--ink);color:#fff;font-size:13px;letter-spacing:.06em;padding:7px 12px;text-align:left}
+.lhead .lt{font-weight:700;font-size:14px;letter-spacing:.08em}
+.lhead #count{font-size:12px;opacity:.85}
+.lhead .lf{margin-left:auto;font-size:12px;opacity:.85;white-space:nowrap}
+.lhead .yv{font-size:12px;opacity:.75}
+.lbar .chips{flex-wrap:wrap;overflow:visible}
 .ybar{padding:4px 8px 8px}
 .ybar .chips{margin-top:6px;flex-wrap:wrap;overflow:visible}
 .bml ruby rt{font-size:.55em;font-weight:400;color:var(--gray)}
@@ -455,7 +462,8 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   <div class="search" id="sbox"><span aria-hidden="true">⌕</span>
     <input id="q" type="search" placeholder="作者・作品・出来事・年" autocomplete="off" enterkeyhint="search">
     <button class="clr" id="clr" aria-label="消す">×</button></div>
-  <div class="chips" id="chips">
+  <div class="lhead"><button id="ltog" aria-expanded="false"><span class="lt">年表</span><span id="count"></span><span class="lf" id="lfsum"></span><span class="yv">▾</span></button></div>
+  <div class="lbar" hidden><div class="chips" id="chips">
     <button class="chip" data-f="◆" aria-pressed="false"><b>◆</b>美術</button>
     <button class="chip" data-f="■" aria-pressed="false"><b>■</b>建築</button>
     <button class="chip" data-f="●" aria-pressed="false"><b>●</b>芸能</button>
@@ -464,8 +472,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
     <button class="chip st" data-f="★" aria-pressed="false">★お気に入り</button>
     <button class="chip st" data-f="☆" aria-pressed="false">☆確認済み</button>
     <button class="chip" data-f="画" aria-pressed="false">画像</button>
-  </div>
-  <div class="count"><span id="count"></span><span id="ver" style="float:right"></span></div>
+  </div><div class="count"><span id="ver"></span></div></div>
 </div>
 
 <main>
@@ -622,6 +629,7 @@ function apply(){
   const filtered = q || F.size;
   $('#count').textContent = DIG ? `${n.toLocaleString()}件（1年1作品${F.has('・') ? '・出来事1件' : ''}・代表作。広げると全部に戻る）` : filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
     `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
+  $('#lfsum').textContent = [...F].map(f => f === '画' ? '画像' : f === '・' ? '・歴史' : f).join(' ');   // 見出しの右に、いま絞っている項目
   $('#list').classList.toggle('gal', F.has('画'));
   const evChip = document.querySelector('.chip[data-f="・"]'); if (evChip) evChip.style.display = F.has('画') ? 'none' : '';   // 画像の並びでは「・歴史」を出さない
   const imChip = document.querySelector('.chip[data-f="画"]'); if (imChip) imChip.style.display = F.has('・') ? 'none' : '';   // 「・歴史」を選んでいるときは「画像」を出さない
@@ -1699,6 +1707,7 @@ function yoBar(N){
     YSORTS.map(([k, t]) => `<button class="chip" data-ys="${k}" aria-pressed="${YS === k}">${t}</button>`).join('') + `</div>`;
 }
 document.addEventListener('click', e => {
+  if (e.target.closest('#ltog')){ const b = $('#ltog'), o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.querySelector('.yv').textContent = o ? '▴' : '▾'; $('.lbar').hidden = !o; return; }
   if (e.target.closest('#ytog')){ YOPEN = !YOPEN; const b = $('#ytog'); b.setAttribute('aria-expanded', YOPEN); b.querySelector('.yv').textContent = YOPEN ? '▴' : '▾'; $('#yo .ybar').hidden = !YOPEN; return; }
   const a = e.target.closest('[data-yh],[data-ys]'); if (!a || !BK) return;
   if (a.dataset.yh){ YH = a.dataset.yh; store.set('yhen', YH); } else { YS = a.dataset.ys; store.set('ysort', YS); }
