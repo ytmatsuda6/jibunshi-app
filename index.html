@@ -2074,32 +2074,36 @@ function buildBk(){
     const f = String(n.first || ''), bc = /^前|紀元前/.test(f), c = f.match(/(\d+)世紀/), y = f.match(/\d{1,4}/);
     if (c) return (bc ? -1 : 1) * ((+c[1] - 1) * 100 + 50);
     return y ? (bc ? -1 : 1) * +y[0] : null; };
-  let L = N.filter(n => YH === 'all' || n.hen === YH);
+  let L = N.filter(n => !YH.size || YH.has(n.hen));
   const cmp = {add: null, 'no-d': (a, b) => b.no - a.no, 'no-a': (a, b) => a.no - b.no,
     'yr-d': (a, b) => (yr(b) ?? -1e9) - (yr(a) ?? -1e9) || b.no - a.no, 'yr-a': (a, b) => (yr(a) ?? 1e9) - (yr(b) ?? 1e9) || a.no - b.no}[YS];
   if (cmp) L = L.slice().sort(cmp);
-  h = `<div class="ph"><div class="yhead"><h2 class="yh2"><button id="ytog" aria-expanded="${YOPEN}">${YH === 'all' ? '' : esc(YH) + '　'}${L.length}夜<span class="ys"></span><span class="yv">${YOPEN ? '▴' : '▾'}</span></button></h2>
+  h = `<div class="ph"><div class="yhead"><h2 class="yh2"><button id="ytog" aria-expanded="${YOPEN}">${YH.size ? esc(henList(N).filter(h => YH.has(h)).map(henS).join('・')) + '　' : ''}${L.length}夜<span class="ys"></span><span class="yv">${YOPEN ? '▴' : '▾'}</span></button></h2>
     <div class="ybar"${YOPEN ? '' : ' hidden'}>${yoBar(N)}</div></div>${L.length ? '' : '<p style="color:var(--gray)">この篇の夜は、まだ分解していません。</p>'}<div class="bgrid">`;
-  L.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(n.hen || '')}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
+  L.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(henS(n.hen || ''))}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
   h += `</div><div class="foot">出典：松岡正剛「千夜千冊」（<a href="https://1000ya.isis.ne.jp/" target="_blank" rel="noopener">1000ya.isis.ne.jp</a>）の才事記・セイゴオほんほん・各夜を、自分史の考えで要約し論じたもの。松岡の文の引用は短い語句に限り、出所の夜を示す。／ 更新 ${esc(D.built)}</div></div>`;
   $('#yo').innerHTML = h + BKLEGAL + LEGAL;
   fillCovers();
 }
 // 千夜千冊のタブ：篇で絞る・並べ替える（端末に覚える）
-let YH = store.get('yhen') || 'all', YS = store.get('ysort') || 'add', YOPEN = false;   // 篇と並べ替えは見出し「夜　n / 1862夜」に格納し、押すと開く
-const YSORTS = [['add', '追加順'], ['no-d', '夜 新→古'], ['no-a', '夜 古→新'], ['yr-d', '初版 新→古'], ['yr-a', '初版 古→新']];
+// 篇：押すと絞り、もう一度で外れる（年表の凡例と同じ。いくつも選べる）。名前は「篇」（番外録は「録」）を外して短く出す
+let YH = new Set(), YS = store.get('ysort2') || 'no-a', YOPEN = false;   // 並べ方の初めは 1→最新（夜の番号の順）。見出し「n夜」に格納し、押すと開く
+try { YH = new Set(JSON.parse(store.get('yhens') || '[]')); } catch(e){}
+const henS = h => h.replace(/篇$/, '').replace(/^番外録$/, '番外');
+const henList = N => BK.hens && BK.hens.length ? BK.hens : [...new Set(N.map(n => n.hen))];
+const YSORTS = [['no-a', '1→最新'], ['no-d', '最新→1'], ['yr-a', '古→新'], ['yr-d', '新→古'], ['add', '追加順']];
 function yoBar(N){
-  const hens = (BK.hens && BK.hens.length ? BK.hens : [...new Set(N.map(n => n.hen))]);
+  const hens = henList(N);
   const cnt = h => N.filter(n => n.hen === h).length;
-  return `<div class="chips">` + `<button class="chip" data-yh="all" aria-pressed="${YH === 'all'}">すべて<b style="margin-left:4px">${N.length}</b></button>` +
-    hens.map(h => `<button class="chip" data-yh="${esc(h)}" aria-pressed="${YH === h}"${cnt(h) ? '' : ' style="opacity:.45"'}>${esc(h)}<b style="margin-left:4px">${cnt(h)}</b></button>`).join('') + `</div><div class="chips">` +
+  return `<div class="chips">` +
+    hens.map(h => `<button class="chip" data-yh="${esc(h)}" aria-pressed="${YH.has(h)}"${cnt(h) ? '' : ' style="opacity:.45"'}>${esc(henS(h))}<b style="margin-left:4px">${cnt(h)}</b></button>`).join('') + `</div><div class="chips">` +
     YSORTS.map(([k, t]) => `<button class="chip" data-ys="${k}" aria-pressed="${YS === k}">${t}</button>`).join('') + `</div>`;
 }
 document.addEventListener('click', e => {
   if (e.target.closest('#ltog')) return;   // 見出しは押しても開閉しない（絞り込みは帯のダブルタップで一緒に出る）
   if (e.target.closest('#ytog')){ YOPEN = !YOPEN; const b = $('#ytog'); b.setAttribute('aria-expanded', YOPEN); b.querySelector('.yv').textContent = YOPEN ? '▴' : '▾'; $('#yo .ybar').hidden = !YOPEN; return; }
   const a = e.target.closest('[data-yh],[data-ys]'); if (!a || !BK) return;
-  if (a.dataset.yh){ YH = a.dataset.yh; store.set('yhen', YH); } else { YS = a.dataset.ys; store.set('ysort', YS); }
+  if (a.dataset.yh){ const h = a.dataset.yh; YH.has(h) ? YH.delete(h) : YH.add(h); store.set('yhens', JSON.stringify([...YH])); } else { YS = a.dataset.ys; store.set('ysort2', YS); }
   const st = $('#yo').scrollTop; buildBk(); $('#yo').scrollTop = st; const q = $('#yoq').value; if (q) textFilter($('#yo'), q, $('#yon'));
 });
 const BKLEGAL = `<div class="legal">【引用】と示した図は、本文で論じている作品について、著作権法32条に基づき引用しています（図ごとに出所を記載）。書影は国立国会図書館サーチ、または openBD（版元ドットコム）から表示しています。「添付画像」と記した書影は、自分で用意した画像で、非公開のリポジトリにだけ置き、接続した端末でだけ表示します。</div>`;
