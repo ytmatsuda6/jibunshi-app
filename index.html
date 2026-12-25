@@ -26,9 +26,9 @@
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
   font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
   -webkit-text-size-adjust:100%;font-feature-settings:"palt" 1}
-/* iPad のホーム画面から開くと、上の端のぼかしが html の地の色で帯に重なるので、html の地を帯と同じ黒にする */
+/* iPad のホーム画面から開くと、上の端のぼかしが地の色で帯に重なるので、html・body の地を帯と同じ黒にし、中身（main）を生成りにする */
 html{background:var(--ink)}
-body{display:flex;flex-direction:column;overflow:hidden;height:100vh;height:100dvh;background:var(--paper)}
+body{display:flex;flex-direction:column;overflow:hidden;height:100vh;height:100dvh;background:var(--ink)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 a{color:inherit}
 
@@ -103,7 +103,7 @@ body.home #view-home{display:flex}
 .count{font-size:11px;color:var(--gray);margin-top:6px;letter-spacing:.04em}
 
 /* ---------- 本体 ---------- */
-main{flex:1;display:flex;min-height:0;position:relative}
+main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 .view{flex:1;min-width:0;position:relative;display:none}
 .view.on{display:flex}
 .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
