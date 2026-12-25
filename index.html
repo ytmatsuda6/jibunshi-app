@@ -562,6 +562,18 @@ body.srch .search{animation:sdrop .22s ease-out}
 .ibox{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 /* 画像の候補（画像検索の冒頭の2枚）。どちらかを選ぶと年表の画像になり、選ばなかったほうはリポジトリから消える */
 .srow.cand{flex-wrap:wrap}
+@media (max-width:600px){.srow.cand{grid-template-columns:minmax(0,1fr)}}
+/* 画像の無い作品の行：左へなぞると「年表から削除」が出る */
+.sw{position:relative;overflow:hidden;touch-action:pan-y}
+.sw .srow{position:relative;transition:transform .2s;z-index:1}
+.sw.drag .srow{transition:none;user-select:none;-webkit-user-select:none}
+.sw .sdel{position:absolute;top:0;right:0;bottom:0;width:112px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:13px;line-height:1.5;visibility:hidden}
+.sw .sdel.no{width:168px;background:var(--lg);color:var(--ink);font-weight:400;font-size:12px;display:flex;align-items:center;padding:0 12px}
+.sw.drag .sdel,.sw.open .sdel{visibility:visible}
+.sw.open .srow{transform:translateX(-112px)}
+.sw.open.no .srow{transform:translateX(-168px)}
+.srow.del{scroll-margin-top:40px}
+.srow.del .st{text-decoration:line-through;color:var(--gray)}
 .cands{display:flex;gap:8px;width:100%;margin-top:8px}
 .cands figure{flex:1 1 0;margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
 .cands .cim{aspect-ratio:1;background:var(--lg);display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -1565,11 +1577,12 @@ let sKeep = new Set(), sTimer = null, sBusy = false, sMsg = '', sErr = '';
 const tok = () => store.get('jsel-tok') || '';
 const decOf = id => PEND[id] || REMOTE[id] || null;
 const locked = id => { const r = REMOTE[id]; return !!(r && r.v); };   // 年表へ反映済み（取り消しは Claude へ）
+const delWait = id => !!(PEND[id] && PEND[id].v === 'del');   // 「年表から削除」を押して、まだ送っていない
 const isWork = it => it.s !== '・';
 function sRows(k){
   if (k === 'added') return ITEMS.filter(it => it.a0);
   if (k === 'star') return ITEMS.filter(it => it.st0 === '☆');
-  if (k === 'img'){ const r = ITEMS.filter(it => isWork(it) && !it.gone && (CAND[it.id] || (WI[wkey(it)] !== undefined && !wimg(it))));   // 確かめて画像が無かった作品（候補のある作品を先に）
+  if (k === 'img'){ const r = ITEMS.filter(it => isWork(it) && (!it.gone || delWait(it.id)) && (CAND[it.id] || (WI[wkey(it)] !== undefined && !wimg(it))));   // 確かめて画像が無かった作品（候補のある作品を先に）
     return [...r.filter(it => CAND[it.id] && !uHas(it)), ...r.filter(it => !(CAND[it.id] && !uHas(it)))]; }
   if (k === 'cover') return cvRows();
   return ITEMS.filter(it => !it.u0);
@@ -1581,7 +1594,7 @@ function overlay(){
   ITEMS.forEach(it => {
     const d = decOf(it.id) || {};
     it.u = /^https?:\/\//.test(d.url || '') ? d.url : it.u0;
-    it.a = it.a0 && d.v !== 'keep'; it.gone = it.a0 && d.v === 'drop';
+    it.a = it.a0 && d.v !== 'keep'; it.gone = (it.a0 && d.v === 'drop') || d.v === 'del';
     it.st = it.st0 === '☆' && d.v === 'star' ? '★' : it.st0 === '☆' && d.v === 'unstar' ? '' : it.st0;
   });
 }
@@ -1593,6 +1606,7 @@ function refreshList(){
 }
 
 function buildSel(){
+  if (swDrag){ clearTimeout(buildSel.t); buildSel.t = setTimeout(buildSel, 300); return; }   // なぞっている間は作り直さない
   const box = $('#sel'); if (!box || !ITEMS.length) return;
   if (!SBUND.some(b => b.k === sb && !b.only)) sb = 'img';   // 追加作品・☆→★・リンクなしは年表の詳細で
   const t = SBUND.find(b => b.k === sb) || SBUND.find(b => !b.only);
@@ -1612,7 +1626,7 @@ function buildSel(){
   if (!rows.length) h = `<div class="placeholder">${t.cover && !BK ? '夜を読み込んでいます…' : t.cover && cvMsg ? '書影の出ない本を確かめています…' : t.img && iScanMsg ? '画像の無い作品を探しています…' : sf === 'todo' && !q ? 'この束はすべて選び終えました' : '当てはまる項目がありません'}</div>`;
   else {
     const rest = rows.length - sMax; rows = rows.slice(0, sMax); let y = null;
-    rows.forEach(it => { if (it.y !== y){ y = it.y; h += `<div class="syr">${y}</div>`; } h += t.cover ? cvRowHTML(it) : t.img ? imgRowHTML(it) : sRowHTML(t, it); });
+    rows.forEach(it => { if (it.y !== y){ y = it.y; h += `<div class="syr">${y}</div>`; } h += t.cover ? cvRowHTML(it) : t.img ? swHTML(it) : sRowHTML(t, it); });
     if (rest > 0) h += `<button class="smore" id="smore">続きを表示（あと ${rest}件）</button>`;
   }
   h += setHTML();
@@ -1705,14 +1719,20 @@ async function sha1(s){
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12);
 }
 // tools/apply_selection.py と同じ決まり（＋年に「・」があるのに作品が無くなる不要は見送る：ルール2）
-async function applyTo(d, dec){
-  const n = {keep:0, drop:0, star:0, unstar:0, url:0, skip:0}, ids = [];
+// del（画像添付の行の「年表から削除」）は、いま送る分（sent）だけに当てる。used＝直感力で使っている作品（年|本文）
+async function applyTo(d, dec, sent = {}, used = new Set()){
+  const n = {keep:0, drop:0, star:0, unstar:0, url:0, skip:0, del:0, kept:0, gone:[], names:[]}, ids = [];
   for (const it of d.items) ids.push(await sha1(`${it.sym}|${it.year}|${it.text}`));
   const works = {}, evs = {};
   d.items.forEach((it, k) => { if (it.sym === '・') evs[it.year] = 1;
     else if (!(it.added && (dec[ids[k]] || {}).v === 'drop')) works[it.year] = (works[it.year] || 0) + 1; });
   const out = [];
   d.items.forEach((it, k) => {
+    if ((sent[ids[k]] || {}).v === 'del' && it.sym !== '・'){
+      const f = ITEMS.find(z => z.id === ids[k]);
+      if ((f && f.fx) || used.has(it.year + '|' + it.text) || (evs[it.year] && works[it.year] <= 1)){ n.kept++; delete dec[ids[k]]; }
+      else { works[it.year]--; n.del++; n.gone.push(ids[k]); n.names.push(`${it.year} ${it.text}`); return; }
+    }
     const x = dec[ids[k]] || {}, v = x.v || '', url = (x.url || '').trim();
     if (url.startsWith('http') && url !== it.url){ it.url = url; delete it.url_unchecked; n.url++; }
     if (it.added && v === 'drop'){
@@ -1736,19 +1756,28 @@ async function flush(){
       const head = await headSha(), base = (await gh(`/git/commits/${head}`)).tree.sha;
       const remote = await readRemote(head), merged = Object.assign({}, remote, sent);
       const d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true));
-      const n = await applyTo(d, merged);
+      const dels = Object.keys(sent).filter(id => sent[id].v === 'del'), used = new Set(), extra = []; let cs = null;
+      if (dels.length) JSON.parse(await gh(`/contents/chokkan_data.json?ref=${head}`, {}, true)).entries.forEach(e => (e.works || []).forEach(w => used.add(w.year + '|' + w.text)));
+      const n = await applyTo(d, merged, sent, used);
+      if (n.gone.length){   // 消した作品の画像の候補も片づける
+        cs = JSON.parse(await gh(`/contents/${CPATH}?ref=${head}`, {}, true)); const g = n.gone.filter(id => cs[id]);
+        if (g.length){ const have = new Set((await gh(`/git/trees/${head}:images/cand`)).tree.map(x => 'images/cand/' + x.path));
+          g.forEach(id => { cs[id].f.forEach(f => { if (have.has(f)) extra.push({path: f, mode: '100644', type: 'blob', sha: null}); }); delete cs[id]; });
+          extra.push({path: CPATH, mode: '100644', type: 'blob', content: JSON.stringify(cs, null, 1)}); }
+      }
       const blob = async c => (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: c, encoding: 'utf-8'})})).sha;
       const b1 = await blob(JSON.stringify(merged, null, 1)), b2 = await blob(JSON.stringify(d, null, 1));
       const tree = (await gh('/git/trees', {method: 'POST', body: JSON.stringify({base_tree: base, tree: [
-        {path: DPATH, mode: '100644', type: 'blob', sha: b1}, {path: 'jibunshi_data.json', mode: '100644', type: 'blob', sha: b2}]})})).sha;
-      const msg = `選別を反映（アプリ）：要 ${n.keep}・不要 ${n.drop}・★ ${n.star}・☆外し ${n.unstar}・URL ${n.url}` + (n.skip ? `・見送り ${n.skip}` : '');
+        {path: DPATH, mode: '100644', type: 'blob', sha: b1}, {path: 'jibunshi_data.json', mode: '100644', type: 'blob', sha: b2}, ...extra]})})).sha;
+      const msg = (n.del ? `年表から削除（アプリ）：${n.del}件\n\n${n.names.join('\n')}\n\n` : '') + `選別を反映（アプリ）：要 ${n.keep}・不要 ${n.drop}・★ ${n.star}・☆外し ${n.unstar}・URL ${n.url}` + (n.skip ? `・見送り ${n.skip}` : '');
       const c = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: msg, tree, parents: [head]})})).sha;
       try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: c, force: false})}); }
       catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }   // ほかの端末と同時：取り直してもう一度
+      if (cs){ CAND = cs; store.set('jcand', JSON.stringify(CAND)); }
       REMOTE = merged; store.set('jsel-remote', JSON.stringify(REMOTE));
       Object.keys(sent).forEach(id => { if (JSON.stringify(PEND[id]) === JSON.stringify(sent[id])) delete PEND[id]; });
       store.set('jsel-pend', JSON.stringify(PEND)); Object.keys(sent).forEach(dSelSync);
-      sMsg = `年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）` + (n.skip ? `。その年の作品が無くなる「不要」${n.skip}件は見送り` : '');
+      sMsg = `年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）` + (n.skip ? `。その年の作品が無くなる「不要」${n.skip}件は見送り` : '') + (n.del ? `。${n.del}件を年表から削除` : '') + (n.kept ? `。${n.kept}件は直感力で使っているか、その年の作品がこれだけなので残しました` : '');
       break;
     }
   } catch(e){ sErr = failMsg(e); if (e.limit) sTimer = setTimeout(flush, ghWait - Date.now() + 1000); }
@@ -1865,6 +1894,54 @@ async function imgScan(){
   })();
 }
 function sLegImg(){ const el = $('#iscan'); if (el) el.textContent = iScanMsg; if (F.has('画')) $('#count').textContent = iScanMsg || $('#count').textContent; }
+// 左へなぞって「年表から削除」：画像の無い作品だけ。確定作品・直感力で使った作品・その年に1つだけの作品は消せない（理由を出す）
+let swOpen = '', swDrag = false;
+function delWhy(it){
+  if (it.fx) return '確定作品なので消せません';
+  if (it.ck) return `直感力（${it.ck}）で使っているので消せません`;
+  if (ITEMS.filter(x => x.y === it.y && isWork(x) && !x.gone).length <= 1) return `${it.y}年の作品がこれだけなので消せません`;
+  return '';
+}
+function swHTML(it){
+  if (delWait(it.id)) return `<div class="srow del"><div><div class="st"><span class="sy">${it.s}</span>${esc(it.t)}</div><div class="sm"><span class="lk">年表から削除します${tok() ? '（送信待ち）' : '（端末の接続をすると反映）'}</span></div></div>
+    <div class="ibox"><button class="ipick" data-undel="${it.id}">元に戻す</button></div></div>`;
+  if (uHas(it) || uBusy[it.id] || (CP[it.id] && CP[it.id].k >= 0)) return imgRowHTML(it);
+  const no = delWhy(it), op = swOpen === it.id;
+  return `<div class="sw${no ? ' no' : ''}${op ? ' open' : ''}" data-sw="${it.id}">${no ? `<div class="sdel no">${esc(no)}</div>` : `<button class="sdel" data-sdel="${it.id}"${op ? '' : ' tabindex="-1"'}>年表から<br>削除</button>`}${imgRowHTML(it)}</div>`;
+}
+(() => {
+  const box = $('#sel'); let w = null, x0 = 0, y0 = 0, dx = 0, on = false, ate = false;
+  const wid = el => el.classList.contains('no') ? 168 : 112;
+  const shut = () => { document.querySelectorAll('.sw.open').forEach(o => { if (o !== w) o.classList.remove('open'); }); };
+  box.addEventListener('pointerdown', e => { ate = false; if (e.button || !e.isPrimary) return; const el = e.target.closest('.sw');
+    if (!el) return; w = el; x0 = e.clientX; y0 = e.clientY; dx = 0; on = false; });
+  box.addEventListener('pointermove', e => {
+    if (!w || !e.isPrimary) return; const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!on){ if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)){ w = null; return; }
+      if (Math.abs(mx) < 10 || Math.abs(mx) < Math.abs(my) * 1.3) return;
+      on = swDrag = true; shut(); w.classList.add('drag'); try { w.setPointerCapture(e.pointerId); } catch(x){} }
+    const b = w.classList.contains('open') ? -wid(w) : 0; dx = Math.max(-wid(w), Math.min(0, b + mx));
+    w.querySelector('.srow').style.transform = `translateX(${dx}px)`; });
+  const end = () => { if (w && on){ const op = dx < -wid(w) * (w.classList.contains('open') ? .7 : .35);
+      w.classList.remove('drag'); w.classList.toggle('open', op); w.querySelector('.srow').style.transform = ''; swOpen = op ? w.dataset.sw : ''; ate = true; setTimeout(() => { ate = false; }, 350); }
+    w = null; on = swDrag = false; };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  box.addEventListener('dragstart', e => { if (e.target.closest('.sw')) e.preventDefault(); });
+  // なぞったあとの指離しでボタンやリンクを押さない。開いている行は、行を押すとしまう
+  document.addEventListener('click', e => { const el = e.target.closest('.sw'); if (!el || (!ate && e.target.closest('.sdel'))) return;
+    if (ate || el.classList.contains('open')){ e.preventDefault(); e.stopPropagation(); if (!ate){ el.classList.remove('open'); swOpen = ''; } ate = false; } }, true);
+})();
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sdel]'); if (b){ const it = ITEMS.find(x => x.id === b.dataset.sdel); if (!it || delWhy(it)) return;
+    swOpen = ''; delete CP[it.id]; saveCP();
+    PEND[it.id] = {v: 'del', url: '', at: new Date().toISOString()}; }
+  const u = e.target.closest('[data-undel]'); if (u) delete PEND[u.dataset.undel];
+  if (!b && !u) return;
+  store.set('jsel-pend', JSON.stringify(PEND)); if (Date.now() >= ghWait) sErr = ''; sKeep.add(b ? b.dataset.sdel : u.dataset.undel);
+  overlay(); buildSel(); refreshList();
+  if (b){ const w = document.querySelector(`[data-undel="${b.dataset.sdel}"]`); if (w) w.closest('.srow').scrollIntoView({block: 'nearest'}); }
+  clearTimeout(sTimer); if (tok() && Object.keys(PEND).length) sTimer = setTimeout(flush, Math.max(10000, ghWait - Date.now() + 1000));   // 10秒は「元に戻す」が効く
+});
 function imgRowHTML(it){
   const busy = uBusy[it.id], has = UIMG[it.id];
   if (CAND[it.id] && !uHas(it)){   // 画像検索の冒頭の2枚から選ぶ
@@ -2606,10 +2683,10 @@ indNow(); document.fonts && document.fonts.ready.then(indNow);
 fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   D = d;
   ITEMS = d.items.map((r, i) => {
-    const [y, s, dd, t, st, u, a, id, uc, ug, sc] = r;
+    const [y, s, dd, t, st, u, a, id, uc, ug, sc, ck, fx] = r;
     const [au, wk] = s === '・' ? ['', t] : splitWork(t);
     return {i, y, s, d: dd, t, st, u, a: a === 'a', au, wk, key: (y + ' ' + t).toLowerCase(),
-            id, uc: uc === 'u', ug: ug === 'g', sc: sc || 0, st0: st, u0: u, a0: a === 'a'};
+            id, uc: uc === 'u', ug: ug === 'g', sc: sc || 0, ck: ck || '', fx: !!fx, st0: st, u0: u, a0: a === 'a'};
   });
   // 年表データに入っている画像（PC の Chrome で探した結果）を、端末の記録より先に使う
   Object.entries(d.wi || {}).forEach(([n, [t, f, th, l, a]]) => {
