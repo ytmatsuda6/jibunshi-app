@@ -2087,11 +2087,11 @@ function buildBk(){
 }
 // 千夜千冊のタブ：篇で絞る・並べ替える（端末に覚える）
 // 篇：押すと絞り、もう一度で外れる（年表の凡例と同じ。いくつも選べる）。名前は「篇」（番外録は「録」）を外して短く出す
-let YH = new Set(), YS = store.get('ysort2') || 'no-a', YOPEN = false;   // 並べ方の初めは 1→最新（夜の番号の順）。見出し「n夜」に格納し、押すと開く
+let YH = new Set(), YS = store.get('ysort2') || 'no-a', YOPEN = false;   // 並べ方の初めは →最新（夜の番号の順）。見出し「n夜」に格納し、押すと開く
 try { YH = new Set(JSON.parse(store.get('yhens') || '[]')); } catch(e){}
 const henS = h => h.replace(/篇$/, '').replace(/^番外録$/, '番外');
 const henList = N => BK.hens && BK.hens.length ? BK.hens : [...new Set(N.map(n => n.hen))];
-const YSORTS = [['no-a', '1→最新'], ['no-d', '←最新'], ['yr-a', '古→新'], ['yr-d', '古←新'], ['add', '追加順']];
+const YSORTS = [['no-a', '→最新'], ['no-d', '←最新'], ['yr-a', '古→新'], ['yr-d', '古←新'], ['add', '追加順']];
 function yoBar(N){
   const hens = henList(N);
   const cnt = h => N.filter(n => n.hen === h).length;
