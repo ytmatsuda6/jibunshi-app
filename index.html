@@ -1136,6 +1136,9 @@ let WMAP = null;
 const wnorm = m => m.normalize('NFKC').replace(/[「」『』]/g, '').replace(/<[^>]+>/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/[\s・＝=\-‐－ー〜~、，,]/g, '');
 // 夜の本の題が年表の題と違うもの（合本・著作集など）
 const NALIAS = {1148: '一握の砂', 353: 'スペードの女王', 994: '結合法論'};
+const NOCOV = new Set([994]);   // 年表の画像が本の表紙でない夜（肖像画など）
+// 書影の無い本に使う、年表の同じ本（▼）の画像。画像は非公開リポジトリにあるので、接続した端末だけ
+const tlCov = n => { if (NOCOV.has(n.no)) return ''; const it = nightWork(n); return it && it.s === '▼' && !it.gone && UIMG[it.id] ? it.id : ''; };
 const nightWork = n => { workLinks(''); const cs = WMAP.get(wnorm(NALIAS[n.no] || n.title)); return cs ? (cs.find(c => c.s === '▼') || cs[0]) : null; };
 function workLinks(h){
   // 「」『』の中身を、読み（（）の中）・中黒・長音・空白・全角半角の違いを除いてくらべる。作品を先に、無ければ出来事（・）の中の題へ
@@ -2058,7 +2061,8 @@ const cvHas = n => !!(UIMG[cvKey(n)] || n.ucv);
 function cvSet(isbn, v){ if (CVST[isbn] === v) return; CVST[isbn] = v; store.set('jbk-cv', JSON.stringify(CVST)); }
 function cvRows(){
   if (!BK) return [];
-  return BK.nights.filter(n => cvHas(n) || !n.isbn || CVST[n.isbn] === 0).sort((a, b) => a.no - b.no)
+  return BK.nights.filter(n => cvHas(n) || ((!n.isbn || CVST[n.isbn] === 0) && !tlCov(n)))   // 年表の画像で足りる本は出さない
+    .sort((a, b) => a.no - b.no)
     .map(n => ({id: cvKey(n), y: Math.floor((n.no - 1) / 100) * 100 + 1 + '夜〜', n, key: (n.no + '夜 ' + n.title + ' ' + n.author + ' ' + (n.hen || '')).toLowerCase()}));
 }
 // まだ確かめていない ISBN の書影を、国立国会図書館サーチ → openBD の順に確かめる
@@ -2129,7 +2133,7 @@ function fillCovers(root){
   (root || document).querySelectorAll('img[data-ucv]:not(.done)').forEach(async im => {
     im.classList.add('done');
     try { const u = await uimgURL(im.dataset.ucv); if (u){ im.src = u; return; } } catch(x){}
-    if (im.dataset.isbn){ im.removeAttribute('data-ucv'); im.src = ndlCover(im.dataset.isbn); }
+    if (im.dataset.isbn && !im.dataset.tried){ im.removeAttribute('data-ucv'); im.src = ndlCover(im.dataset.isbn); }
     else im.closest('.bcov') && im.closest('.bcov').classList.add('none');
   });
 }
@@ -2138,7 +2142,7 @@ const confirmRm = id => { const b = document.querySelector(`[data-irm="${id}"]`)
 async function pullRemote(){
   if (!tok()) return;
   try { const hd = await headSha(); REMOTE = await readRemote(hd); store.set('jsel-remote', JSON.stringify(REMOTE));
-    try { const kv = o => Object.keys(o).filter(k => k.startsWith('夜')).map(k => k + o[k].at).sort().join();
+    try { const kv = o => Object.keys(o).filter(k => k.startsWith('夜')).map(k => k + o[k].at).sort().join() + (BK ? BK.nights.map(tlCov).join() : '');
       const was = kv(UIMG); UIMG = await readIdx(hd); store.set('jimg-idx', JSON.stringify(UIMG));
       if (BK && kv(UIMG) !== was) buildBk(); } catch(x){}
     Object.keys(PEND).forEach(id => { const r = REMOTE[id]; if (r && r.v === PEND[id].v && (r.url || '') === (PEND[id].url || '')) delete PEND[id]; });
@@ -2171,21 +2175,31 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // bunkai.json：前文（bunkai/分解.md）と夜ごとの記録（bunkai/nights.json）。書影は国立国会図書館サーチ（ISBN）、出なければ openBD。
 let BK = null;
 const ndlCover = isbn => `https://ndlsearch.ndl.go.jp/thumbnail/${isbn}.jpg`;
+const TLSRC = '書影：年表の画像（自分用・非公開）';
+function coverNone(img){   // ISBN で出なければ、年表の同じ本の画像 → それも無ければ文字だけ
+  const id = img.dataset.tl;
+  if (id && !img.dataset.ucv){ img.dataset.ucv = id; img.dataset.tried = 1; img.classList.remove('done');
+    const cap = img.closest('figure') && img.closest('figure').querySelector('.csrc'); if (cap) cap.textContent = TLSRC;
+    fillCovers(img.parentNode); return; }
+  img.closest('.bcov') && img.closest('.bcov').classList.add('none');
+}
 function coverFallback(img){
-  if (img.dataset.ucv) return;   // 添付の書影は fillCovers が読む
-  const isbn = img.dataset.isbn; if (!isbn || img.dataset.tried){ if (isbn) cvSet(isbn, 0); img.closest('.bcov') && img.closest('.bcov').classList.add('none'); return; }
+  if (img.dataset.ucv) return;   // 添付の書影・年表の画像は fillCovers が読む
+  const isbn = img.dataset.isbn; if (!isbn || img.dataset.tried){ if (isbn) cvSet(isbn, 0); coverNone(img); return; }
   img.dataset.tried = 1;
   fetch('https://api.openbd.jp/v1/get?isbn=' + isbn).then(r => r.json()).then(a => {
     const c = a && a[0] && a[0].summary && a[0].summary.cover;
     if (c){ img.src = c; const cap = img.closest('figure') && img.closest('figure').querySelector('.csrc'); if (cap) cap.textContent = `書影：openBD（版元ドットコム）ISBN ${isbn}`; }
-    else { cvSet(isbn, 0); img.closest('.bcov') && img.closest('.bcov').classList.add('none'); }
-  }).catch(() => img.closest('.bcov') && img.closest('.bcov').classList.add('none'));
+    else { cvSet(isbn, 0); coverNone(img); }
+  }).catch(() => coverNone(img));
 }
+const tlOnly = n => (!n.isbn || CVST[n.isbn] === 0) && !!tlCov(n);   // ISBN の書影が無いと分かっている本
 const coverImg = (n, cls) => cvHas(n) && (UIMG[cvKey(n)] || tok())
   ? `<img class="${cls}" data-ucv="${cvKey(n)}"${n.isbn ? ` data-isbn="${n.isbn}"` : ''} alt="${esc(n.title)} の書影（添付）" referrerpolicy="no-referrer" onerror="coverFallback(this)" onload="this.dataset.ucv||cvSet(this.dataset.isbn,1)">`
-  : n.isbn ? `<img class="${cls}" src="${ndlCover(n.isbn)}" data-isbn="${n.isbn}" alt="${esc(n.title)} の書影" loading="lazy" referrerpolicy="no-referrer" onerror="coverFallback(this)" onload="cvSet(this.dataset.isbn,1)">` : '';
-const hasCov = n => !!(n.isbn || (cvHas(n) && (UIMG[cvKey(n)] || tok())));
-const cvSrc = n => cvHas(n) && (UIMG[cvKey(n)] || tok()) ? '書影：添付画像（自分用・非公開）' : `書影：国立国会図書館サーチ ISBN ${n.isbn}`;
+  : tlOnly(n) ? `<img class="${cls}" data-ucv="${tlCov(n)}" alt="${esc(n.title)} の書影（年表の画像）">`
+  : n.isbn ? `<img class="${cls}"${tlCov(n) ? ` data-tl="${tlCov(n)}"` : ''} src="${ndlCover(n.isbn)}" data-isbn="${n.isbn}" alt="${esc(n.title)} の書影" loading="lazy" referrerpolicy="no-referrer" onerror="coverFallback(this)" onload="this.dataset.ucv||cvSet(this.dataset.isbn,1)">` : '';
+const hasCov = n => !!(n.isbn || tlCov(n) || (cvHas(n) && (UIMG[cvKey(n)] || tok())));
+const cvSrc = n => cvHas(n) && (UIMG[cvKey(n)] || tok()) ? '書影：添付画像（自分用・非公開）' : tlOnly(n) ? TLSRC : `書影：国立国会図書館サーチ ISBN ${n.isbn}`;
 function loadBk(){
   if (BK) return Promise.resolve();
   ['#bk', '#yo'].forEach(q => $(q).innerHTML = '<div class="placeholder">読み込み中…</div>');
@@ -2266,7 +2280,7 @@ function yomi(t){
 }
 // 夜の詳細の書影：出ない本は「書影を添付」の枠を出し、押すとその場で端末の画像を選べる。添付した書影は押すと差し替え
 function bkCovFig(n){
-  const k = cvKey(n), busy = uBusy[k], mine = !!UIMG[k];
+  const k = cvKey(n), busy = uBusy[k], mine = !!UIMG[k] || tlOnly(n);
   const add = `<button class="cvadd" data-cvadd="${k}"${busy ? ' disabled' : ''}><b>＋</b>${busy ? esc(busy) : '書影を添付'}<small>端末の画像を選ぶ</small></button>`;
   if (!hasCov(n) || busy) return `<figure class="bfig bcov big empty">${add}</figure>`;
   return `<figure class="bfig bcov big${mine ? ' mine' : ''}" data-cvk="${k}">${coverImg(n, '')}${add}<figcaption>【引用】${esc(n.author)}『${esc(n.title)}』<span class="csrc">${cvSrc(n)}</span>${mine ? '<span class="csrc">押すと差し替え</span>' : ''}</figcaption></figure>`;
