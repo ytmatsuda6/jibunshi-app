@@ -1890,7 +1890,7 @@ function buildBk(){
     'yr-d': (a, b) => (yr(b) ?? -1e9) - (yr(a) ?? -1e9) || b.no - a.no, 'yr-a': (a, b) => (yr(a) ?? 1e9) - (yr(b) ?? 1e9) || a.no - b.no}[YS];
   if (cmp) L = L.slice().sort(cmp);
   const sl = (YSORTS.find(x => x[0] === YS) || YSORTS[0])[1];
-  h = `<div class="ph"><h2 class="yh2"><button id="ytog" aria-expanded="${YOPEN}">夜　${YH === 'all' ? '' : esc(YH) + '　'}${L.length} / ${last}夜<span class="ys">${esc(sl)}</span><span class="yv">${YOPEN ? '▴' : '▾'}</span></button></h2>
+  h = `<div class="ph"><h2 class="yh2"><button id="ytog" aria-expanded="${YOPEN}">千夜千冊　${YH === 'all' ? '' : esc(YH) + '　'}${L.length} / ${last}夜<span class="ys">${esc(sl)}</span><span class="yv">${YOPEN ? '▴' : '▾'}</span></button></h2>
     <div class="ybar"${YOPEN ? '' : ' hidden'}>${yoBar(N)}</div>${L.length ? '' : '<p style="color:var(--gray)">この篇の夜は、まだ分解していません。</p>'}<div class="bgrid">`;
   L.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(n.hen || '')}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
   h += `</div><div class="foot">出典：松岡正剛「千夜千冊」（<a href="https://1000ya.isis.ne.jp/" target="_blank" rel="noopener">1000ya.isis.ne.jp</a>）の才事記・セイゴオほんほん・各夜を、自分史の考えで要約し論じたもの。松岡の文の引用は短い語句に限り、出所の夜を示す。／ 更新 ${esc(D.built)}</div></div>`;
