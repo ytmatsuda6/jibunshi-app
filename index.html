@@ -41,7 +41,24 @@ header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px
 .hw{font-size:21px;font-weight:700;color:#8a857d;letter-spacing:.04em;border-bottom:2px solid transparent;padding:0 0 2px;line-height:1;transition:color .2s}
 .hw.on{color:#fff}
 .hw.hno{font-size:18px;padding:0 1px 2px;margin:0 1px}
-.tab.hid{display:none}
+/* 上の「分解の決議」：分解・決議・の を押すと、本文を画面いっぱいに重ねて開く（タブにはしない）。「の」は左＝分解・右＝決議の見開き */
+.ketsu{touch-action:none;user-select:none;-webkit-user-select:none}
+.hw.off{color:#8a857d}
+body.over header{padding-bottom:10px}
+body.over .ttl{color:#8a857d}
+body.over .tabs,body.over #tools,body.over #view-home,body.over main > .view{display:none !important}
+body[data-over="bk"] main > #view-bk,body[data-over="phil"] main > #view-phil,body[data-over="both"] main > #view-bk,body[data-over="both"] main > #view-phil{display:flex !important}
+body.over main{animation:ovin .24s ease-out}
+@keyframes ovin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+body[data-over="both"] #view-bk{order:1;border-right:3px solid var(--ink)}
+body[data-over="both"] #view-phil{order:2}
+body.over .side{order:3}
+@media (max-width:699px){   /* 狭い画面の見開きは1面ずつ。横になぞるとめくれる */
+  body[data-over="both"] main{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+  body[data-over="both"] main::-webkit-scrollbar{display:none}
+  body[data-over="both"] main > .view{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+  body[data-over="both"] #view-bk{border-right:0}
+}
 .sp{flex:1}
 /* スタート画面（home）：タブは「自分史」にしまい、くじで引いた作品の詳細とリンクだけを出す */
 .ttl{color:#8a857d;border-bottom:2px solid transparent;padding-bottom:2px;transition:color .2s}
@@ -366,7 +383,8 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
   .yr{grid-template-columns:74px 1fr}
   .yr>h3{padding-left:22px}
   .cen{padding-left:22px}
-  #view-phil .side{display:none}
+  body.over .side{display:flex !important}
+  body.over .side:has(> .placeholder){display:none !important}   /* 重ねて開いている間は、詳細を開いたときだけ右に出す */
 }
 
 /* ---------- 選別（追加作品 要／不要・☆→★・リンクなし） ---------- */
@@ -565,14 +583,12 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <body>
 <header>
   <div class="hrow">
-    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・夜・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2026</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button><button class="hw hno" id="hno" aria-label="分解と決議のタブを一度に出す・しまう">の</button><button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
+    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・千夜千冊・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2026</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解の本文を開く・閉じる">分解</button><button class="hw hno" id="hno" aria-label="分解と決議を見開きで開く・閉じる">の</button><button class="hw" data-t="phil" aria-label="決議の本文を開く・閉じる">決議</button></span></div>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
     <button class="tab" role="tab" aria-selected="false" data-v="geo">直観力</button>
-    <button class="tab hid" role="tab" aria-selected="false" data-v="phil">決議</button>
-    <button class="tab hid" role="tab" aria-selected="false" data-v="bk">分解</button>
-    <button class="tab" role="tab" aria-selected="false" data-v="yo">夜</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="yo">千夜千冊</button>
     <button class="tab" role="tab" aria-selected="false" data-v="sel">選別</button>
   </div>
 </header>
@@ -633,7 +649,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   </section>
   <section class="view" id="view-yo"><div class="col">
     <div class="vtools"><div class="search"><span aria-hidden="true">⌕</span>
-      <input id="yoq" type="search" placeholder="夜の中を検索（書名・著者・夜・篇）" autocomplete="off" enterkeyhint="search"><span class="tq" id="yon"></span></div></div>
+      <input id="yoq" type="search" placeholder="千夜千冊の中を検索（書名・著者・夜・篇）" autocomplete="off" enterkeyhint="search"><span class="tq" id="yon"></span></div></div>
     <div class="scroll" id="yo"></div></div>
   </section>
   <section class="view" id="view-sel"><div class="col">
@@ -844,6 +860,7 @@ list.addEventListener('click', e => { const c = e.target.closest('.cen'); if (!c
 // 上へなぞると世紀の数字が出て（押すとその世紀へ）、下へなぞるとしまう。押すと横書きに戻る
 // 帯を1回押すと縦書き・横書きの切り替え、2回続けて押すと「年表　n件」（絞り込み）を出す・しまう
 let bandT = 0;
+let OV = '';   // 重ねて開いている本文：'' | 'bk'（分解） | 'phil'（決議） | 'both'（見開き）
 function toggleLopen(){ document.body.classList.toggle('lopen'); }
 function tapBand(){
   if (bandT){ clearTimeout(bandT); bandT = 0; toggleLopen(); return; }
@@ -1077,11 +1094,13 @@ function kujiShow(d){   // d 枚ぶん進む（負なら戻る）
   fillUimgs();
 }
 function setHome(on){
+  if (on && OV) closeOver(false);
   document.body.classList.toggle('home', on); $('#ttl').setAttribute('aria-expanded', !on);
   if (on){ hide(); kujiShow(KUJI.bag.length ? 1 : 0); }
   else { try { indNow(); } catch(x){} }
 }
 $('#ttl').addEventListener('click', () => {
+  if (OV){ closeOver(); return; }   // 分解・決議を重ねて開いているときは、閉じて元の画面へ
   if (document.body.classList.contains('home')){ setHome(false); const t = store.get('jt') || 'list'; goTab(t); }
   else setHome(true);
 });
@@ -2046,7 +2065,7 @@ function buildBk(){
     });
   }
   $('#bk').innerHTML = h + '</div>' + BKLEGAL + LEGAL;
-  // 夜のタブ：分解した夜の一覧だけ
+  // 千夜千冊のタブ（旧「夜」）：分解した夜の一覧だけ。見出しは、いまある夜の数だけ（追いつけば千夜千冊と同じ数になる）
   const yr = n => {   // 初版年を数にする（「前4世紀後半」のような紀元前・世紀の書き方も並べられるように）
     const f = String(n.first || ''), bc = /^前|紀元前/.test(f), c = f.match(/(\d+)世紀/), y = f.match(/\d{1,4}/);
     if (c) return (bc ? -1 : 1) * ((+c[1] - 1) * 100 + 50);
@@ -2055,15 +2074,14 @@ function buildBk(){
   const cmp = {add: null, 'no-d': (a, b) => b.no - a.no, 'no-a': (a, b) => a.no - b.no,
     'yr-d': (a, b) => (yr(b) ?? -1e9) - (yr(a) ?? -1e9) || b.no - a.no, 'yr-a': (a, b) => (yr(a) ?? 1e9) - (yr(b) ?? 1e9) || a.no - b.no}[YS];
   if (cmp) L = L.slice().sort(cmp);
-  const sl = (YSORTS.find(x => x[0] === YS) || YSORTS[0])[1];
-  h = `<div class="ph"><div class="yhead"><h2 class="yh2"><button id="ytog" aria-expanded="${YOPEN}">千夜千冊　${YH === 'all' ? '' : esc(YH) + '　'}${L.length} / ${last}夜<span class="ys">${esc(sl)}</span><span class="yv">${YOPEN ? '▴' : '▾'}</span></button></h2>
+  h = `<div class="ph"><div class="yhead"><h2 class="yh2"><button id="ytog" aria-expanded="${YOPEN}">${YH === 'all' ? '' : esc(YH) + '　'}${L.length}夜<span class="ys"></span><span class="yv">${YOPEN ? '▴' : '▾'}</span></button></h2>
     <div class="ybar"${YOPEN ? '' : ' hidden'}>${yoBar(N)}</div></div>${L.length ? '' : '<p style="color:var(--gray)">この篇の夜は、まだ分解していません。</p>'}<div class="bgrid">`;
   L.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(n.hen || '')}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
   h += `</div><div class="foot">出典：松岡正剛「千夜千冊」（<a href="https://1000ya.isis.ne.jp/" target="_blank" rel="noopener">1000ya.isis.ne.jp</a>）の才事記・セイゴオほんほん・各夜を、自分史の考えで要約し論じたもの。松岡の文の引用は短い語句に限り、出所の夜を示す。／ 更新 ${esc(D.built)}</div></div>`;
   $('#yo').innerHTML = h + BKLEGAL + LEGAL;
   fillCovers();
 }
-// 夜のタブ：篇で絞る・並べ替える（端末に覚える）
+// 千夜千冊のタブ：篇で絞る・並べ替える（端末に覚える）
 let YH = store.get('yhen') || 'all', YS = store.get('ysort') || 'add', YOPEN = false;   // 篇と並べ替えは見出し「夜　n / 1862夜」に格納し、押すと開く
 const YSORTS = [['add', '追加順'], ['no-d', '夜 新→古'], ['no-a', '夜 古→新'], ['yr-d', '初版 新→古'], ['yr-a', '初版 古→新']];
 function yoBar(N){
@@ -2141,9 +2159,9 @@ function bkRedetail(){ const box = wide() ? $('#side') : ($('#sheet').classList.
   const n = BK && BK.nights.find(x => x.no === BKCUR); if (!n) return; const d = box.querySelector('.dbody'), st = d ? d.scrollTop : 0; box.innerHTML = bkDetail(n); fillCovers(box); const d2 = box.querySelector('.dbody'); if (d2) d2.scrollTop = st; }
 document.addEventListener('click', ev => {
   const c = ev.target.closest('.bcard,.bopen'); if (c && BK){ ev.preventDefault(); openBk(c.dataset.no); return; }
-  const pr = ev.target.closest('.pref'); if (pr){ ev.preventDefault(); hide(); goTab('phil');
+  const pr = ev.target.closest('.pref'); if (pr){ ev.preventDefault(); hide(); overTo('phil');
     const d = $('#note' + pr.dataset.n); if (d){ d.open = true; $('#phil').scrollTop = d.offsetTop - 34; d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } return; }
-  const r = ev.target.closest('.bref'); if (r && BK){ ev.preventDefault(); hide(); if (!$('#view-bk').classList.contains('on')) goTab('bk'); if (wide()) $('#side').innerHTML = PH;
+  const r = ev.target.closest('.bref'); if (r && BK){ ev.preventDefault(); hide(); overTo('bk'); if (wide()) $('#side').innerHTML = PH;
     const d = $('#bnote' + r.dataset.n); if (!d) return; d.open = true; $('#bk').scrollTop = d.offsetTop - 34;
     d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); }
 });
@@ -2398,17 +2416,18 @@ function yoSetZ(z, py){
 // ---------- タブ ----------
 function goTab(v, dragging){
   if (v === 'chok' || v === 'hik') v = 'geo';   // 直感・比較は直観力の中へ移した
+  if (v === 'phil' || v === 'bk'){ openOver(v); return; }   // 分解・決議はタブではなく、重ねて開く
+  if (OV) closeOver(false);
   if (document.body.classList.contains('home')) setHome(false);   // タブを開くと、スタート画面のくじは消える
-  if (v === 'phil' || v === 'bk') reveal(v, true);   // 隠れているタブは、開くときに出す
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
   if (!dragging) try { indTo(v); } catch(x){}
-  ['list','chok','hik','geo','phil','bk','yo','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
+  ['list','chok','hik','geo','yo','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
   if (v === 'list') requestAnimationFrame(railCur);   // 隠れていた間に測った世紀の帯を、見えてから合わせ直す
   $('#tools').style.display = v === 'list' ? '' : 'none';
-  $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo' || v === 'bk' || v === 'yo') ? '' : 'none';
+  $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo' || v === 'yo') ? '' : 'none';
   if (wide()) $('#side').innerHTML = PH;
   hide();
-  if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo(); if (v === 'sel') buildSel(); if (v === 'bk' || v === 'yo') loadBk();
+  if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo(); if (v === 'sel') buildSel(); if (v === 'yo') loadBk();
   store.set('jt', v);
 }
 let tabTap = {v: '', t: 0};
@@ -2424,28 +2443,54 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => 
 // タブの下線：選んだタブへすべって動く。タブの列の上を指で横になぞると、下線が指についてきて、
 // 通り過ぎたタブへその場で切り替わる（指を離すと、いちばん近いタブに下線が収まる）。
 const TABS = document.querySelector('.tabs'), TALL = [...document.querySelectorAll('.tab')];
-let TBS = TALL.filter(t => !t.classList.contains('hid'));   // 見えているタブだけ（下線・なぞり）
-// 上の「分解の決議」：「分解」「決議」を押すと、隠れていた分解・決議のタブが出て開く。もう一度押すと隠れる
-function reveal(v, on){
-  const t = TALL.find(b => b.dataset.v === v); if (!t) return;
-  t.classList.toggle('hid', !on); document.querySelector(`.hw[data-t="${v}"]`).classList.toggle('on', on);
-  TBS = TALL.filter(b => !b.classList.contains('hid'));
-  const sh = JSON.parse(store.get('jshow') || '[]').filter(x => x !== v); if (on) sh.push(v); store.set('jshow', JSON.stringify(sh));
-  const both = ['bk','phil'].every(x => !TALL.find(b => b.dataset.v === x).classList.contains('hid')); $('#hno').classList.toggle('on', both);
-  requestAnimationFrame(() => indNow());
+const TBS = TALL;
+// 上の「分解の決議」：「分解」「決議」を押すと本文を画面いっぱいに重ねて開き、「の」は左＝分解・右＝決議の見開きで開く。
+// 同じ所をもう一度押す（または「自分史」・Esc）と閉じて、開く前の画面（タブかくじ）へ戻る。
+let OVB = null;   // 開く前の画面の覚え（くじだったか・右の詳細・年表などの位置）
+const OVS = ['list', 'geo', 'yo', 'sel', 'home'];
+function ovMark(){   // 上の文字：開いている面だけ濃くする。狭い画面の見開きでは、いま見えている面を濃く
+  const m = document.querySelector('main'), paged = OV === 'both' && m.scrollWidth > m.clientWidth + 10, cur = paged ? (m.scrollLeft > m.clientWidth / 2 ? 'phil' : 'bk') : '';
+  document.querySelectorAll('.hw').forEach(b => { const v = b.dataset.t || 'both';
+    b.classList.toggle('on', OV === 'both' || OV === v); b.classList.toggle('off', !!cur && !!b.dataset.t && b.dataset.t !== cur);
+    b.setAttribute('aria-pressed', OV === v); });
 }
-// 「の」：分解・決議の両方を一度に出す（両方出ていれば両方しまう）
-$('#hno').addEventListener('click', () => {
-  const sh = ['bk','phil'].map(x => TALL.find(b => b.dataset.v === x));
-  if (sh.every(t => !t.classList.contains('hid'))){ const cur = sh.some(t => t.getAttribute('aria-selected') === 'true'); reveal('bk', false); reveal('phil', false); if (cur) goTab('yo'); }
-  else { reveal('phil', true); reveal('bk', true); const cur = sh.find(t => t.getAttribute('aria-selected') === 'true'); goTab(cur ? cur.dataset.v : 'bk'); }
-});
-document.querySelectorAll('.hw[data-t]').forEach(b => b.addEventListener('click', () => {
-  const v = b.dataset.t, t = TALL.find(x => x.dataset.v === v);
-  if (t.classList.contains('hid')) goTab(v);
-  else { const cur = t.getAttribute('aria-selected') === 'true'; reveal(v, false); if (cur) goTab('yo'); }
-}));
-try { JSON.parse(store.get('jshow') || '[]').forEach(v => reveal(v, true)); } catch(e){}
+function openOver(v){
+  hide(); const B = document.body, side = $('#side');
+  if (!OV){
+    OVB = {home: B.classList.contains('home'), side: [...side.childNodes], srch: B.classList.contains('srch'), pos: OVS.map(k => $('#' + k)).filter(Boolean).map(e => [e, e.scrollTop, e.scrollLeft])};
+    B.classList.remove('home', 'srch');
+  }
+  side.innerHTML = PH; OV = v; B.classList.add('over'); B.dataset.over = v;
+  const m = document.querySelector('main'); m.style.animation = 'none'; void m.offsetWidth; m.style.animation = ''; m.scrollLeft = 0;
+  ovMark(); return loadBk();
+}
+function closeOver(back = true){
+  if (!OV) return; const B = document.body, o = OVB || {}; OV = ''; OVB = null; hide();
+  B.classList.remove('over', 'srch'); delete B.dataset.over; document.querySelector('main').scrollLeft = 0; ovMark();
+  $('#side').replaceChildren(...(o.side || []));
+  if (back && o.home) B.classList.add('home'); else $('#ttl').setAttribute('aria-expanded', true);
+  B.classList.toggle('srch', !!(back && o.srch));
+  (o.pos || []).forEach(([e, t, l]) => { e.scrollTop = t; e.scrollLeft = l; });
+  requestAnimationFrame(() => { if (!B.classList.contains('home')) { indNow(); if ($('#view-list').classList.contains('on')) railCur(); } });
+}
+// 本文の中の＊N から、分解・決議の面へ移る（見開きのときは、その面へめくる）
+function overTo(v){
+  if (OV !== 'both'){ if (OV !== v) openOver(v); return; }
+  const m = document.querySelector('main'); if (m.scrollWidth > m.clientWidth + 10) m.scrollLeft = v === 'phil' ? m.clientWidth : 0;
+}
+document.querySelector('main').addEventListener('scroll', e => { if (OV === 'both' && e.target === e.currentTarget) ovMark(); });
+window.addEventListener('resize', () => { if (OV) ovMark(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && OV) closeOver(); });
+(function(){   // 「分解の決議」の文字を下へなぞると検索欄が出る（上へなぞるとしまう）。押すと開く・閉じる
+  const K = document.querySelector('.ketsu'); let x0 = 0, y0 = null, mv = false;
+  K.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; mv = false; });
+  window.addEventListener('pointermove', e => { if (y0 === null || mv) return; const dy = e.clientY - y0;
+    if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(e.clientX - x0) * 1.3){ mv = true; if (OV) showSearch(dy > 0); } });
+  const up = () => { y0 = null; }; window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  K.addEventListener('click', e => { const b = e.target.closest('.hw'); if (!b) return; if (mv){ mv = false; return; }
+    const v = b.dataset.t || 'both'; OV === v ? closeOver() : openOver(v); });
+})();
+if (['phil', 'bk'].includes(store.get('jt'))) store.set('jt', 'list');   // 以前の「分解・決議のタブ」の覚えは年表に読み替える
 const tabInd = document.createElement('i'); tabInd.className = 'tabind'; TABS.appendChild(tabInd);
 let tabsMoved = false;
 // タブは見えている数で横幅を等分し、端から端まで並ぶ。下線の幅は文字の幅
@@ -2467,7 +2512,7 @@ TABS.addEventListener('pointerdown', e => {
 // タブの上を下へなぞると検索欄が出る（上へなぞるとしまう）。ふだん検索欄はしまっておく（文字が入っている欄は出したまま）
 function showSearch(on){
   document.body.classList.toggle('srch', on);
-  if (on){ const inp = $('#view-list').classList.contains('on') ? $('#q') : document.querySelector('.view.on .search input'); if (inp) setTimeout(() => inp.focus({preventScroll: true}), 60); }
+  if (on){ const inp = OV ? $(OV === 'phil' ? '#phq' : '#bkq') : $('#view-list').classList.contains('on') ? $('#q') : document.querySelector('.view.on .search input'); if (inp) setTimeout(() => inp.focus({preventScroll: true}), 60); }
 }
 document.addEventListener('input', e => { const b = e.target.closest('.search'); if (b) b.classList.toggle('has', !!e.target.value); });
 document.addEventListener('click', e => { const c = e.target.closest('.search .clr'); if (c) setTimeout(() => c.closest('.search').classList.remove('has'), 0); });
@@ -2517,7 +2562,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   if (store.get('jtate') === '1'){ list.classList.add('tate'); $('#view-list').classList.add('tate'); }
   if (hy && $('#y' + hy[1])) lset(yStart($('#y' + hy[1])));
   else if (store.get(isTate() ? 'jyx' : 'jy')) lset(+store.get(isTate() ? 'jyx' : 'jy'));
-  if (['phil','chok','hik','geo','sel','bk','yo'].includes(store.get('jt'))) goTab(store.get('jt'));   // chok・hik は goTab が幾何学へ
+  if (['chok','hik','geo','sel','yo'].includes(store.get('jt'))) goTab(store.get('jt'));   // chok・hik は goTab が幾何学へ
   if (!hy) setHome(true);   // 開くたびに、まずスタート画面（くじ）
   railCur(); pullRemote();
 }).catch(() => { $('#list').innerHTML = '<div class="placeholder">データを読み込めませんでした</div>'; });
