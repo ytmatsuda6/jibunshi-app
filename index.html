@@ -43,7 +43,9 @@ header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px
 /* スタート画面（home）：タブは「自分史」にしまい、くじで引いた作品の詳細とリンクだけを出す */
 .ttl{color:#fff;border-bottom:2px solid transparent;padding-bottom:2px}
 .ttl[aria-expanded=true]{border-bottom-color:#fff}
-.yrs{display:inline-block;align-self:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;padding:6px 0;border-bottom:1px dotted #8a857d;transition:transform .2s}
+.yrs{display:inline-block;align-self:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;padding:6px 0;position:relative;transition:transform .2s}
+.yrs::after{content:'';position:absolute;left:-12px;right:-12px;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#e6e1d8 var(--gx,50%),transparent);opacity:0;transition:opacity .25s}
+.yrs.drag::after{opacity:1}
 .yrs .ya{display:inline-block;color:#8a857d;margin:0 4px;font-size:13px}
 body.home header{padding-bottom:10px}
 body.home .tabs,body.home #tools,body.home main > .view,body.home .side{display:none !important}
@@ -814,12 +816,12 @@ $('#home').addEventListener('click', e => {
 // 「1433 — 2026」を左右になぞると、くじを引き直す（右へ＝次の札、左へ＝前の札。押すだけでも次の札）
 (function(){
   const Y = $('#yrs'); let x0 = null, moved = false;
-  Y.addEventListener('pointerdown', e => { x0 = e.clientX; moved = false; try { Y.setPointerCapture(e.pointerId); } catch(x){} });
-  Y.addEventListener('pointermove', e => { if (x0 === null) return; const dx = e.clientX - x0; Y.style.transform = `translateX(${Math.max(-40, Math.min(40, dx / 2))}px)`;
+  Y.addEventListener('pointerdown', e => { x0 = e.clientX; moved = false; Y.classList.add('drag'); Y.style.setProperty('--gx', '50%'); try { Y.setPointerCapture(e.pointerId); } catch(x){} });
+  Y.addEventListener('pointermove', e => { if (x0 === null) return; const dx = e.clientX - x0; Y.style.transform = `translateX(${Math.max(-8, Math.min(8, dx / 4))}px)`; Y.style.setProperty('--gx', Math.max(10, Math.min(90, 50 + dx / 2)) + '%');   // なぞる向きへ光が寄る
     if (Math.abs(dx) > 48){ moved = true; x0 = e.clientX; if (!document.body.classList.contains('home')) setHome(true); kujiShow(dx > 0 ? 1 : -1); } });
-  const up = () => { if (x0 === null) return; x0 = null; Y.style.transform = '';
+  const up = () => { Y.classList.remove('drag'); if (x0 === null) return; x0 = null; Y.style.transform = '';
     if (!moved){ if (!document.body.classList.contains('home')) setHome(true); else kujiShow(1); } };
-  Y.addEventListener('pointerup', up); Y.addEventListener('pointercancel', () => { x0 = null; Y.style.transform = ''; });
+  Y.addEventListener('pointerup', up); Y.addEventListener('pointercancel', () => { x0 = null; Y.style.transform = ''; Y.classList.remove('drag'); });
 })();
 
 // ---------- 哲学 ----------
