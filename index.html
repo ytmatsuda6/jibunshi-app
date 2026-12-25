@@ -2091,7 +2091,7 @@ let YH = new Set(), YS = store.get('ysort2') || 'no-a', YOPEN = false;   // 並�
 try { YH = new Set(JSON.parse(store.get('yhens') || '[]')); } catch(e){}
 const henS = h => h.replace(/篇$/, '').replace(/^番外録$/, '番外');
 const henList = N => BK.hens && BK.hens.length ? BK.hens : [...new Set(N.map(n => n.hen))];
-const YSORTS = [['no-a', '1→最新'], ['no-d', '最新→1'], ['yr-a', '古→新'], ['yr-d', '新→古'], ['add', '追加順']];
+const YSORTS = [['no-a', '1→最新'], ['no-d', '←最新'], ['yr-a', '古→新'], ['yr-d', '古←新'], ['add', '追加順']];
 function yoBar(N){
   const hens = henList(N);
   const cnt = h => N.filter(n => n.hen === h).length;
