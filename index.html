@@ -109,6 +109,18 @@ main{flex:1;display:flex;min-height:0;position:relative}
 
 /* 年表 */
 #list{margin-right:var(--rail);--z:1;touch-action:pan-y}
+.cen{cursor:pointer}
+/* 縦書きの年表：左から右へ（vertical-lr）。世紀の見出しは左に貼りつく縦の帯、年は上に正立の数字 */
+#list.tate:not(.gal){writing-mode:vertical-lr;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
+#list.tate:not(.gal) .cen{top:auto;left:0;width:calc(40px*var(--z));box-sizing:border-box;padding:calc(14px*var(--z)) 0;align-items:center}
+#list.tate:not(.gal) .cen small{letter-spacing:0}
+#list.tate:not(.gal) .yr{border-bottom:0;border-right:1px solid var(--lg);grid-template-columns:calc(96px*var(--z)) 1fr}
+#list.tate:not(.gal) .yr>h3{padding:calc(14px*var(--z)) calc(8px*var(--z)) 0;text-orientation:upright;letter-spacing:-.05em;top:auto;left:calc(40px*var(--z));background:var(--paper);z-index:1}
+#list.tate:not(.gal) .yr>ul{padding:0 calc(6px*var(--z)) calc(12px*var(--z))}
+#list.tate:not(.gal) .it{padding:0 calc(4px*var(--z));line-height:1.6}
+#list.tate:not(.gal) .it .au{display:inline-block;margin-left:0;margin-right:0}
+#list.tate:not(.gal) .it .d{text-combine-upright:none}
+#list.tate:not(.gal) .legal{writing-mode:horizontal-tb;width:min(90vw,520px)}
 .cen{position:sticky;top:0;z-index:3;background:var(--ink);color:#fff;display:flex;align-items:baseline;gap:calc(10px*var(--z));
   padding:calc(7px*var(--z)) calc(14px*var(--z));font-weight:700;font-size:calc(15px*var(--z));letter-spacing:.06em}
 .cen small{font-size:calc(11px*var(--z));font-weight:400;color:#bdb8b0;letter-spacing:.06em}
@@ -687,9 +699,25 @@ $('#reset').addEventListener('click', () => { F.clear(); document.querySelectorA
 
 // ---------- 世紀のレール ----------
 const rail = $('#rail'), bubble = $('#bubble'), list = $('#list');
+// 縦書き（世紀の見出しを押すと切り替え）：左から右へ、年が縦の列で並ぶ。位置と送りは横（scrollLeft・offsetLeft）で測る
+const isTate = () => list.classList.contains('tate') && !list.classList.contains('gal');
+const lpos = () => isTate() ? list.scrollLeft : list.scrollTop;
+const lset = v => { if (isTate()) list.scrollLeft = v; else list.scrollTop = v; };
+const lmax = () => isTate() ? list.scrollWidth - list.clientWidth : list.scrollHeight - list.clientHeight;
+const opos = el => isTate() ? el.offsetLeft : el.offsetTop;
+const osz = el => isTate() ? el.offsetWidth : el.offsetHeight;
+const hOff = () => isTate() ? ((list.querySelector('.cen') || {}).offsetWidth || 40) : 40;   // 貼りついた世紀の見出しの分だけずらす
+function setTate(on, keepY){
+  const y = keepY || railYear();
+  list.classList.toggle('tate', on); store.set('jtate', on ? '1' : '');
+  const el = y && $('#y' + y); requestAnimationFrame(() => { lset(el ? Math.max(0, yTop(el) - hOff()) : 0); railCur(); });
+}
+list.addEventListener('click', e => { const c = e.target.closest('.cen'); if (!c) return; let y = c.nextElementSibling; while (y && (y.classList.contains('hid') || !y.classList.contains('yr'))) y = y.nextElementSibling; setTate(!list.classList.contains('tate'), y && y.dataset.y); });
+// パソコンのホイールは、縦書きのときは横へ送る
+list.addEventListener('wheel', e => { if (!isTate() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); list.scrollLeft += e.deltaY; }, {passive: false});
 // 画像だけの並び（年の枠が消える）では、年の位置をその年の最初の画像の位置で測る
-const yTop = y => { if (!list.classList.contains('gal')) return y.offsetTop; const f = y.querySelector('.it:not(.hid)'); return f ? f.offsetTop : 0; };
-const cenTop = c => { let y = c.nextElementSibling; while (y && y.classList.contains('hid')) y = y.nextElementSibling; return y && y.classList.contains('yr') ? Math.max(0, yTop(y) - c.offsetHeight) : 0; };
+const yTop = y => { if (!list.classList.contains('gal')) return opos(y); const f = y.querySelector('.it:not(.hid)'); return f ? f.offsetTop : 0; };
+const cenTop = c => { let y = c.nextElementSibling; while (y && y.classList.contains('hid')) y = y.nextElementSibling; return y && y.classList.contains('yr') ? Math.max(0, yTop(y) - osz(c)) : 0; };
 function railJump(e){
   const spans = [...rail.children].filter(s => s.style.opacity != .25);
   if (!spans.length) return;
@@ -697,7 +725,7 @@ function railJump(e){
   const y = Math.min(Math.max(e.clientY, first.top), last.bottom - 1);
   const k = Math.min(spans.length - 1, Math.floor((y - first.top) / ((last.bottom - first.top) / spans.length)));
   const c = spans[k].dataset.c, el = $('#c' + c);
-  if (el) list.scrollTop = cenTop(el);
+  if (el) lset(cenTop(el));
   bubble.textContent = c + '世紀'; bubble.classList.add('on');
 }
 // 押さえたまま左へずらすと、世紀ごとに飛ぶのをやめ、上下の動きに合わせてゆっくり進む（1/2〜1/16）
@@ -706,18 +734,18 @@ let rx0 = 0, ry = 0, rpos = 0, rfine = false;
 const railSpeed = e => { const d = Math.max(0, rx0 - e.clientX); return d < 24 ? 1 : d < 90 ? 1/4 : d < 160 ? 1/16 : d < 230 ? 1/64 : 1/256; };
 function railYear(){
   const ys = list.querySelectorAll('.yr:not(.hid)'); let y = '';
-  for (const el of ys){ if (yTop(el) > list.scrollTop + 40) break; y = el.dataset.y || el.textContent.trim().slice(0, 4); }
+  for (const el of ys){ if (yTop(el) > lpos() + hOff()) break; y = el.dataset.y || el.textContent.trim().slice(0, 4); }
   return y;
 }
-rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); rx0 = e.clientX; ry = e.clientY; rfine = false; railJump(e); rpos = list.scrollTop; });
+rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); rx0 = e.clientX; ry = e.clientY; rfine = false; railJump(e); rpos = lpos(); });
 rail.addEventListener('pointermove', e => {
   if (!rail.hasPointerCapture(e.pointerId)) return;
   const f = railSpeed(e);
-  if (f === 1 && !rfine){ railJump(e); rpos = list.scrollTop; ry = e.clientY; return; }
+  if (f === 1 && !rfine){ railJump(e); rpos = lpos(); ry = e.clientY; return; }
   rfine = f < 1 || rfine;
-  const max = list.scrollHeight - list.clientHeight, track = rail.getBoundingClientRect().height;
+  const max = lmax(), track = rail.getBoundingClientRect().height;
   rpos = Math.max(0, Math.min(max, rpos + (e.clientY - ry) * f * max / Math.max(1, track)));
-  ry = e.clientY; list.scrollTop = rpos;
+  ry = e.clientY; lset(rpos);
   bubble.textContent = railYear(); bubble.classList.add('on', 'fine');
   stretch(bubble, rx0 - e.clientX, f, 16);   // 速さの数字は出さず、年の札が左へ伸びて速さが変わったことを伝える
 });
@@ -725,10 +753,10 @@ const railEnd = () => { rfine = false; setTimeout(() => { bubble.classList.remov
 rail.addEventListener('pointerup', railEnd); rail.addEventListener('pointercancel', railEnd);
 function railCur(){
   const cs = [...document.querySelectorAll('#list .cen:not(.hid)')]; let cur = cs[0];
-  for (const c of cs){ if (cenTop(c) <= list.scrollTop + 4) cur = c; else break; }
+  for (const c of cs){ if (cenTop(c) <= lpos() + 4) cur = c; else break; }
   rail.querySelectorAll('span').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
 }
-let st; list.addEventListener('scroll', () => { railCur(); clearTimeout(st); st = setTimeout(() => store.set('jy', list.scrollTop), 300); }, {passive:true});
+let st; list.addEventListener('scroll', () => { railCur(); clearTimeout(st); st = setTimeout(() => store.set(isTate() ? 'jyx' : 'jy', lpos()), 300); }, {passive:true});
 
 // ---------- 詳細 ----------
 // 年表の詳細から、その場で選別する（追加作品＝要／不要、☆→★＝★／外す）。選別タブと同じ記録（decide）に入る
@@ -795,7 +823,7 @@ function show(it, scroll){
   if (scroll){
     if (it.el.classList.contains('hid')){ F.clear(); document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', false)); $('#q').value = ''; apply(); }
     const yr = it.el.closest('.yr');
-    list.scrollTop = Math.max(0, yr.offsetTop - 40);
+    lset(Math.max(0, opos(yr) - hOff()));
   }
   if (wide()){ $('#side').innerHTML = detailHTML(it); $('#side .dbody').scrollTop = 0; }
   else { $('#sheetIn').innerHTML = detailHTML(it); $('#sheet').classList.add('on'); $('#scrim').classList.add('on'); }
@@ -1314,7 +1342,7 @@ function overlay(){
 let sRe = null;
 function refreshList(){
   clearTimeout(sRe); sRe = setTimeout(() => {
-    const L = $("#list"), top = L.scrollTop; overlay(); build(); apply(); L.scrollTop = top;
+    const top = lpos(); overlay(); build(); apply(); lset(top);
   }, 300);
 }
 
@@ -1943,18 +1971,18 @@ function galFill(){
   let z = Math.min(1, Math.max(ZMIN, parseFloat(store.get('jz')) || 1)), d0 = 0, z0 = 1, cy = 0, raf = 0;
   const setZ = (nz, py) => {
     nz = Math.min(1, Math.max(ZMIN, nz)); if (Math.abs(nz - z) < 0.002) return;
-    const r = L.getBoundingClientRect(), y = (py == null ? r.height / 2 : py - r.top), anchor = (L.scrollTop + y) / Math.max(1, L.scrollHeight);
+    const T = isTate(), r = L.getBoundingClientRect(), y = T ? r.width / 2 : (py == null ? r.height / 2 : py - r.top), anchor = (lpos() + y) / Math.max(1, T ? L.scrollWidth : L.scrollHeight);
     z = nz; L.style.setProperty('--z', z.toFixed(3));
-    L.scrollTop = anchor * L.scrollHeight - y;   // 指の間にあった年をその場に残す
+    lset(anchor * (T ? L.scrollWidth : L.scrollHeight) - y);   // 指の間にあった年をその場に残す
     store.set('jz', z.toFixed(3));
   };
   L.style.setProperty('--z', z.toFixed(3));
   window.setDig = (on, py) => {
-    const r = L.getBoundingClientRect(), y = py == null ? r.height / 2 : py - r.top;
-    let yr = null; for (const el of L.querySelectorAll('.yr:not(.hid)')){ if (el.offsetTop > L.scrollTop + y) break; yr = el; }
+    const r = L.getBoundingClientRect(), y = isTate() ? 0 : (py == null ? r.height / 2 : py - r.top);
+    let yr = null; for (const el of L.querySelectorAll('.yr:not(.hid)')){ if (opos(el) > lpos() + y) break; yr = el; }
     DIG = on; store.set('jdig', on ? '1' : ''); L.classList.toggle('dig', on); if (on) setZ(ZMIN, py); apply();
     if (yr){ const el = $('#y' + yr.dataset.y); const t = el && !el.classList.contains('hid') ? el : [...L.querySelectorAll('.yr:not(.hid)')].find(x => +x.dataset.y >= +yr.dataset.y);
-      if (t) L.scrollTop = t.offsetTop - y; }
+      if (t) lset(opos(t) - y); }
     if (navigator.vibrate) try { navigator.vibrate(8); } catch(x){}
   };
   L.classList.toggle('dig', DIG);
@@ -2216,8 +2244,9 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   try { JSON.parse(store.get('jf') || '[]').forEach(f => { F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
   apply();
   const hy = location.hash.match(/^#(\d{4})$/);
-  if (hy && $('#y' + hy[1])) list.scrollTop = $('#y' + hy[1]).offsetTop - 40;
-  else if (store.get('jy')) list.scrollTop = +store.get('jy');
+  if (store.get('jtate') === '1') list.classList.add('tate');
+  if (hy && $('#y' + hy[1])) lset(opos($('#y' + hy[1])) - hOff());
+  else if (store.get(isTate() ? 'jyx' : 'jy')) lset(+store.get(isTate() ? 'jyx' : 'jy'));
   if (['phil','chok','hik','geo','sel','bk','yo'].includes(store.get('jt'))) goTab(store.get('jt'));   // chok・hik は goTab が幾何学へ
   if (!hy) setHome(true);   // 開くたびに、まずスタート画面（くじ）
   railCur(); pullRemote();
