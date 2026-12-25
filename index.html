@@ -499,7 +499,8 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   </section>
   <section class="view" id="view-yo"><div class="col">
     <div class="vtools"><div class="search"><span aria-hidden="true">⌕</span>
-      <input id="yoq" type="search" placeholder="夜の中を検索（書名・著者・夜・篇）" autocomplete="off" enterkeyhint="search"><span class="tq" id="yon"></span></div></div>
+      <input id="yoq" type="search" placeholder="夜の中を検索（書名・著者・夜・篇）" autocomplete="off" enterkeyhint="search"><span class="tq" id="yon"></span></div>
+      <div class="chips" id="yhen"></div><div class="chips" id="ysort"></div></div>
     <div class="scroll" id="yo"></div></div>
   </section>
   <section class="view" id="view-sel"><div class="col">
@@ -1665,12 +1666,36 @@ function buildBk(){
   }
   $('#bk').innerHTML = h + '</div>' + BKLEGAL + LEGAL;
   // 夜のタブ：分解した夜の一覧だけ
-  h = `<div class="ph"><h2>夜　${N.length} / ${last}夜</h2><div class="bgrid">`;
-  N.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(n.hen || '')}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
+  yoBar(N);
+  const yr = n => {   // 初版年を数にする（「前4世紀後半」のような紀元前・世紀の書き方も並べられるように）
+    const f = String(n.first || ''), bc = /^前|紀元前/.test(f), c = f.match(/(\d+)世紀/), y = f.match(/\d{1,4}/);
+    if (c) return (bc ? -1 : 1) * ((+c[1] - 1) * 100 + 50);
+    return y ? (bc ? -1 : 1) * +y[0] : null; };
+  let L = N.filter(n => YH === 'all' || n.hen === YH);
+  const cmp = {add: null, 'no-d': (a, b) => b.no - a.no, 'no-a': (a, b) => a.no - b.no,
+    'yr-d': (a, b) => (yr(b) ?? -1e9) - (yr(a) ?? -1e9) || b.no - a.no, 'yr-a': (a, b) => (yr(a) ?? 1e9) - (yr(b) ?? 1e9) || a.no - b.no}[YS];
+  if (cmp) L = L.slice().sort(cmp);
+  h = `<div class="ph"><h2>夜　${YH === 'all' ? '' : esc(YH) + '　'}${L.length} / ${last}夜</h2>${L.length ? '' : '<p style="color:var(--gray)">この篇の夜は、まだ分解していません。</p>'}<div class="bgrid">`;
+  L.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(n.hen || '')}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
   h += `</div><div class="foot">出典：松岡正剛「千夜千冊」（<a href="https://1000ya.isis.ne.jp/" target="_blank" rel="noopener">1000ya.isis.ne.jp</a>）の才事記・セイゴオほんほん・各夜を、自分史の考えで要約し論じたもの。松岡の文の引用は短い語句に限り、出所の夜を示す。／ 更新 ${esc(D.built)}</div></div>`;
   $('#yo').innerHTML = h + BKLEGAL + LEGAL;
   fillCovers();
 }
+// 夜のタブ：篇で絞る・並べ替える（端末に覚える）
+let YH = store.get('yhen') || 'all', YS = store.get('ysort') || 'add';
+const YSORTS = [['add', '追加順'], ['no-d', '夜 新→古'], ['no-a', '夜 古→新'], ['yr-d', '初版 新→古'], ['yr-a', '初版 古→新']];
+function yoBar(N){
+  const hens = (BK.hens && BK.hens.length ? BK.hens : [...new Set(N.map(n => n.hen))]);
+  const cnt = h => N.filter(n => n.hen === h).length;
+  $('#yhen').innerHTML = `<button class="chip" data-yh="all" aria-pressed="${YH === 'all'}">すべて<b style="margin-left:4px">${N.length}</b></button>` +
+    hens.map(h => `<button class="chip" data-yh="${esc(h)}" aria-pressed="${YH === h}"${cnt(h) ? '' : ' style="opacity:.45"'}>${esc(h)}<b style="margin-left:4px">${cnt(h)}</b></button>`).join('');
+  $('#ysort').innerHTML = YSORTS.map(([k, t]) => `<button class="chip" data-ys="${k}" aria-pressed="${YS === k}">${t}</button>`).join('');
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-yh],[data-ys]'); if (!a || !BK) return;
+  if (a.dataset.yh){ YH = a.dataset.yh; store.set('yhen', YH); } else { YS = a.dataset.ys; store.set('ysort', YS); }
+  buildBk(); $('#yo').scrollTop = 0; const q = $('#yoq').value; if (q) textFilter($('#yo'), q, $('#yon'));
+});
 const BKLEGAL = `<div class="legal">【引用】と示した図は、本文で論じている作品について、著作権法32条に基づき引用しています（図ごとに出所を記載）。書影は国立国会図書館サーチ、または openBD（版元ドットコム）から表示しています。「添付画像」と記した書影は、自分で用意した画像で、非公開のリポジトリにだけ置き、接続した端末でだけ表示します。</div>`;
 // 読みにくい語に読みを振る（bunkai/yomi.json。欄ごとに、その語の初出にだけ。長い語から先に当てる）
 function yomi(t){
