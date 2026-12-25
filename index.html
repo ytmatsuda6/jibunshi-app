@@ -75,7 +75,7 @@ body.home #view-home{display:flex}
 #home details.kr dt{font-weight:700;margin-top:8px}
 #home details.kr dd{margin:0 0 2px}
 #home .hcard{animation:vin .25s ease-out}
-.tabs{display:flex;gap:0;margin:12px -14px 0;overflow-x:auto;scrollbar-width:none;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tabs{display:flex;gap:0;margin:12px -14px 0;overflow-x:auto;scrollbar-width:none;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
 .tab{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;font-size:14px;padding:8px 0 9px;color:#9c978f;border-bottom:3px solid transparent;font-weight:600;transition:color .2s}
 .tab[aria-selected=true]{color:#fff}
 .tab.near{color:#fff}
@@ -374,6 +374,11 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .yh2 .ys{font-size:12px;font-weight:400;opacity:.75;margin-left:auto}
 .yh2 .yv{font-size:12px;opacity:.75}
 .lhead{margin-top:8px}
+body:not(.srch) .search:not(.has){display:none}
+body:not(.srch) #tools .lhead{margin-top:0}
+body:not(.srch) .vtools:not(:has(> :not(.search))):not(:has(.has)){display:none}
+body.srch .search{animation:sdrop .22s ease-out}
+@keyframes sdrop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .lhead button{display:flex;align-items:baseline;gap:10px;width:100%;background:var(--ink);color:#fff;font-size:13px;letter-spacing:.06em;padding:7px 12px;text-align:left}
 .lhead .lt{font-weight:700;font-size:14px;letter-spacing:.08em}
 .lhead #count{font-size:12px;opacity:.85}
@@ -2065,14 +2070,22 @@ function indAt(x){   // 下線の中心を x に置き、幅は両隣のタブ�
 }
 function indTo(v){ const t = TBS.find(b => b.dataset.v === v) || TBS[0]; indAt(tabBox(t).c); t.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); }
 const nearest = x => TBS.reduce((a, t) => Math.abs(tabBox(t).c - x) < Math.abs(tabBox(a).c - x) ? t : a, TBS[0]);
-let tx0 = null, tc0 = 0, tcur = '';
+let tx0 = null, ty0 = 0, tc0 = 0, tcur = '';
 TABS.addEventListener('pointerdown', e => {
-  tx0 = e.clientX; tabsMoved = false;
+  tx0 = e.clientX; ty0 = e.clientY; tabsMoved = false;
   const sel = TBS.find(t => t.getAttribute('aria-selected') === 'true') || TBS[0]; tc0 = tabBox(sel).c; tcur = sel.dataset.v;
 });
-TABS.addEventListener('pointermove', e => {
+// タブの上を下へなぞると検索欄が出る（上へなぞるとしまう）。ふだん検索欄はしまっておく（文字が入っている欄は出したまま）
+function showSearch(on){
+  document.body.classList.toggle('srch', on);
+  if (on){ const inp = $('#view-list').classList.contains('on') ? $('#q') : document.querySelector('.view.on .search input'); if (inp) setTimeout(() => inp.focus({preventScroll: true}), 60); }
+}
+document.addEventListener('input', e => { const b = e.target.closest('.search'); if (b) b.classList.toggle('has', !!e.target.value); });
+document.addEventListener('click', e => { const c = e.target.closest('.search .clr'); if (c) setTimeout(() => c.closest('.search').classList.remove('has'), 0); });
+window.addEventListener('pointermove', e => {
   if (tx0 === null) return;
-  const dx = e.clientX - tx0;
+  const dx = e.clientX - tx0, dy = e.clientY - ty0;
+  if (!tabsMoved && Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx) * 1.3){ tabsMoved = true; tx0 = null; showSearch(dy > 0); setTimeout(() => { tabsMoved = false; }, 0); return; }
   if (!tabsMoved && Math.abs(dx) < 8) return;
   if (!tabsMoved){ tabsMoved = true; TABS.classList.add('drag'); try { TABS.setPointerCapture(e.pointerId); } catch(x){} }
   const bs = TBS.map(tabBox), x = Math.max(bs[0].c, Math.min(bs[bs.length - 1].c, tc0 + dx));
@@ -2084,7 +2097,7 @@ const tabsUp = () => {
   if (tx0 === null) return; tx0 = null; TABS.classList.remove('drag'); TBS.forEach(t => t.classList.remove('near'));
   if (tabsMoved){ indTo(tcur); setTimeout(() => { tabsMoved = false; }, 0); }
 };
-TABS.addEventListener('pointerup', tabsUp); TABS.addEventListener('pointercancel', tabsUp);
+window.addEventListener('pointerup', tabsUp); window.addEventListener('pointercancel', tabsUp);
 const indNow = () => indTo((TBS.find(t => t.getAttribute('aria-selected') === 'true') || TBS[0]).dataset.v);
 window.addEventListener('resize', indNow);
 indNow(); document.fonts && document.fonts.ready.then(indNow);
