@@ -437,11 +437,16 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .bcard .bn{font-weight:700;font-size:calc(13px * var(--yz,1));font-variant-numeric:tabular-nums}
 .bcard .bn small{font-weight:400;color:var(--gray);margin-left:6px}
 .bcard .bt{font-size:calc(14px * var(--yz,1));line-height:1.4;font-weight:600}
-.yh2{padding:0 !important}
-.yh2 button{display:flex;align-items:baseline;gap:10px;width:100%;color:inherit;font:inherit;letter-spacing:inherit;padding:inherit;text-align:left}
-#yo .yh2 button{padding:7px 18px}
-.yh2 .ys{font-size:12px;font-weight:400;opacity:.75;margin-left:auto}
-.yh2 .yv{font-size:12px;opacity:.75}
+/* 千夜千冊の帯：上に留まる2行。上の行＝夜の数と並べ方、下の行＝篇（横幅いっぱいに等分） */
+.yband{position:sticky;top:0;z-index:3;background:var(--ink);color:#bdb8b0;padding:2px 8px 4px}
+.yband button{font-size:12.5px;line-height:1;padding:8px 5px;white-space:nowrap;color:inherit}
+.yband button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
+.yband button.no{color:#6d6862}
+.yr1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.yr1 .yn{font-size:15px;color:#fff;letter-spacing:.06em;padding-left:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.yso{display:flex}.yso button{font-size:11.5px;padding:7px 6px}
+.yr2{display:flex;justify-content:space-between;border-top:1px solid #3a3733;padding-top:3px}
+.yr2 button{flex:1 1 0;padding:10px 0;text-align:center}
 .lhead{margin-top:8px}
 body:not(.srch) .search:not(.has){display:none}
 body:not(.srch) #tools .lhead{margin-top:0}
@@ -486,10 +491,6 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lbar .lsort .lsl:first-child,.lbar .lsort .lbr + .lsl{margin-left:0}
 .lbar .lsort .lbr{flex:0 0 100%;height:0}   /* 「年の中」は行を改める */
 /* 千夜千冊の見出しと絞り込みを一つにまとめて上に留め、スクロールの途中でも開けるようにする */
-.yhead{position:sticky;top:0;z-index:3;background:var(--paper)}
-.yhead .yh2{position:static}
-.ybar{padding:4px 8px 8px;max-height:60vh;overflow-y:auto;border-bottom:1px solid var(--line)}
-.ybar .chips{margin-top:6px;flex-wrap:wrap;overflow:visible}
 .bml ruby rt{font-size:.55em;font-weight:400;color:var(--gray)}
 .bml li{line-height:1.9}
 .bcard .ba{font-size:calc(11px * var(--yz,1));color:var(--gray)}
@@ -2036,8 +2037,7 @@ function buildBk(){
   const cmp = {add: null, 'no-d': (a, b) => b.no - a.no, 'no-a': (a, b) => a.no - b.no,
     'yr-d': (a, b) => (yr(b) ?? -1e9) - (yr(a) ?? -1e9) || b.no - a.no, 'yr-a': (a, b) => (yr(a) ?? 1e9) - (yr(b) ?? 1e9) || a.no - b.no}[YS];
   if (cmp) L = L.slice().sort(cmp);
-  h = `<div class="ph"><div class="yhead"><h2 class="yh2"><button id="ytog" aria-expanded="${YOPEN}">${YH.size ? esc(henList(N).filter(h => YH.has(h)).map(henS).join('・')) + '　' : ''}${L.length}夜<span class="ys"></span><span class="yv">${YOPEN ? '▴' : '▾'}</span></button></h2>
-    <div class="ybar"${YOPEN ? '' : ' hidden'}>${yoBar(N)}</div></div>${L.length ? '' : '<p style="color:var(--gray)">この篇の夜は、まだ分解していません。</p>'}<div class="bgrid">`;
+  h = `<div class="ph">${yoBar(N, L.length)}${L.length ? '' : '<p style="color:var(--gray)">この篇の夜は、まだ分解していません。</p>'}<div class="bgrid">`;
   L.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(henS(n.hen || ''))}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
   h += `</div><div class="foot">出典：松岡正剛「千夜千冊」（<a href="https://1000ya.isis.ne.jp/" target="_blank" rel="noopener">1000ya.isis.ne.jp</a>）の才事記・セイゴオほんほん・各夜を、自分史の考えで要約し論じたもの。松岡の文の引用は短い語句に限り、出所の夜を示す。／ 更新 ${esc(D.built)}</div></div>`;
   $('#yo').innerHTML = h + BKLEGAL + LEGAL;
@@ -2045,21 +2045,19 @@ function buildBk(){
 }
 // 千夜千冊のタブ：篇で絞る・並べ替える（端末に覚える）
 // 篇：押すと絞り、もう一度で外れる（年表の凡例と同じ。いくつも選べる）。名前は「篇」（番外録は「録」）を外して短く出す
-let YH = new Set(), YS = store.get('ysort2') || 'no-a', YOPEN = false;   // 並べ方の初めは →最新（夜の番号の順）。見出し「n夜」に格納し、押すと開く
+let YH = new Set(), YS = store.get('ysort2') || 'no-a';   // 並べ方の初めは →最新（夜の番号の順）
 try { YH = new Set(JSON.parse(store.get('yhens') || '[]')); } catch(e){}
 const henS = h => h.replace(/篇$/, '').replace(/^番外録$/, '番外');
 const henList = N => BK.hens && BK.hens.length ? BK.hens : [...new Set(N.map(n => n.hen))];
 const YSORTS = [['no-a', '→最新'], ['no-d', '←最新'], ['yr-a', '古→新'], ['yr-d', '古←新'], ['add', '追加順']];
-function yoBar(N){
-  const hens = henList(N);
-  const cnt = h => N.filter(n => n.hen === h).length;
-  return `<div class="chips">` +
-    hens.map(h => `<button class="chip" data-yh="${esc(h)}" aria-pressed="${YH.has(h)}"${cnt(h) ? '' : ' style="opacity:.45"'}>${esc(henS(h))}<b style="margin-left:4px">${cnt(h)}</b></button>`).join('') + `</div><div class="chips">` +
-    YSORTS.map(([k, t]) => `<button class="chip" data-ys="${k}" aria-pressed="${YS === k}">${t}</button>`).join('') + `</div>`;
+// 帯は2行：上＝いまの夜の数と並べ方、下＝篇（件数は出さない）。いつも見えていて、押すとその場で絞る・並べ替える
+function yoBar(N, n){
+  const has = new Set(N.map(x => x.hen));
+  return `<div class="yband"><div class="yr1"><b class="yn">${n}夜</b><span class="yso">${YSORTS.map(([k, t]) => `<button data-ys="${k}" aria-pressed="${YS === k}">${t}</button>`).join('')}</span></div>
+    <div class="yr2">${henList(N).map(h => `<button data-yh="${esc(h)}" aria-pressed="${YH.has(h)}"${has.has(h) ? '' : ' class="no"'}>${esc(henS(h))}</button>`).join('')}</div></div>`;
 }
 document.addEventListener('click', e => {
   if (e.target.closest('#ltog')) return;   // 見出しは押しても開閉しない（絞り込みは帯のダブルタップで一緒に出る）
-  if (e.target.closest('#ytog')){ YOPEN = !YOPEN; const b = $('#ytog'); b.setAttribute('aria-expanded', YOPEN); b.querySelector('.yv').textContent = YOPEN ? '▴' : '▾'; $('#yo .ybar').hidden = !YOPEN; return; }
   const a = e.target.closest('[data-yh],[data-ys]'); if (!a || !BK) return;
   if (a.dataset.yh){ const h = a.dataset.yh; YH.has(h) ? YH.delete(h) : YH.add(h); store.set('yhens', JSON.stringify([...YH])); } else { YS = a.dataset.ys; store.set('ysort2', YS); }
   const st = $('#yo').scrollTop; buildBk(); $('#yo').scrollTop = st; const q = $('#yoq').value; if (q) textFilter($('#yo'), q, $('#yon'));
@@ -2278,7 +2276,7 @@ function textFilter(box, q, out){
     h.style.display = any ? '' : 'none'; });
   box.querySelectorAll('.bgrid').forEach(g => g.style.display = g.querySelector('.bcard:not([style*="none"])') ? '' : 'none');
   out.textContent = n ? n + '件' : 'なし';
-  if (first) box.scrollTop = Math.max(0, first.offsetTop - 52);
+  if (first) box.scrollTop = Math.max(0, first.offsetTop - (box.id === 'yo' ? 80 : 52));
 }
 let phT, bkT;
 document.addEventListener('input', e => {
