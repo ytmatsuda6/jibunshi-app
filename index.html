@@ -539,6 +539,8 @@ body.srch .search{animation:sdrop .22s ease-out}
 .wimg .iadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:150px;border:1.5px dashed #bdb8b0;background:var(--lg);color:var(--gray);font-size:13px;font-weight:700;cursor:pointer}
 .bfig figcaption{font-size:10px;line-height:1.4;color:var(--gray);margin-top:4px}
 .bfig figcaption .csrc{display:block}
+.cverr{color:var(--acc)}
+.cvrm{background:none;border:0;padding:8px 0;color:var(--gray);font-size:12px;text-decoration:underline}
 .bml{list-style:none;padding:0;margin:0}
 .bml li{font-size:14px;line-height:1.7;padding:8px 0;border-bottom:1px solid var(--lg)}
 .bml .mk{font-size:11px;color:var(--acc);margin-left:8px}
@@ -1579,7 +1581,6 @@ const SBUND = [
   {k:'added', name:'追加作品', only:true, yes:['要','keep'], no:['不要','drop'], help:'年表に残すか'},
   {k:'star', name:'☆→★', only:true, yes:['★','star'], no:['外す','unstar'], help:'確認済みを★にするか'},
   {k:'img', name:'画像添付', img:true, help:'年表で画像が出ない作品に、端末の画像を添付'},
-  {k:'cover', name:'書影添付', img:true, cover:true, help:'夜で書影が出ない本に、端末の画像を添付'},
 ];
 const loadJ = (k, d) => { try { return JSON.parse(store.get(k) || '') || d; } catch(e){ return d; } };
 let REMOTE = loadJ('jsel-remote', {}), PEND = loadJ('jsel-pend', {}), sb = store.get('jsel-b') || 'img', sf = 'todo', sMax = 150;
@@ -1595,10 +1596,9 @@ function sRows(k){
   if (k === 'star') return ITEMS.filter(it => it.st0 === '☆');
   if (k === 'img'){ const r = ITEMS.filter(it => isWork(it) && (!it.gone || delWait(it.id)) && (CAND[it.id] || (WI[wkey(it)] !== undefined && !wimg(it))));   // 確かめて画像が無かった作品（候補のある作品を先に）
     return [...r.filter(it => CAND[it.id] && !uHas(it)), ...r.filter(it => !(CAND[it.id] && !uHas(it)))]; }
-  if (k === 'cover') return cvRows();
   return ITEMS.filter(it => !it.u0);
 }
-const sDone = (k, it) => { if (k === 'img' && CP[it.id]) return true; if (k === 'img' || k === 'cover') return uHas(it); const d = decOf(it.id); return !!(d && (k === 'nolink' ? d.url : d.v)); };
+const sDone = (k, it) => { if (k === 'img' && CP[it.id]) return true; if (k === 'img') return uHas(it); const d = decOf(it.id); return !!(d && (k === 'nolink' ? d.url : d.v)); };
 
 // 記録を年表の表示に重ねる（公開のデータが作り直されるまでの間も、選んだ結果で見せる）
 function overlay(){
@@ -1629,23 +1629,22 @@ function buildSel(){
   const ci = all.filter(it => uHas(it)).length;
   $('#smeter').innerHTML = t.img ? `<i style="width:${w(ci)};background:var(--ink)"></i>` : t.url ? `<i style="width:${w(cu)};background:var(--img)"></i>`
     : `<i style="width:${w(cy)};background:var(--ink)"></i><i style="width:${w(cn)};background:var(--acc)"></i>`;
-  $('#sleg').innerHTML = `<span>${esc(t.help)}</span>` + (t.img ? `<span>添付 ${ci}</span><span>未添付 ${all.length - ci}</span>${t.cover ? '' : `<span>候補あり ${all.filter(it => CAND[it.id] && !uHas(it)).length}</span>`}<span id="iscan" style="color:var(--acc)">${esc(t.cover ? cvMsg : iScanMsg)}</span>` : t.url ? `<span>差し替え ${cu}</span>`
+  $('#sleg').innerHTML = `<span>${esc(t.help)}</span>` + (t.img ? `<span>添付 ${ci}</span><span>未添付 ${all.length - ci}</span><span>候補あり ${all.filter(it => CAND[it.id] && !uHas(it)).length}</span><span id="iscan" style="color:var(--acc)">${esc(iScanMsg)}</span>` : t.url ? `<span>差し替え ${cu}</span>`
     : `<span>${esc(t.yes[0])} ${cy}</span><span style="color:var(--acc)">${esc(t.no[0])} ${cn}</span><span>未選択 ${all.length - cy - cn}</span>`);
   const q = $('#sq').value.trim().toLowerCase();
   let rows = all.filter(it => (!q || it.key.includes(q)) && (sf === 'all' || sKeep.has(it.id) || (sf === 'todo') === !sDone(t.k, it)));   // 選んだ直後の行は、束や絞り込みを変えるまで残す
   let h = '';
-  if (!rows.length) h = `<div class="placeholder">${t.cover && !BK ? '夜を読み込んでいます…' : t.cover && cvMsg ? '書影の出ない本を確かめています…' : t.img && iScanMsg ? '画像の無い作品を探しています…' : sf === 'todo' && !q ? 'この束はすべて選び終えました' : '当てはまる項目がありません'}</div>`;
+  if (!rows.length) h = `<div class="placeholder">${t.img && iScanMsg ? '画像の無い作品を探しています…' : sf === 'todo' && !q ? 'この束はすべて選び終えました' : '当てはまる項目がありません'}</div>`;
   else {
     const rest = rows.length - sMax; rows = rows.slice(0, sMax); let y = null;
-    rows.forEach(it => { if (it.y !== y){ y = it.y; h += `<div class="syr">${y}</div>`; } h += t.cover ? cvRowHTML(it) : t.img ? swHTML(it) : sRowHTML(t, it); });
+    rows.forEach(it => { if (it.y !== y){ y = it.y; h += `<div class="syr">${y}</div>`; } h += t.img ? swHTML(it) : sRowHTML(t, it); });
     if (rest > 0) h += `<button class="smore" id="smore">続きを表示（あと ${rest}件）</button>`;
   }
   h += setHTML();
   const top = box.scrollTop; box.innerHTML = h; box.scrollTop = top;
   syncLine();
   if (t.k === 'img'){ fillCands(); loadCand(); }
-  if (t.cover){ fillUimgs(); if (!BK) loadBk().then(() => { if (sb === 'cover') buildSel(); }); else cvProbe(); }
-  else if (t.img){ fillUimgs(); if ($('#view-sel').classList.contains('on') && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)) imgScan(); }
+  if (t.img){ fillUimgs(); if ($('#view-sel').classList.contains('on') && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)) imgScan(); }
 }
 function sRowHTML(t, it){
   const d = decOf(it.id) || {}, lk = locked(it.id), cls = d.v === (t.yes || [])[1] ? 'y' : d.v === (t.no || [])[1] ? 'n' : '';
@@ -2063,46 +2062,12 @@ IFILE.addEventListener('change', () => { const f = IFILE.files && IFILE.files[0]
 document.addEventListener('click', e => { const b = e.target.closest('[data-iid]'); if (!b) return; iFor = b.dataset.iid; IFILE.click(); });
 document.addEventListener('click', e => { const r = e.target.closest('[data-irm]'); if (r && confirmRm(r.dataset.irm)) (r.dataset.irm.startsWith('夜') ? attachCv : attach)(r.dataset.irm, null); });
 
-// ---- 書影添付：夜で書影が出ない本（ISBN が無い、または国立国会図書館サーチ・openBD に無い）に、端末の画像を添付する ----
+// ---- 書影の添付：千夜千冊の夜の詳細で、端末の画像を添付・差し替え・外す（選別タブには出さない。2026-12-26） ----
 // 画像は非公開のリポジトリの images/bk/<夜>.jpg、目録は images/index.json の「夜<番号>」。nights.json は書き換えない（毎日の1夜と重ならないように）。
-let CVST = loadJ('jbk-cv', {}), cvMsg = '', cvBusy = null;   // ISBN ごとに、書影が出た(1)・出ない(0)をこの端末に覚える
+let CVST = loadJ('jbk-cv', {}), cvErr = {};   // ISBN ごとに、書影が出た(1)・出ない(0)をこの端末に覚える
 const cvKey = n => '夜' + n.no;
 const cvHas = n => !!(UIMG[cvKey(n)] || n.ucv);
 function cvSet(isbn, v){ if (CVST[isbn] === v) return; CVST[isbn] = v; store.set('jbk-cv', JSON.stringify(CVST)); }
-function cvRows(){
-  if (!BK) return [];
-  return BK.nights.filter(n => cvHas(n) || ((!n.isbn || CVST[n.isbn] === 0) && !tlCov(n)))   // 年表の画像で足りる本は出さない
-    .sort((a, b) => a.no - b.no)
-    .map(n => ({id: cvKey(n), y: Math.floor((n.no - 1) / 100) * 100 + 1 + '夜〜', n, key: (n.no + '夜 ' + n.title + ' ' + n.author + ' ' + (n.hen || '')).toLowerCase()}));
-}
-// まだ確かめていない ISBN の書影を、国立国会図書館サーチ → openBD の順に確かめる
-function cvProbe(){
-  if (cvBusy || !BK) return;
-  const todo = BK.nights.filter(n => n.isbn && CVST[n.isbn] === undefined && !cvHas(n)); if (!todo.length) return;
-  cvBusy = (async () => {
-    let k = 0;
-    for (const n of todo){
-      cvMsg = `書影を確かめています ${++k}/${todo.length}`; const el = $('#iscan'); if (el) el.textContent = cvMsg;
-      const ok = await new Promise(res => { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.onload = () => res(im.naturalWidth > 1); im.onerror = () => res(false); im.src = ndlCover(n.isbn); });
-      let v = ok ? 1 : 0;
-      if (!ok) try { const a = await (await fetch('https://api.openbd.jp/v1/get?isbn=' + n.isbn)).json(); if (a && a[0] && a[0].summary && a[0].summary.cover) v = 1; } catch(x){}
-      cvSet(n.isbn, v);
-    }
-    cvMsg = ''; cvBusy = null; if (sb === 'cover' && $('#view-sel').classList.contains('on')) buildSel();
-  })();
-}
-function cvRowHTML(it){
-  const n = it.n, busy = uBusy[it.id], has = UIMG[it.id];
-  const q = n.title + ' ' + n.author + ' 書影';
-  const meta = [busy || (has ? '<span class="lk">夜へ反映済み</span>' : n.isbn ? `ISBN ${n.isbn}（書影なし）` : 'ISBN なし'),
-    `<a href="${esc(n.url)}" target="_blank" rel="noopener">千夜千冊</a>`,
-    `<a href="${esc(imgUrl(q))}" target="_blank" rel="noopener">画像検索</a>`].filter(Boolean).join('<span>・</span>');
-  return `<div class="srow ${has ? 'y' : ''}"><div><div class="st"><span class="sy">${n.no}夜</span><a class="ti bopen" data-no="${n.no}">${esc(n.title)}</a></div>
-    <div class="sm">${esc(n.author)}${n.first ? '・' + esc(n.first) : ''}<span>・</span>${meta}</div></div>
-    <div class="ibox">${has ? `<figure class="uimg ith" data-uid="${it.id}"></figure>` : ''}
-      <button class="ipick" data-iid="${it.id}"${busy ? ' disabled' : ''}>${has ? '差し替え' : '書影を添付'}</button>
-      ${has ? `<button class="irm" data-irm="${it.id}"${busy ? ' disabled' : ''}>外す</button>` : ''}</div></div>`;
-}
 // 画像と目録だけを1回の commit で（ほかの端末と同時なら取り直してもう一度）
 async function cvCommit(key, jpg){
   const no = key.slice(1), bk = tlBook(BK && BK.nights.find(x => x.no === +no)), tid = bk ? bk.id : '';
@@ -2140,12 +2105,12 @@ async function cvCommit(key, jpg){
 async function attachCv(key, file){
   if (!tok()){ sErr = '書影を添付するには、選別タブの「端末の接続」をしてください'; syncLine(); return; }
   if (file){ const n = BK && BK.nights.find(x => cvKey(x) === key); if (n) n.ucv = true; }
-  uBusy[key] = file ? '縮めて送っています…' : '外しています…'; sKeep.add(key); buildSel(); bkRedetail();
+  delete cvErr[key]; uBusy[key] = file ? '縮めて送っています…' : '外しています…'; buildSel(); bkRedetail();
   try { const tl = await cvCommit(key, file ? await toJpeg(file) : null); delete uBusy[key];
     const n = BK && BK.nights.find(x => cvKey(x) === key); if (n && !file) n.ucv = false;
     sMsg = `${tl ? '千夜千冊と年表' : '千夜千冊'}へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）`;
     if (BK) buildBk(); if (tl) refreshList(); }
-  catch(e){ delete uBusy[key]; sErr = '書影を反映できませんでした：' + e.message; const n = BK && BK.nights.find(x => cvKey(x) === key); if (n && file && !UIMG[key]) n.ucv = false; }
+  catch(e){ delete uBusy[key]; sErr = cvErr[key] = '書影を反映できませんでした：' + e.message; const n = BK && BK.nights.find(x => cvKey(x) === key); if (n && file && !UIMG[key]) n.ucv = false; }
   buildSel(); bkRedetail();
 }
 // 夜の書影：添付した画像があれば先に使う（接続した端末だけ。読めなければ ISBN の書影へ）
@@ -2298,8 +2263,9 @@ function yomi(t){
 function bkCovFig(n){
   const k = cvKey(n), busy = uBusy[k], mine = !!UIMG[k] || tlOnly(n);
   const add = `<button class="cvadd" data-cvadd="${k}"${busy ? ' disabled' : ''}><b>＋</b>${busy ? esc(busy) : '書影を添付'}<small>端末の画像を選ぶ</small></button>`;
-  if (!hasCov(n) || busy) return `<figure class="bfig bcov big empty">${add}</figure>`;
-  return `<figure class="bfig bcov big${mine ? ' mine' : ''}" data-cvk="${k}">${coverImg(n, '')}${add}<figcaption>【引用】${esc(n.author)}『${esc(n.title)}』<span class="csrc">${cvSrc(n)}</span>${mine ? '<span class="csrc">押すと差し替え</span>' : ''}</figcaption></figure>`;
+  const er = cvErr[k] && !busy ? `<span class="csrc cverr">${esc(cvErr[k])}</span>` : '';   // 送れなかったときは、その場に理由を出す
+  if (!hasCov(n) || busy) return `<figure class="bfig bcov big empty">${add}${er ? `<figcaption>${er}</figcaption>` : ''}</figure>`;
+  return `<figure class="bfig bcov big${mine ? ' mine' : ''}" data-cvk="${k}">${coverImg(n, '')}${add}<figcaption>【引用】${esc(n.author)}『${esc(n.title)}』<span class="csrc">${cvSrc(n)}</span>${mine ? '<span class="csrc">押すと差し替え</span>' : ''}${er}${UIMG[k] && tok() ? `<button class="cvrm" data-irm="${k}">外す</button>` : ''}</figcaption></figure>`;
 }
 let BKCUR = null;
 document.addEventListener('click', e => {
@@ -2314,7 +2280,7 @@ document.addEventListener('click', e => {
   if (!b && !im) return;
   e.preventDefault(); e.stopPropagation();
   const k = b ? b.dataset.cvadd : im.closest('figure').dataset.cvk;
-  if (!tok()){ const t = (b || im.closest('figure')).querySelector('small') || b; if (t) t.textContent = '選別タブの「端末の接続」をすると添付できます'; if (im) { const c = im.closest('figure').querySelector('figcaption'); c && (c.lastElementChild.textContent = '選別タブの「端末の接続」をすると差し替えできます'); } return; }
+  if (!tok()){ const t = (b || im.closest('figure')).querySelector('small') || b; if (t) t.textContent = '選別タブの「端末の接続」をすると添付できます'; if (im) { const c = im.closest('figure').querySelector('figcaption'); c && (c.querySelector('.csrc:last-of-type').textContent = '選別タブの「端末の接続」をすると差し替えできます'); } return; }
   iFor = k; IFILE.click();
 }, true);
 function bkDetail(n){
