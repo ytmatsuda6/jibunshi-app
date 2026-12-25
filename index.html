@@ -448,6 +448,8 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .bcard .bt{font-size:calc(14px * var(--yz,1));line-height:1.4;font-weight:600}
 /* 千夜千冊の帯：上に留まる2行。上の行＝夜の数と並べ方、下の行＝篇（横幅いっぱいに等分） */
 .yband{position:sticky;top:0;z-index:3;background:var(--ink);color:#bdb8b0;padding:2px 8px 4px}
+body:not(.yopen) .yband{display:none}   /* ふだんは千夜千冊のタブにしまい、タブのダブルタップで出す・しまう */
+body.yopen .yband{animation:sdrop .22s ease-out}
 .yband button{font-size:12.5px;line-height:1;padding:8px 5px;white-space:nowrap;color:inherit}
 .yband button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
 .yband button.no{color:#6d6862}
@@ -2059,7 +2061,7 @@ try { YH = new Set(JSON.parse(store.get('yhens') || '[]')); } catch(e){}
 const henS = h => h.replace(/篇$/, '').replace(/^番外録$/, '番外');
 const henList = N => BK.hens && BK.hens.length ? BK.hens : [...new Set(N.map(n => n.hen))];
 const YSORTS = [['no-a', '→最新'], ['no-d', '←最新'], ['yr-a', '古→新'], ['yr-d', '古←新'], ['add', '追加順']];
-// 帯は2行：上＝いまの夜の数と並べ方、下＝篇（件数は出さない）。いつも見えていて、押すとその場で絞る・並べ替える
+// 帯は2行：上＝いまの夜の数と並べ方、下＝篇（件数は出さない）。ふだんは千夜千冊のタブにしまい、タブのダブルタップで出る。押すとその場で絞る・並べ替える
 function yoBar(N, n){
   const has = new Set(N.map(x => x.hen));
   return `<div class="yband"><div class="yr1"><b class="yn">${n}夜</b><span class="yso">${YSORTS.map(([k, t]) => `<button data-ys="${k}" aria-pressed="${YS === k}">${t}</button>`).join('')}</span></div>
@@ -2285,7 +2287,7 @@ function textFilter(box, q, out){
     h.style.display = any ? '' : 'none'; });
   box.querySelectorAll('.bgrid').forEach(g => g.style.display = g.querySelector('.bcard:not([style*="none"])') ? '' : 'none');
   out.textContent = n ? n + '件' : 'なし';
-  if (first) box.scrollTop = Math.max(0, first.offsetTop - (box.id === 'yo' ? 80 : 52));
+  if (first) box.scrollTop = Math.max(0, first.offsetTop - (box.id !== 'yo' ? 52 : document.body.classList.contains('yopen') ? 80 : 8));
 }
 let phT, bkT;
 document.addEventListener('input', e => {
@@ -2409,6 +2411,8 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => 
   goTab(t.dataset.v);
   // 年表のタブをダブルタップすると、世紀の帯のダブルタップと同じく、見出し・絞り込み・凡例・並べ方が出る（もう一度でしまう）
   if (dbl && t.dataset.v === 'list') toggleLopen();
+  // 千夜千冊のタブをダブルタップすると、夜の数・並べ方・篇の帯が出る（もう一度でしまう）
+  if (dbl && t.dataset.v === 'yo') document.body.classList.toggle('yopen');
   // 直観力のタブをダブルタップすると、直観力とは・選び方の決まり・描き方の決まりが出る（もう一度でしまう）
   if (dbl && t.dataset.v === 'geo'){ GRULES = !GRULES; const g = $('#grules'); if (g){ g.hidden = !GRULES; if (GRULES) $('#geo').scrollTop = 0; } }
 }));
