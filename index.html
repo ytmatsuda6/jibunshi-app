@@ -34,10 +34,10 @@ a{color:inherit}
 header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px) 14px 0}
 .hrow{display:flex;align-items:flex-end;gap:10px}
 .ttl{font-size:21px;font-weight:700;letter-spacing:.04em;line-height:1}
-.sub{font-size:11px;color:#bdb8b0;letter-spacing:.08em;padding-bottom:2px}
-.ketsu{font-size:15px;color:#bdb8b0;letter-spacing:.08em;margin-left:4px}
-.hw{font-size:15px;font-weight:700;color:#e6e1d8;letter-spacing:.08em;border-bottom:1px dotted #8a857d;padding:0 0 1px;line-height:1.2}
-.hw.on{color:#fff;border-bottom:1px solid #fff}
+.sub{font-size:11px;color:#bdb8b0;letter-spacing:.08em;display:flex;align-items:flex-end;gap:14px}
+.ketsu{font-size:21px;line-height:1;color:#bdb8b0;letter-spacing:.04em;display:inline-flex;align-items:flex-end}
+.hw{font-size:21px;font-weight:700;color:#e6e1d8;letter-spacing:.04em;border-bottom:2px dotted #8a857d;padding:0 0 2px;line-height:1}
+.hw.on{color:#fff;border-bottom:2px solid #fff}
 .tab.hid{display:none}
 .sp{flex:1}
 /* スタート画面（home）：タブは「自分史」にしまい、くじで引いた作品の詳細とリンクだけを出す */
@@ -430,7 +430,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <body>
 <header>
   <div class="hrow">
-    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・夜・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya">‹</span>1433 — <span id="last">2026</span><span class="ya">›</span></span>　<span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button>の<button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
+    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・夜・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya">‹</span>1433 — <span id="last">2026</span><span class="ya">›</span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button><span style="padding-bottom:4px">の</span><button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
     <div class="sp"></div>
   </div>
   <div class="tabs" role="tablist">
