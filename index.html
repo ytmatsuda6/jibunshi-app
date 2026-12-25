@@ -557,7 +557,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
     <button class="tab" role="tab" aria-selected="false" data-v="geo">直観力</button>
-    <button class="tab hid" role="tab" aria-selected="false" data-v="phil">哲学</button>
+    <button class="tab hid" role="tab" aria-selected="false" data-v="phil">決議</button>
     <button class="tab hid" role="tab" aria-selected="false" data-v="bk">分解</button>
     <button class="tab" role="tab" aria-selected="false" data-v="yo">夜</button>
     <button class="tab" role="tab" aria-selected="false" data-v="sel">選別</button>
@@ -610,7 +610,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   </section>
   <section class="view" id="view-phil"><div class="col">
     <div class="vtools"><div class="search"><span aria-hidden="true">⌕</span>
-      <input id="phq" type="search" placeholder="哲学の中を検索（語・作品・年）" autocomplete="off" enterkeyhint="search"><span class="tq" id="phn"></span></div></div>
+      <input id="phq" type="search" placeholder="決議の中を検索（語・作品・年）" autocomplete="off" enterkeyhint="search"><span class="tq" id="phn"></span></div></div>
     <div class="scroll" id="phil"></div></div>
   </section>
   <section class="view" id="view-bk"><div class="col">
@@ -2394,7 +2394,7 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => 
 // 通り過ぎたタブへその場で切り替わる（指を離すと、いちばん近いタブに下線が収まる）。
 const TABS = document.querySelector('.tabs'), TALL = [...document.querySelectorAll('.tab')];
 let TBS = TALL.filter(t => !t.classList.contains('hid'));   // 見えているタブだけ（下線・なぞり）
-// 上の「分解の決議」：「分解」「決議」を押すと、隠れていた分解・哲学（決議）のタブが出て開く。もう一度押すと隠れる
+// 上の「分解の決議」：「分解」「決議」を押すと、隠れていた分解・決議のタブが出て開く。もう一度押すと隠れる
 function reveal(v, on){
   const t = TALL.find(b => b.dataset.v === v); if (!t) return;
   t.classList.toggle('hid', !on); document.querySelector(`.hw[data-t="${v}"]`).classList.toggle('on', on);
