@@ -171,9 +171,8 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
   color:var(--gray);font-variant-numeric:tabular-nums}
 .rail span.cur{color:var(--ink)}
 .rail span.cur::before{content:"";width:3px;height:14px;background:var(--acc);margin-right:3px}
-.bubble{position:absolute;right:calc(var(--rail) + 10px);top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;
-  font-size:26px;font-weight:700;padding:10px 16px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:6;
-  font-variant-numeric:tabular-nums}
+/* 帯で送っている間の年の札（赤だけ）。以前の黒い札は無くした（出る・消えるときに黒がちらついていた。2026-12-25） */
+.bubble{position:absolute;pointer-events:none;opacity:0;z-index:6;font-variant-numeric:tabular-nums}
 .bubble.on{opacity:1}
 /* 縦書きの見出しの帯（元の世紀の見出しの位置）。上へなぞると世紀の数字の列が出る */
 .tcen{display:none;position:absolute;left:0;right:0;top:0;z-index:4;background:var(--ink);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
@@ -186,7 +185,7 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 .tsb{position:absolute;left:0;right:0;bottom:0;height:2px;background:#3a3733}
 .tsb i{position:absolute;top:0;width:40px;height:2px;background:#e6e1d8}
 .tcen[data-f]:not([data-f=""])::after{content:attr(data-f);position:absolute;right:12px;top:12px;font-size:11px;color:#bdb8b0;font-variant-numeric:tabular-nums}
-.bubble.at{transform:none;right:auto!important;padding:2px 4px;line-height:1;--a:22%;background:color-mix(in srgb,var(--acc) var(--a),#fff);color:var(--acc);transition:opacity .15s,background-color 1s ease,color 1s ease;text-align:left;white-space:nowrap;width:auto;height:auto}
+.bubble.at{padding:2px 4px;line-height:1;--a:22%;background:color-mix(in srgb,var(--acc) var(--a),#fff);color:var(--acc);transition:opacity .15s,background-color 1s ease,color 1s ease;text-align:left;white-space:nowrap;width:auto;height:auto}
 .bubble.at[data-lv="1"]{--a:42%}
 .bubble.at[data-lv="2"]{--a:62%;color:#fff}
 .bubble.at[data-lv="3"]{--a:82%;color:#fff}
@@ -205,9 +204,7 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 .rail.mini .rth{display:block;position:absolute;right:4px;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:#8a857d;opacity:.7;pointer-events:none}
 .rail.mini::before{content:'';position:absolute;right:5px;top:0;bottom:0;width:2px;background:var(--lg)}
 #view-list.rmini #list{margin-right:16px}
-#view-list.rmini .bubble{right:26px}
-.bubble.fine{font-size:22px}
-.bubble,.fthumb b{transition:opacity .15s,padding-left .08s linear}
+.fthumb b{transition:opacity .15s,padding-left .08s linear}
 
 /* 決議 */
 #phil{padding:0 0 calc(var(--bot) + 40px)}
@@ -617,7 +614,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
     <div class="scroll" id="list"></div>
     <div class="empty" id="empty">当てはまる項目がありません<br><button class="chip" id="reset" style="margin-top:12px">絞り込みと検索を解除</button></div>
     <div class="rail" id="rail" aria-label="世紀へ移動"></div>
-    <div class="bubble" id="bubble"></div>
+    <div class="bubble at" id="bubble"></div>
   </section>
   <section class="view" id="view-chok"><div class="col">
     <div class="vtools"><div class="search" id="cbox"><span aria-hidden="true">⌕</span>
@@ -882,31 +879,17 @@ function tapBand(){
     const d = Math.max(0, e.clientY - y0), f = d < 30 ? 1 : d < 70 ? 1/4 : d < 110 ? 1/16 : d < 150 ? 1/64 : 1/256;
     const max = lmax(), track = T.getBoundingClientRect().width;
     pos = Math.max(0, Math.min(max, pos + (isTate() ? -1 : 1) * (e.clientX - lx) * f * max / Math.max(1, track))); lx = e.clientX; lset(pos);   // 横書きは右へなぞると下（先の年）へ、縦書きは左へなぞると先へ
-    bubbleAtYear(); bubble.dataset.lv = f >= 1 ? 0 : f >= 1/4 ? 1 : f >= 1/16 ? 2 : f >= 1/64 ? 3 : 4; $('#tcen').dataset.f = f < 1 ? '1/' + Math.round(1 / f) : '';   // 大きさは変えず、ゆっくりになるほど赤が濃くなる
+    clearTimeout(bubT); bubbleAtYear(); bubble.dataset.lv = f >= 1 ? 0 : f >= 1/4 ? 1 : f >= 1/16 ? 2 : f >= 1/64 ? 3 : 4; $('#tcen').dataset.f = f < 1 ? '1/' + Math.round(1 / f) : '';   // 大きさは変えず、ゆっくりになるほど赤が濃くなる
   });
   const end = e => { if (!mode){ const t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest('#tcr button'); if (b){ const el = $('#c' + b.dataset.c); if (el) lset(isTate() ? cStart(el) : cenTop(el)); } else tapBand(); }
-    mode = ''; T.dataset.f = ''; setTimeout(bubbleOff, 400); };
-  T.addEventListener('pointerup', end); T.addEventListener('pointercancel', () => { mode = ''; });
+    mode = ''; T.dataset.f = ''; bubbleOff(); };
+  T.addEventListener('pointerup', end); T.addEventListener('pointercancel', () => { mode = ''; T.dataset.f = ''; bubbleOff(); });
 })();
 // パソコンのホイールは、縦書きのときは横へ送る
 list.addEventListener('wheel', e => { if (!isTate() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); list.scrollLeft += e.deltaY; }, {passive: false});
 // 画像だけの並び（年の枠が消える）では、年の位置をその年の最初の画像の位置で測る
 const yTop = y => { if (!list.classList.contains('gal')) return opos(y); const f = y.querySelector('.it:not(.hid)'); return f ? f.offsetTop : 0; };
 const cenTop = c => { let y = c.nextElementSibling; while (y && y.classList.contains('hid')) y = y.nextElementSibling; return y && y.classList.contains('yr') ? Math.max(0, yTop(y) - osz(c)) : 0; };
-function railJump(e){
-  const spans = [...rail.querySelectorAll('span')].filter(s => s.style.opacity != .25);
-  if (!spans.length) return;
-  const r = rail.getBoundingClientRect(), first = spans[0].getBoundingClientRect(), last = spans[spans.length-1].getBoundingClientRect();
-  const y = Math.min(Math.max(e.clientY, first.top), last.bottom - 1);
-  const k = Math.min(spans.length - 1, Math.floor((y - first.top) / ((last.bottom - first.top) / spans.length)));
-  const c = spans[k].dataset.c, el = $('#c' + c);
-  if (el) lset(isTate() ? cStart(el) : cenTop(el));
-  bubble.textContent = c + '世紀'; bubble.classList.add('on');
-}
-// 押さえたまま左へずらすと、世紀ごとに飛ぶのをやめ、上下の動きに合わせてゆっくり進む（1/2〜1/16）
-let rx0 = 0, ry = 0, rpos = 0, rfine = false;
-// 年表は長い（全体が列の高さの約200倍）ので、ほかのタブより大きく落とす：1/4・1/16・1/64・1/256
-const railSpeed = e => { const d = Math.max(0, rx0 - e.clientX); return d < 24 ? 1 : d < 90 ? 1/4 : d < 160 ? 1/16 : d < 230 ? 1/64 : 1/256; };
 function railYearEl(){
   const ys = list.querySelectorAll('.yr:not(.hid)'); let y = null;
   for (const el of ys){ if (yTop(el) > lpos() + hOff() + (isTate() ? 0 : 4)) break; y = el; }
@@ -918,42 +901,13 @@ function bubbleAtYear(){
   const el = railYearEl(), h = el && el.querySelector('h3'); if (!h || !h.firstChild) return;
   const v = $('#view-list').getBoundingClientRect(), L = list.getBoundingClientRect(), cs = getComputedStyle(h);
   const rg = document.createRange(); rg.selectNodeContents(h); const r = rg.getBoundingClientRect();
-  bubble.textContent = el.dataset.y; bubble.classList.add('on', 'at'); bubble.classList.toggle('vt', isTate());
+  bubble.textContent = el.dataset.y; bubble.classList.add('on'); bubble.classList.toggle('vt', isTate());
   Object.assign(bubble.style, {fontSize: cs.fontSize, letterSpacing: cs.letterSpacing, fontWeight: cs.fontWeight, fontFamily: cs.fontFamily, fontFeatureSettings: cs.fontFeatureSettings, fontVariantNumeric: cs.fontVariantNumeric, paddingLeft: '', textAlign: ''});
   const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
   const x = Math.min(Math.max(r.left + r.width / 2 - bw / 2, L.left), L.right - bw), y = Math.min(Math.max(r.top + r.height / 2 - bh / 2, L.top), L.bottom - bh);
   bubble.style.left = x - v.left + 'px'; bubble.style.top = y - v.top + 'px';
 }
-const bubbleOff = () => { delete bubble.dataset.lv; bubble.classList.remove('on', 'fine', 'at', 'vt'); ['left', 'top', 'fontSize', 'letterSpacing', 'fontWeight', 'fontFamily', 'fontFeatureSettings', 'fontVariantNumeric'].forEach(k => bubble.style[k] = ''); };
-// レールはふだん細いスクロールバーだけ。右へなぞると世紀の数字が出て、出ているときに左へさっとなぞるとしまう
-let rmini = store.get('jrail') !== 'open', ry0 = 0, rt0 = 0, rmode = '';
-const railMini = on => { rmini = on; rail.classList.toggle('mini', on); $('#view-list').classList.toggle('rmini', on); store.set('jrail', on ? '' : 'open'); };
-railMini(rmini);
-rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); rx0 = e.clientX; ry = ry0 = e.clientY; rt0 = Date.now(); rfine = false; rmode = '';
-  rpos = lpos(); if (!rmini){ railJump(e); rpos = lpos(); } });
-rail.addEventListener('pointermove', e => {
-  if (!rail.hasPointerCapture(e.pointerId)) return;
-  const dx = e.clientX - rx0, dy = e.clientY - ry0;
-  if (rmini){   // 細いバー：右へ少しなぞると開く。上下はスクロールバーとして動かす
-    if (!rmode && dx > 8 && Math.abs(dx) > Math.abs(dy)){ rmode = 'open'; railMini(false); return; }
-    if (rmode === 'open') return;
-    if (!rmode && Math.abs(dy) > 4) rmode = 'bar';
-    if (rmode === 'bar'){ const max = lmax(), track = rail.getBoundingClientRect().height; lset(Math.max(0, Math.min(max, rpos + dy * max / Math.max(1, track)))); bubble.textContent = railYear(); bubble.classList.add('on'); }
-    return;
-  }
-  if (!rmode && !rfine && dx < -20 && Math.abs(dy) < 10 && Date.now() - rt0 < 300){ rmode = 'close'; railMini(true); bubble.classList.remove('on', 'fine'); return; }
-  if (rmode === 'close' || rmode === 'open') return;
-  const f = railSpeed(e);
-  if (f === 1 && !rfine){ railJump(e); rpos = lpos(); ry = e.clientY; return; }
-  rfine = f < 1 || rfine;
-  const max = lmax(), track = rail.getBoundingClientRect().height;
-  rpos = Math.max(0, Math.min(max, rpos + (e.clientY - ry) * f * max / Math.max(1, track)));
-  ry = e.clientY; lset(rpos);
-  bubble.textContent = railYear(); bubble.classList.add('on', 'fine');
-  stretch(bubble, rx0 - e.clientX, f, 16);   // 速さの数字は出さず、年の札が左へ伸びて速さが変わったことを伝える
-});
-const railEnd = () => { if (rmini && !rmode) railMini(false); rmode = ''; rfine = false; setTimeout(() => { bubble.classList.remove('on', 'fine'); stretch(bubble, 0, 1, 16); }, 350); };
-rail.addEventListener('pointerup', railEnd); rail.addEventListener('pointercancel', railEnd);
+let bubT; const bubbleOff = () => { clearTimeout(bubT); bubT = setTimeout(() => bubble.classList.remove('on'), 400); };   // 色も位置もそのままで消える（ほかの見た目に戻さない）
 function railCur(){
   const cs = [...document.querySelectorAll('#list .cen:not(.hid)')]; let cur = cs[0];
   for (const c of cs){ if (cenTop(c) <= lpos() + 4) cur = c; else break; }
