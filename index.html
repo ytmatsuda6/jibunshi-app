@@ -433,7 +433,10 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lhead .lf{margin-left:auto;font-size:12px;opacity:.85;white-space:nowrap}
 .lhead .yv{font-size:12px;opacity:.75}
 .lbar .chips{flex-wrap:wrap;overflow:visible}
-.ybar{padding:4px 8px 8px}
+/* 千夜千冊の見出しと絞り込みを一つにまとめて上に留め、スクロールの途中でも開けるようにする */
+.yhead{position:sticky;top:0;z-index:3;background:var(--paper)}
+.yhead .yh2{position:static}
+.ybar{padding:4px 8px 8px;max-height:60vh;overflow-y:auto;border-bottom:1px solid var(--line)}
 .ybar .chips{margin-top:6px;flex-wrap:wrap;overflow:visible}
 .bml ruby rt{font-size:.55em;font-weight:400;color:var(--gray)}
 .bml li{line-height:1.9}
@@ -1893,8 +1896,8 @@ function buildBk(){
     'yr-d': (a, b) => (yr(b) ?? -1e9) - (yr(a) ?? -1e9) || b.no - a.no, 'yr-a': (a, b) => (yr(a) ?? 1e9) - (yr(b) ?? 1e9) || a.no - b.no}[YS];
   if (cmp) L = L.slice().sort(cmp);
   const sl = (YSORTS.find(x => x[0] === YS) || YSORTS[0])[1];
-  h = `<div class="ph"><h2 class="yh2"><button id="ytog" aria-expanded="${YOPEN}">千夜千冊　${YH === 'all' ? '' : esc(YH) + '　'}${L.length} / ${last}夜<span class="ys">${esc(sl)}</span><span class="yv">${YOPEN ? '▴' : '▾'}</span></button></h2>
-    <div class="ybar"${YOPEN ? '' : ' hidden'}>${yoBar(N)}</div>${L.length ? '' : '<p style="color:var(--gray)">この篇の夜は、まだ分解していません。</p>'}<div class="bgrid">`;
+  h = `<div class="ph"><div class="yhead"><h2 class="yh2"><button id="ytog" aria-expanded="${YOPEN}">千夜千冊　${YH === 'all' ? '' : esc(YH) + '　'}${L.length} / ${last}夜<span class="ys">${esc(sl)}</span><span class="yv">${YOPEN ? '▴' : '▾'}</span></button></h2>
+    <div class="ybar"${YOPEN ? '' : ' hidden'}>${yoBar(N)}</div></div>${L.length ? '' : '<p style="color:var(--gray)">この篇の夜は、まだ分解していません。</p>'}<div class="bgrid">`;
   L.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}">${coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(n.hen || '')}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
   h += `</div><div class="foot">出典：松岡正剛「千夜千冊」（<a href="https://1000ya.isis.ne.jp/" target="_blank" rel="noopener">1000ya.isis.ne.jp</a>）の才事記・セイゴオほんほん・各夜を、自分史の考えで要約し論じたもの。松岡の文の引用は短い語句に限り、出所の夜を示す。／ 更新 ${esc(D.built)}</div></div>`;
   $('#yo').innerHTML = h + BKLEGAL + LEGAL;
@@ -1915,7 +1918,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#ytog')){ YOPEN = !YOPEN; const b = $('#ytog'); b.setAttribute('aria-expanded', YOPEN); b.querySelector('.yv').textContent = YOPEN ? '▴' : '▾'; $('#yo .ybar').hidden = !YOPEN; return; }
   const a = e.target.closest('[data-yh],[data-ys]'); if (!a || !BK) return;
   if (a.dataset.yh){ YH = a.dataset.yh; store.set('yhen', YH); } else { YS = a.dataset.ys; store.set('ysort', YS); }
-  const st = $('#yo').scrollTop; buildBk(); $('#yo').scrollTop = Math.min(st, $('#yo .ybar').offsetTop); const q = $('#yoq').value; if (q) textFilter($('#yo'), q, $('#yon'));
+  const st = $('#yo').scrollTop; buildBk(); $('#yo').scrollTop = st; const q = $('#yoq').value; if (q) textFilter($('#yo'), q, $('#yon'));
 });
 const BKLEGAL = `<div class="legal">【引用】と示した図は、本文で論じている作品について、著作権法32条に基づき引用しています（図ごとに出所を記載）。書影は国立国会図書館サーチ、または openBD（版元ドットコム）から表示しています。「添付画像」と記した書影は、自分で用意した画像で、非公開のリポジトリにだけ置き、接続した端末でだけ表示します。</div>`;
 // 読みにくい語に読みを振る（bunkai/yomi.json。欄ごとに、その語の初出にだけ。長い語から先に当てる）
