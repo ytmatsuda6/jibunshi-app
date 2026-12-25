@@ -192,7 +192,7 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 .bubble.fine{font-size:22px}
 .bubble,.fthumb b{transition:opacity .15s,padding-left .08s linear}
 
-/* 哲学 */
+/* 決議 */
 #phil{padding:0 0 calc(var(--bot) + 40px)}
 .ph{width:100%}
 .ph .hero{padding:26px 18px 22px;font-size:21px;line-height:1.65;font-weight:700;border-bottom:3px solid var(--ink)}
@@ -733,7 +733,7 @@ function build(){
 
 // ---------- 絞り込み ----------
 const F = new Set();
-// 代表作：直感で使った回数・哲学と分解の本文に出る回数・★☆の点数（export_app.py の use_score）が高い作品。同点ならデータの順
+// 代表作：直感で使った回数・決議と分解の本文に出る回数・★☆の点数（export_app.py の use_score）が高い作品。同点ならデータの順
 let DIG = store.get('jdig') === '1', REP = {}, REPE = {};
 function makeRep(){
   REP = {}; REPE = {};
@@ -1077,7 +1077,7 @@ $('#home').addEventListener('click', e => {
   Y.addEventListener('pointerup', up); Y.addEventListener('pointercancel', () => { x0 = null; Y.style.transform = ''; Y.classList.remove('drag'); });
 })();
 
-// ---------- 哲学 ----------
+// ---------- 決議 ----------
 // 本文の「作品名」『書名』が年表の作品と同じなら、押すと年表のその作品へ飛ぶリンクにする。
 // 同じ名の作品がいくつかあるときは、直前の文に出る年（1563年）か作者名で決める。
 let WMAP = null;
@@ -1108,7 +1108,7 @@ document.addEventListener('click', ev => { const w = ev.target.closest('.wlink')
   ev.preventDefault(); hide(); goWork(+w.dataset.y, w.dataset.t); });
 function buildPhil(){
   const P = D.phil, el = $('#phil');
-  if (!P.heads.length){ el.innerHTML = '<div class="ph"><p>哲学のデータがありません</p></div>'; return; }
+  if (!P.heads.length){ el.innerHTML = '<div class="ph"><p>決議のデータがありません</p></div>'; return; }
   let h = '<div class="ph">';
   h += `<div class="hero">${inline(P.heads[0][1].join(''))}</div>`;
   P.heads.slice(1).forEach(([head, ps]) => {
@@ -1125,8 +1125,8 @@ function buildPhil(){
       });
     }
   });
-  if (P.added.length){ h += '<h2>追記｜哲学の文</h2>'; P.added.forEach((s, i) => h += `<p>${i+1}. ${inline(s)}</p>`); }
-  h += `<div class="foot">出典：jibunshi リポジトリ CLAUDE.md「自分史の哲学」／ 更新 ${esc(D.built)}</div></div>`;
+  if (P.added.length){ h += '<h2>追記｜決議の文</h2>'; P.added.forEach((s, i) => h += `<p>${i+1}. ${inline(s)}</p>`); }
+  h += `<div class="foot">出典：jibunshi リポジトリ CLAUDE.md「決議」／ 更新 ${esc(D.built)}</div></div>`;
   el.innerHTML = h + LEGAL; addPhilQuotes();
 }
 $('#phil').addEventListener('click', e => {
@@ -1291,7 +1291,7 @@ function loadGeo(){
     const M = KMETA, E = CK.filter(e => e.geo);
     let r = `
       <details class="krules" open><summary>直観力とは</summary><div class="body">
-      <p style="margin:0 0 6px">最終的にたどり着く目標が<b>直観力</b>（エートス<a class="pref" data-n="4">自分史の哲学＊4</a>）で、すべてを包む。</p>
+      <p style="margin:0 0 6px">最終的にたどり着く目標が<b>直観力</b>（エートス<a class="pref" data-n="4">決議＊4</a>）で、すべてを包む。</p>
       <p style="margin:0 0 6px">そこに内包される<b>言葉</b>を<b>直感力</b>（回ごとのキーワード）で、<b>かたち</b>を<b>幾何学</b>（その二つの読みを描いた図）で見つけ出し、直観力を萌芽させる。</p>
       <p style="margin:0">図を押すと直感力の回、その中の P・M・K を押すと比較法の指針が開く。</p></div></details>
       <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">${(() => { const S = M.select || {};
@@ -1992,7 +1992,7 @@ function loadBk(){
     .catch(() => ['#bk', '#yo'].forEach(q => $(q).innerHTML = '<div class="placeholder">分解のデータがありません</div>'));
 }
 const bkInline = s => workLinks(esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-  .replace(/自分史の哲学＊(\d+)|＊(\d+)/g, (m, p, n) => p ? `<a class="pref" data-n="${p}">自分史の哲学＊${p}</a>` : `<a class="bref" data-n="${n}">＊${n}</a>`));
+  .replace(/(自分史の哲学|決議)＊(\d+)|＊(\d+)/g, (m, w, p, n) => p ? `<a class="pref" data-n="${p}">${w}＊${p}</a>` : `<a class="bref" data-n="${n}">＊${n}</a>`));
 function buildBk(){
   const P = BK.phil, N = BK.nights.slice().sort((a, b) => (b.added || '').localeCompare(a.added || '') || b.no - a.no);
   const last = (BK.sources || {}).last || 1862;
@@ -2240,7 +2240,7 @@ function galFill(){
   L.addEventListener('gesturechange', e => { e.preventDefault(); setZ(gz * e.scale, e.clientY); });
 })();
 
-// ---------- 哲学・分解の中の検索：当てはまる段落・注・夜だけを残し、語に印を付ける（注は開く） ----------
+// ---------- 決議・分解の中の検索：当てはまる段落・注・夜だけを残し、語に印を付ける（注は開く） ----------
 function textFilter(box, q, out){
   q = q.trim(); const blocks = [...box.querySelectorAll('.ph > p, .ph > .hero, .ph > details, .ph .bcard')];
   box.querySelectorAll('mark.hit').forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
