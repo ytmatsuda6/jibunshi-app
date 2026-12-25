@@ -54,7 +54,8 @@ body.home #view-home{display:flex}
 #home .hk{font-size:12px;color:var(--gray);padding:12px 16px 0;letter-spacing:.04em;display:flex;gap:8px;align-items:baseline}
 #home .hk b{color:var(--ink);font-weight:700}
 #home .hk .sp{flex:1}
-#home .hk button{font-size:12px;border:1px solid var(--line);background:#fff;padding:4px 10px}
+#home .hk .kgo{font-size:12px;color:var(--gray);letter-spacing:.04em;padding:2px 0;border-bottom:1px dotted var(--gray)}
+#home .hk .kgo b{color:var(--ink)}
 #home details.kr{margin:18px 16px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.75}
 #home details.kr summary{font-weight:700;padding:10px 0;cursor:pointer}
 #home details.kr dt{font-weight:700;margin-top:8px}
@@ -775,7 +776,7 @@ function kujiShow(d){
   else if (d < 0){ if (KUJI.pos > 0) KUJI.pos--; }
   if (!KUJI.bag.length){ KUJI.bag = kujiBag(); KUJI.pos = 0; }
   const it = ITEMS[KUJI.bag[KUJI.pos]];
-  $('#home').innerHTML = `<div class="hk"><span>くじ <b>${KUJI.pos + 1}</b> / ${KUJI.bag.length}</span><span class="sp"></span><button id="kgo">年表</button></div>
+  $('#home').innerHTML = `<div class="hk"><button id="kgo" class="kgo">年表 <b>${KUJI.pos + 1}</b> / ${KUJI.bag.length}</button></div>
     <div class="hcard detail">${detailHTML(it)}</div>${KRULE}`;
   $('#home').scrollTop = 0; $('#home').dataset.i = it.i;
   if (it.s !== '・') wikiOne(it).then(() => fillFig(it));
@@ -791,7 +792,7 @@ $('#ttl').addEventListener('click', () => {
   else setHome(true);
 });
 $('#home').addEventListener('click', e => {
-  if (e.target.id === 'kgo'){ const it = ITEMS[+$('#home').dataset.i]; setHome(false); goTab('list'); show(it, true); it.el.animate([{background:'#f3d9dc'},{background:'transparent'}], {duration:1400}); return; }
+  if (e.target.closest('#kgo')){ const it = ITEMS[+$('#home').dataset.i]; setHome(false); goTab('list'); show(it, true); it.el.animate([{background:'#f3d9dc'},{background:'transparent'}], {duration:1400}); return; }
   if (e.target.closest('.it')){ setHome(false); onPick(e); return; }
   onPick(e);
 });
