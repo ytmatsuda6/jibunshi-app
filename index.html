@@ -267,7 +267,10 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 #geo .kgrp,#geo .kgrid{display:contents}
 #geo .kgrp.hid,#geo .kc.hid{display:none}
 #geo .krules,#geo .ksec{grid-column:1/-1}
-#geo[data-lv="0"] .krules,#geo[data-lv="0"] .ksec,#geo[data-lv="1"] .krules,#geo[data-lv="1"] .ksec{display:none}
+/* 直観力とは・選び方の決まり・描き方の決まりは、直観力のタブをダブルタップすると上に出る */
+#geo .grules{border-bottom:3px solid var(--ink)}
+#geo .grules[hidden]{display:none}
+#geo[data-lv="0"] .ksec,#geo[data-lv="1"] .ksec{display:none}
 .kc{background:#fff;cursor:pointer;position:relative;display:block}
 .kc:active,.kc.sel{background:var(--lg)}
 .kc img{width:100%;aspect-ratio:1;display:block}
@@ -425,6 +428,7 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 body:not(.srch) .search:not(.has){display:none}
 body:not(.srch) #tools .lhead{margin-top:0}
 body:not(.srch) .vtools:not(:has(> :not(.search))):not(:has(.has)){display:none}
+body:not(.srch) #view-geo .vtools:not(:has(.has)):has(#gcount:empty){display:none}
 body.srch .search{animation:sdrop .22s ease-out}
 @keyframes sdrop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .lhead button{display:flex;align-items:baseline;gap:10px;width:100%;background:var(--ink);color:#fff;font-size:13px;letter-spacing:.06em;padding:7px 12px;text-align:left}
@@ -1208,9 +1212,9 @@ function addPhilQuotes(){
   });
 }
 // ---------- 直観力（タブ。幾何学の図に直感・比較を収める。直観力＝エートス＊4がすべてを包み、言葉＝直感力・かたち＝幾何学で萌芽させる） ----------
-// 初めは図だけを画面いっぱいに敷き詰める。指で広げると回の番号とキーワード、さらに広げると10回ずつの見出しと決まりが出る。
+// 初めは図だけを画面いっぱいに敷き詰める。指で広げると回の番号とキーワード、さらに広げると10回ずつの見出しが出る。決まりはタブのダブルタップで出す。
 // 図を押すと、その回の直感の詳細。詳細の中の P・M・K を押すと、その場で比較の指針が開く。
-let GEO = false, GZ = Math.min(2.4, Math.max(0.42, parseFloat(store.get('gz')) || 0.6));
+let GRULES = false, GEO = false, GZ = Math.min(2.4, Math.max(0.42, parseFloat(store.get('gz')) || 0.6));
 const pad3 = c => String(c).padStart(3, '0');
 const glv = z => z < 0.9 ? 0 : z < 1.5 ? 1 : 2;
 function geoSetZ(z, py){
@@ -1226,7 +1230,7 @@ function loadGeo(){
   if (GEO) return; GEO = true;
   Promise.all([loadChok(), loadHik()]).then(() => {
     const M = KMETA, E = CK.filter(e => e.geo);
-    let h = `<div class="kall">
+    let r = `
       <details class="krules" open><summary>直観力とは</summary><div class="body">
       <p style="margin:0 0 6px">最終的にたどり着く目標が<b>直観力</b>（エートス<a class="pref" data-n="4">自分史の哲学＊4</a>）で、すべてを包む。</p>
       <p style="margin:0 0 6px">そこに内包される<b>言葉</b>を<b>直感力</b>（回ごとのキーワード）で、<b>かたち</b>を<b>幾何学</b>（その二つの読みを描いた図）で見つけ出し、直観力を萌芽させる。</p>
@@ -1245,6 +1249,7 @@ function loadGeo(){
       <table>${(M.inputs || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
       ${(M.rules || []).map(r => `<p style="margin:0 0 4px">・${esc(r)}</p>`).join('')}
       ${(M.claims || []).map((r, i) => `<p style="margin:6px 0 0" class="${i ? 'acc' : ''}">・${esc(r)}</p>`).join('')}</div></details>`;
+    let h = `<div class="grules" id="grules"${GRULES ? '' : ' hidden'}>${r}</div><div class="kall">`;
     for (let s0 = 1; s0 <= CK.length; s0 += 10){
       const grp = E.filter(e => e.c >= s0 && e.c < s0 + 10); if (!grp.length) continue;
       const hd = (M.heads || {})[s0] || [], lab = `C${s0}–C${grp[grp.length - 1].c}` + (hd.length ? '　' + hd.join('') : '');
@@ -1262,7 +1267,7 @@ function geoApply(){
   const q = $('#gq').value.trim().toLowerCase(); let n = 0; const E = (CK || []).filter(e => e.geo);
   E.forEach(e => { const ok = !q || [e.key || '', e.geo[0].join(' '), e.geo[1]].join(' ').toLowerCase().includes(q); e.gel && e.gel.classList.toggle('hid', !ok); if (ok) n++; });
   document.querySelectorAll('#geo .kgrp').forEach(g => g.classList.toggle('hid', !g.querySelector('.kc:not(.hid)')));
-  $('#gcount').textContent = q ? `${n}回 / ${E.length}回` : `${E.length}回（指で広げるとキーワード・見出し。図を押すと直感）`;
+  $('#gcount').textContent = q ? `${n}回 / ${E.length}回` : '';
 }
 let gqt; $('#gq').addEventListener('input', () => { clearTimeout(gqt); gqt = setTimeout(geoApply, 120); });
 let gsel = null;
@@ -2250,7 +2255,13 @@ function goTab(v, dragging){
   if (v === 'chok') loadChok(); if (v === 'hik') loadHik(); if (v === 'geo') loadGeo(); if (v === 'sel') buildSel(); if (v === 'bk' || v === 'yo') loadBk();
   store.set('jt', v);
 }
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => { if (tabsMoved){ e.preventDefault(); return; } goTab(t.dataset.v); }));
+let tabTap = {v: '', t: 0};
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => { if (tabsMoved){ e.preventDefault(); return; }
+  const now = Date.now(), dbl = tabTap.v === t.dataset.v && now - tabTap.t < 380; tabTap = dbl ? {v: '', t: 0} : {v: t.dataset.v, t: now};
+  goTab(t.dataset.v);
+  // 直観力のタブをダブルタップすると、直観力とは・選び方の決まり・描き方の決まりが出る（もう一度でしまう）
+  if (dbl && t.dataset.v === 'geo'){ GRULES = !GRULES; const g = $('#grules'); if (g){ g.hidden = !GRULES; if (GRULES) $('#geo').scrollTop = 0; } }
+}));
 
 // タブの下線：選んだタブへすべって動く。タブの列の上を指で横になぞると、下線が指についてきて、
 // 通り過ぎたタブへその場で切り替わる（指を離すと、いちばん近いタブに下線が収まる）。
