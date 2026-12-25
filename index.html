@@ -483,7 +483,8 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lgd dd .sb{display:block;padding-left:1.1em;text-indent:-1.1em}
 .lgd .pref{color:var(--link)}
 .lbar .lsort .lsl{font-size:11px;color:var(--gray);letter-spacing:.06em;margin:0 2px 0 4px}
-.lbar .lsort .lsl:first-child{margin-left:0}
+.lbar .lsort .lsl:first-child,.lbar .lsort .lbr + .lsl{margin-left:0}
+.lbar .lsort .lbr{flex:0 0 100%;height:0}   /* 「年の中」は行を改める */
 /* 千夜千冊の見出しと絞り込みを一つにまとめて上に留め、スクロールの途中でも開けるようにする */
 .yhead{position:sticky;top:0;z-index:3;background:var(--paper)}
 .yhead .yh2{position:static}
@@ -729,7 +730,7 @@ function ordered(){
 }
 function sortBar(){
   $('#lsort').innerHTML = `<span class="lsl">並べ方</span>` + LYS.map(([k, t]) => `<button class="chip" data-ly="${k}" aria-pressed="${LY === k}">${t}</button>`).join('') +
-    `<span class="lsl">年の中</span>` + LWS.map(([k, t]) => `<button class="chip" data-lw="${k}" aria-pressed="${LW === k}">${t}</button>`).join('');
+    `<span class="lbr"></span><span class="lsl">年の中</span>` + LWS.map(([k, t]) => `<button class="chip" data-lw="${k}" aria-pressed="${LW === k}">${t}</button>`).join('');
 }
 // 凡例：決議の前文【凡例】の行を「記号・分野｜性質・中身」に分けて、年表の絞り込みの中に出す（＊N は決議のタブの注へ）
 let LGO = store.get('jlgd') !== '0';
