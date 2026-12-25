@@ -427,6 +427,9 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .lhead{margin-top:8px}
 body:not(.srch) .search:not(.has){display:none}
 body:not(.srch) #tools .lhead{margin-top:0}
+/* 「年表　n件」と絞り込みは世紀の帯にしまい、帯をダブルタップすると出す */
+body:not(.lopen) #tools .lhead,body:not(.lopen) #tools .lbar{display:none}
+body:not(.srch):not(.lopen) #tools:not(:has(.search.has)){display:none}
 body:not(.srch) .vtools:not(:has(> :not(.search))):not(:has(.has)){display:none}
 body:not(.srch) #view-geo .vtools:not(:has(.has)):has(#gcount:empty){display:none}
 body.srch .search{animation:sdrop .22s ease-out}
@@ -763,6 +766,13 @@ function setTate(on, keepY){
 list.addEventListener('click', e => { const c = e.target.closest('.cen'); if (!c) return; let y = c.nextElementSibling; while (y && (y.classList.contains('hid') || !y.classList.contains('yr'))) y = y.nextElementSibling; setTate(!list.classList.contains('tate'), y && y.dataset.y); });
 // 縦書きの見出し（上の帯）：左右になぞると年表が送られ、なぞりながら下へずらすほどゆっくりになる（1・1/4・1/16・1/64・1/256）。
 // 上へなぞると世紀の数字が出て（押すとその世紀へ）、下へなぞるとしまう。押すと横書きに戻る
+// 帯を1回押すと縦書き・横書きの切り替え、2回続けて押すと「年表　n件」（絞り込み）を出す・しまう
+let bandT = 0;
+function tapBand(){
+  if (bandT){ clearTimeout(bandT); bandT = 0; const o = !document.body.classList.contains('lopen'); document.body.classList.toggle('lopen', o);
+    if (!o){ const b = $('#ltog'); b.setAttribute('aria-expanded', false); b.querySelector('.yv').textContent = '▾'; $('.lbar').hidden = true; } return; }
+  bandT = setTimeout(() => { bandT = 0; setTate(!list.classList.contains('tate')); }, 300);
+}
 (function(){
   const T = $('#tcen'); let x0 = 0, y0 = 0, lx = 0, pos = 0, mode = '';
   T.addEventListener('pointerdown', e => { T.setPointerCapture(e.pointerId); x0 = lx = e.clientX; y0 = e.clientY; pos = lpos(); mode = ''; });
@@ -776,7 +786,7 @@ list.addEventListener('click', e => { const c = e.target.closest('.cen'); if (!c
     pos = Math.max(0, Math.min(max, pos + (isTate() ? -1 : 1) * (e.clientX - lx) * f * max / Math.max(1, track))); lx = e.clientX; lset(pos);   // 横書きは右へなぞると下（先の年）へ、縦書きは左へなぞると先へ
     bubbleAtYear(); bubble.dataset.lv = f >= 1 ? 0 : f >= 1/4 ? 1 : f >= 1/16 ? 2 : f >= 1/64 ? 3 : 4; $('#tcen').dataset.f = f < 1 ? '1/' + Math.round(1 / f) : '';   // 大きさは変えず、ゆっくりになるほど赤が濃くなる
   });
-  const end = e => { if (!mode){ const t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest('#tcr button'); if (b){ const el = $('#c' + b.dataset.c); if (el) lset(isTate() ? cStart(el) : cenTop(el)); } else setTate(!list.classList.contains('tate')); }
+  const end = e => { if (!mode){ const t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest('#tcr button'); if (b){ const el = $('#c' + b.dataset.c); if (el) lset(isTate() ? cStart(el) : cenTop(el)); } else tapBand(); }
     mode = ''; T.dataset.f = ''; setTimeout(bubbleOff, 400); };
   T.addEventListener('pointerup', end); T.addEventListener('pointercancel', () => { mode = ''; });
 })();
@@ -2248,6 +2258,7 @@ function goTab(v, dragging){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
   if (!dragging) try { indTo(v); } catch(x){}
   ['list','chok','hik','geo','phil','bk','yo','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
+  if (v === 'list') requestAnimationFrame(railCur);   // 隠れていた間に測った世紀の帯を、見えてから合わせ直す
   $('#tools').style.display = v === 'list' ? '' : 'none';
   $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo' || v === 'bk' || v === 'yo') ? '' : 'none';
   if (wide()) $('#side').innerHTML = PH;
