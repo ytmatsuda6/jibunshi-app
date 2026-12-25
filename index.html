@@ -932,10 +932,11 @@ $('#phil').addEventListener('click', e => {
 // 冒頭に作者の名前が出てくるものを作品の記事とみなし、その代表画像を出す。Commons の自由な画像だけ。
 // 結果はこの端末に覚えておく（見つからなかったものは30日後に調べ直す）。
 const WAPI = 'https://ja.wikipedia.org/w/api.php';
-let WI = {}; try { WI = JSON.parse(store.get('wi3') || '{}'); } catch(e){}
+let WI = {}; try { WI = JSON.parse(store.get('wi4') || '{}'); } catch(e){}
+try { localStorage.removeItem('wi3'); } catch(e){}   // 作者の記事の画像を含む古い覚え（2026-12-25 に作品の記事だけへ変えた）
 const wkey = it => it.y + '|' + it.t;
 const wimg = it => { const e = WI[wkey(it)]; return e && e.th ? e : null; };
-let wsave_t; const wsave = () => { clearTimeout(wsave_t); wsave_t = setTimeout(() => store.set('wi3', JSON.stringify(WI)), 500); };
+let wsave_t; const wsave = () => { clearTimeout(wsave_t); wsave_t = setTimeout(() => store.set('wi4', JSON.stringify(WI)), 500); };
 const wq = p => fetch(WAPI + '?' + new URLSearchParams({...p, format:'json', formatversion:'2', origin:'*'})).then(r => r.json());
 const atoks = a => a.replace(/[（(].*?[）)]/g, '').split(/[・＝=\s＋+&＆、，,／/]+/).filter(x => x.length >= 2);
 const urlTitle = u => (u && u.includes('/wiki/')) ? decodeURIComponent(u.split('/wiki/')[1]).replace(/_/g, ' ') : '';
@@ -1010,13 +1011,19 @@ async function settle(its, found){
   });
   wsave();
 }
+// 作品の記事だけを使う（作者の記事の画像は使わない）。年表の url はふつう作者の記事なので、
+// ①は url の記事の題に作品名が入っているときだけ。どの道でも、行き着いた記事が作者の記事（題が作者名・url の記事）なら外す
+const nm = t => (t || '').replace(/[\s_・＝=]/g, '');
+const wHead = it => nm(workName(it)).slice(0, 4);
+const isWorkTitle = (it, t) => !!wHead(it) && nm(t).includes(wHead(it));
+const workPage = (it, p) => !!p && (isWorkTitle(it, p.title) || ![urlTitle(it.u), it.au.replace(/[（(].*?[）)]/g, '')].some(a => a && nm(a) === nm(p.title)));
 // まとめて（①②だけ。20件ずつ）
 async function wikiBatch(its){
-  const cand = {}; its.forEach(it => cand[wkey(it)] = [...new Set([urlTitle(it.u), workName(it)].filter(Boolean))]);
+  const cand = {}; its.forEach(it => cand[wkey(it)] = [...new Set([isWorkTitle(it, urlTitle(it.u)) ? urlTitle(it.u) : '', workName(it)].filter(Boolean))]);
   const titles = [...new Set(Object.values(cand).flat())], info = {};
   for (let k = 0; k < titles.length; k += 20) Object.assign(info, await pagesInfo(titles.slice(k, k + 20)));
   const found = {};
-  its.forEach(it => { const toks = atoks(it.au); for (const t of cand[wkey(it)]) if (okPage(info[t], toks)) { found[wkey(it)] = info[t]; break; } });
+  its.forEach(it => { const toks = atoks(it.au); for (const t of cand[wkey(it)]) if (okPage(info[t], toks) && workPage(it, info[t])) { found[wkey(it)] = info[t]; break; } });
   await settle(its, found);
 }
 // 1件（①②で無ければ③の検索も）
@@ -1032,7 +1039,7 @@ function wikiOne(it){
         const w = workName(it), toks = atoks(it.au);
         const r = await wq({action:'query', list:'search', srsearch:(w + ' ' + (toks[toks.length-1] || '')).trim(), srlimit:3, srnamespace:0});
         const hits = ((r.query || {}).search || []).map(h => h.title).filter(t => t.includes(w.slice(0, 4)));
-        if (hits.length){ const inf = await pagesInfo(hits); const t = hits.find(t => okPage(inf[t], toks)); if (t) await settle([it], {[k]: inf[t]}); }
+        if (hits.length){ const inf = await pagesInfo(hits); const t = hits.find(t => okPage(inf[t], toks) && workPage(it, inf[t])); if (t) await settle([it], {[k]: inf[t]}); }
       }
     } catch(e){ /* つながらないときは次に開いたとき */ }
     delete wbusy[k];
