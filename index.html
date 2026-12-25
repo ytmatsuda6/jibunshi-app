@@ -430,6 +430,7 @@ body:not(.srch) #tools .lhead{margin-top:0}
 /* 「年表　n件」と絞り込みは世紀の帯にしまい、帯をダブルタップすると出す */
 body:not(.lopen) #tools .lhead,body:not(.lopen) #tools .lbar{display:none}
 body.lopen #tools .lbar[hidden]{display:block}   /* 絞り込みは見出しに格納せず、帯のダブルタップで見出しと一度に出す */
+body.lopen #tools{max-height:64vh;overflow-y:auto;overscroll-behavior:contain}
 #ltog{cursor:default}#ltog .yv{display:none}
 body:not(.srch):not(.lopen) #tools:not(:has(.search.has)){display:none}
 body:not(.srch) .vtools:not(:has(> :not(.search))):not(:has(.has)){display:none}
@@ -443,6 +444,18 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lhead .yv{font-size:12px;opacity:.75}
 .lbar .chips{flex-wrap:wrap;overflow:visible}
 .lbar .lsort{margin-top:8px;align-items:center}
+/* 凡例（決議の前文【凡例】）：絞り込みと並べ方のボタンの下に置き、「凡例」を押すとたたむ・開く */
+.lgd{margin-top:10px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.lgd .lgt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.08em;padding:6px 0}
+.lgd .lgb{display:flex;align-items:center;gap:6px;font:inherit;letter-spacing:inherit;padding:0;flex:1;text-align:left}
+.lgd .lgb i{font-style:normal;font-weight:400;color:var(--gray);margin-left:auto}
+.lgd dl{margin:0;padding:0 0 6px;columns:300px 3;column-gap:28px;font-size:12px;line-height:1.6}
+.lgd .lge{display:grid;grid-template-columns:1.4em 1fr;break-inside:avoid}
+.lgd dl[hidden]{display:none}
+.lgd dt{font-size:13px;line-height:1.5}.lgd dt.st{color:var(--acc)}
+.lgd dd{margin:0 0 4px}.lgd dd b{font-weight:700}.lgd dd span{color:var(--gray)}
+.lgd dd .sb{display:block;padding-left:1.1em;text-indent:-1.1em}
+.lgd .pref{color:var(--link)}
 .lbar .lsort .lsl{font-size:11px;color:var(--gray);letter-spacing:.06em;margin:0 2px 0 4px}
 .lbar .lsort .lsl:first-child{margin-left:0}
 /* 千夜千冊の見出しと絞り込みを一つにまとめて上に留め、スクロールの途中でも開けるようにする */
@@ -578,7 +591,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
     <button class="chip st" data-f="★" aria-pressed="false">★お気に入り</button>
     <button class="chip st" data-f="☆" aria-pressed="false">☆確認済み</button>
     <button class="chip" data-f="画" aria-pressed="false">画像</button>
-  </div><div class="chips lsort" id="lsort"></div><div class="count"><span id="ver"></span></div></div>
+  </div><div class="chips lsort" id="lsort"></div><div class="lgd" id="lgd"></div><div class="count"><span id="ver"></span></div></div>
 </div>
 
 <main>
@@ -703,6 +716,20 @@ function sortBar(){
   $('#lsort').innerHTML = `<span class="lsl">並べ方</span>` + LYS.map(([k, t]) => `<button class="chip" data-ly="${k}" aria-pressed="${LY === k}">${t}</button>`).join('') +
     `<span class="lsl">年の中</span>` + LWS.map(([k, t]) => `<button class="chip" data-lw="${k}" aria-pressed="${LW === k}">${t}</button>`).join('');
 }
+// 凡例：決議の前文【凡例】の行を「記号・分野｜性質・中身」に分けて、年表の絞り込みの中に出す（＊N は決議のタブの注へ）
+let LGO = store.get('jlgd') !== '0';
+const isLgd = head => head.includes('凡例');
+function buildLegend(){
+  const H = D.phil.heads.find(([h]) => isLgd(h)), el = $('#lgd'); if (!H){ el.hidden = true; return; }
+  const ref = t => esc(t).replace(/＊(\d+)/g, '<a class="pref" href="#" data-n="$1">＊$1</a>');
+  const rows = H[1].filter(p => !p.startsWith('＊')).flatMap(p => p.split(/、(?=[★☆]：)/)).map(p => {
+    const m = p.match(/^(.)：([^（]+)(?:（([\s\S]*)）)?$/); if (!m) return `<div class="lge"><dt></dt><dd>${ref(p)}</dd></div>`;
+    const [nm, na] = m[2].split('｜'), sub = (m[3] || '').split(/\s*(?=[①②③④⑤])/).filter(Boolean);
+    return `<div class="lge"><dt class="${/[★☆]/.test(m[1]) ? 'st' : ''}">${m[1]}</dt><dd><b>${esc(nm)}</b>${na ? '｜' + esc(na) : ''}${
+      sub.length > 1 ? sub.map(x => `<span class="sb">${ref(x)}</span>`).join('') : sub.length ? ` <span>${ref(sub[0])}</span>` : ''}</dd></div>`; }).join('');
+  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例<i>${LGO ? '▴' : '▾'}</i></button></div><dl${LGO ? '' : ' hidden'}>${rows}</dl>`;
+  el.querySelector('.lgb').onclick = () => { LGO = !LGO; store.set('jlgd', LGO ? '1' : '0'); buildLegend(); };
+}
 function sortSum(){ return [LY === 'desc' ? '新しい年から' : '', LW !== 'data' ? (LWS.find(x => x[0] === LW) || [, ''])[1] : ''].filter(Boolean).join('・'); }
 
 function build(){
@@ -817,9 +844,9 @@ list.addEventListener('click', e => { const c = e.target.closest('.cen'); if (!c
 // 上へなぞると世紀の数字が出て（押すとその世紀へ）、下へなぞるとしまう。押すと横書きに戻る
 // 帯を1回押すと縦書き・横書きの切り替え、2回続けて押すと「年表　n件」（絞り込み）を出す・しまう
 let bandT = 0;
+function toggleLopen(){ document.body.classList.toggle('lopen'); }
 function tapBand(){
-  if (bandT){ clearTimeout(bandT); bandT = 0; const o = !document.body.classList.contains('lopen'); document.body.classList.toggle('lopen', o);
-    return; }
+  if (bandT){ clearTimeout(bandT); bandT = 0; toggleLopen(); return; }
   bandT = setTimeout(() => { bandT = 0; setTate(!list.classList.contains('tate')); }, 300);
 }
 (function(){
@@ -1113,8 +1140,10 @@ function buildPhil(){
   h += `<div class="hero">${inline(P.heads[0][1].join(''))}</div>`;
   P.heads.slice(1).forEach(([head, ps]) => {
     const notes = ps.filter(p => p.startsWith('＊')), body = ps.filter(p => !p.startsWith('＊'));
-    h += `<h2>${esc(head)}</h2>`;
-    body.forEach(p => h += `<p class="${head.includes('直観力') ? 'big' : head.includes('凡例') ? 'lg' : ''}">${inline(p)}</p>`);
+    if (!isLgd(head)){   // 凡例の本文は年表の絞り込みの中へ移した（注はここに残す。2026-12-25）
+      h += `<h2>${esc(head)}</h2>`;
+      body.forEach(p => h += `<p class="${head.includes('直観力') ? 'big' : ''}">${inline(p)}</p>`);
+    }
     if (notes.length){
       h += `<h2>注　＊1〜＊${notes.length}</h2>`;
       notes.forEach(p => {
@@ -2386,6 +2415,8 @@ let tabTap = {v: '', t: 0};
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => { if (tabsMoved){ e.preventDefault(); return; }
   const now = Date.now(), dbl = tabTap.v === t.dataset.v && now - tabTap.t < 380; tabTap = dbl ? {v: '', t: 0} : {v: t.dataset.v, t: now};
   goTab(t.dataset.v);
+  // 年表のタブをダブルタップすると、世紀の帯のダブルタップと同じく、見出し・絞り込み・凡例・並べ方が出る（もう一度でしまう）
+  if (dbl && t.dataset.v === 'list') toggleLopen();
   // 直観力のタブをダブルタップすると、直観力とは・選び方の決まり・描き方の決まりが出る（もう一度でしまう）
   if (dbl && t.dataset.v === 'geo'){ GRULES = !GRULES; const g = $('#grules'); if (g){ g.hidden = !GRULES; if (GRULES) $('#geo').scrollTop = 0; } }
 }));
@@ -2479,7 +2510,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   if (d.wdate) ITEMS.forEach(it => { if (it.s !== '・' && !WI[wkey(it)]) WI[wkey(it)] = {none: d.wdate}; });
   $('#last').textContent = ITEMS[ITEMS.length - 1].y;
   $('#ver').textContent = '更新 ' + d.built;
-  overlay(); build(); buildPhil();
+  overlay(); build(); buildLegend(); buildPhil();
   try { JSON.parse(store.get('jf') || '[]').forEach(f => { F.add(f); const b = document.querySelector(`.chip[data-f="${f}"]`); b && b.setAttribute('aria-pressed', true); }); } catch(e){}
   apply();
   const hy = location.hash.match(/^#(\d{4})$/);
