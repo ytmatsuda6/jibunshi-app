@@ -567,7 +567,8 @@ body.srch .search{animation:sdrop .22s ease-out}
 .cands .cim{aspect-ratio:1;background:var(--lg);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .cands .cim img{max-width:100%;max-height:100%;display:block}
 .cands button{min-height:40px;border:1.5px solid var(--ink);background:#fff;font-weight:700;font-size:13px}
-.cands button:active{background:var(--ink);color:#fff}
+.cands button[aria-pressed="true"],.cands button:active{background:var(--ink);color:#fff}
+.cnone[aria-pressed="true"]{color:var(--acc)!important;font-weight:700}
 .cnone{font-size:12px;color:var(--gray);text-decoration:underline;background:none;border:0;padding:4px 0;align-self:flex-start}
 .ipick{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1.5px solid var(--ink);background:#fff;font-weight:700;font-size:13px;position:relative;overflow:hidden;white-space:nowrap}
 .irm{border:1px solid var(--line);background:#fff;font-size:12px;padding:4px 8px;color:var(--gray)}
@@ -1558,6 +1559,7 @@ const SBUND = [
 ];
 const loadJ = (k, d) => { try { return JSON.parse(store.get(k) || '') || d; } catch(e){ return d; } };
 let REMOTE = loadJ('jsel-remote', {}), PEND = loadJ('jsel-pend', {}), sb = store.get('jsel-b') || 'added', sf = 'todo', sMax = 150;
+let CP = loadJ('jcand-pend', {}), cTimer = null, cBusy = false;   // 画像の候補から選んで、まだ送っていないもの {ID: {k, at}}
 let sKeep = new Set(), sTimer = null, sBusy = false, sMsg = '', sErr = '';
 const tok = () => store.get('jsel-tok') || '';
 const decOf = id => PEND[id] || REMOTE[id] || null;
@@ -1571,7 +1573,7 @@ function sRows(k){
   if (k === 'cover') return cvRows();
   return ITEMS.filter(it => !it.u0);
 }
-const sDone = (k, it) => { if (k === 'img' || k === 'cover') return uHas(it); const d = decOf(it.id); return !!(d && (k === 'nolink' ? d.url : d.v)); };
+const sDone = (k, it) => { if (k === 'img' && CP[it.id]) return true; if (k === 'img' || k === 'cover') return uHas(it); const d = decOf(it.id); return !!(d && (k === 'nolink' ? d.url : d.v)); };
 
 // 記録を年表の表示に重ねる（公開のデータが作り直されるまでの間も、選んだ結果で見せる）
 function overlay(){
@@ -1651,9 +1653,9 @@ function setHTML(){
     <p id="smsg" style="color:var(--acc)"></p></details>`;
 }
 function syncLine(){
-  const n = Object.keys(PEND).length, el = $('#sync'); if (!el) return;
+  const n = Object.keys(PEND).length + Object.keys(CP).length, el = $('#sync'); if (!el) return;
   el.innerHTML = !tok() ? '<b>未接続</b>（下の「端末の接続」）'
-    : sBusy ? '年表へ反映中…'
+    : sBusy || cBusy ? '年表へ反映中…'
     : sErr ? `<b>${esc(sErr)}</b><button id="ssend">再送</button>`
     : n ? `送信待ち ${n}件<button id="ssend">今すぐ反映</button>` : (sMsg || '記録は共有済み');
 }
@@ -1669,11 +1671,27 @@ function decide(id, body){
 }
 
 // ---- GitHub（非公開リポジトリ）を共有のデータベースとして使う ----
+// GitHub の回数制限（1時間あたりの通信・短い間の書き込み）は 403・429 で返る。権限の 403 と見分け、解けるまで送らない
+let ghWait = 0, ghHits = 0;
+const ghClock = () => new Date(ghWait + 30000).toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'});
+function limErr(){ const e = new Error(`GitHub の回数制限中です（${ghClock()} ごろまで。権限の問題ではありません）`); e.status = 429; e.limit = true; return e; }
+async function ghFail(r, raw){
+  const h = k => r.headers.get(k); let m = ''; try { m = (await r.json()).message || ''; } catch(x){}
+  if (r.status === 429 || r.status === 403 && (h('x-ratelimit-remaining') === '0' || h('retry-after') || /rate limit|abuse/i.test(m))){
+    const w = h('x-ratelimit-remaining') === '0' && +h('x-ratelimit-reset') ? +h('x-ratelimit-reset') * 1000 - Date.now() + 3000
+      : Math.max(+h('retry-after') * 1000 || 0, 60000 * 2 ** Math.min(ghHits++, 4));
+    ghWait = Date.now() + Math.max(5000, w); return limErr();
+  }
+  const e = new Error(r.status === 401 ? 'トークンが無効です' : r.status === 403 || r.status === 404 && !raw ? '権限がありません（Contents: Read and write）' : 'GitHub ' + r.status);
+  e.status = r.status; return e;
+}
 async function gh(path, opt = {}, raw = false){
+  if (Date.now() < ghWait) throw limErr();
   const r = await fetch(GH + path, Object.assign({cache: 'no-store'}, opt, {headers: Object.assign({
     Authorization: 'Bearer ' + tok(), 'X-GitHub-Api-Version': '2022-11-28',
     Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json'}, opt.body ? {'Content-Type': 'application/json'} : {})}));
-  if (!r.ok){ const e = new Error(r.status === 401 ? 'トークンが無効です' : r.status === 403 || r.status === 404 && !raw ? '権限がありません（Contents: Read and write）' : 'GitHub ' + r.status); e.status = r.status; throw e; }
+  if (!r.ok) throw await ghFail(r, raw);
+  if (opt.method === 'PATCH') ghHits = 0;
   return raw ? r.text() : r.json();
 }
 async function headSha(){ return (await gh(`/git/ref/heads/${GBR}`)).object.sha; }
@@ -1706,6 +1724,7 @@ async function applyTo(d, dec){
   });
   d.items = out; return n;
 }
+const failMsg = e => e.limit ? e.message + '。選んだ分はこの端末に残っていて、自動で送り直します' : '反映できませんでした：' + e.message;
 async function flush(){
   clearTimeout(sTimer);
   if (sBusy || !tok() || !Object.keys(PEND).length) return;
@@ -1731,7 +1750,7 @@ async function flush(){
       sMsg = `年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）` + (n.skip ? `。その年の作品が無くなる「不要」${n.skip}件は見送り` : '');
       break;
     }
-  } catch(e){ sErr = '反映できませんでした：' + e.message; }
+  } catch(e){ sErr = failMsg(e); if (e.limit) sTimer = setTimeout(flush, ghWait - Date.now() + 1000); }
   sBusy = false; buildSel(); refreshList();
   if (Object.keys(PEND).length && !sErr) sTimer = setTimeout(flush, 1500);
 }
@@ -1743,9 +1762,10 @@ const IPATH = 'images/index.json';
 let UIMG = loadJ('jimg-idx', {}), uBusy = {}, uURL = {}, iScan = null, iScanMsg = '', iScanFail = 0;
 const uHas = it => !!(UIMG[it.id] || it.ug);
 async function ghBin(path, ref){
+  if (Date.now() < ghWait) throw limErr();
   const r = await fetch(GH + `/contents/${path}?ref=${ref || GBR}`, {cache: 'no-store', headers: {
     Authorization: 'Bearer ' + tok(), 'X-GitHub-Api-Version': '2022-11-28', Accept: 'application/vnd.github.raw'}});
-  if (!r.ok){ const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+  if (!r.ok) throw await ghFail(r, true);
   return r.blob();
 }
 async function readIdx(ref){
@@ -1847,11 +1867,11 @@ function sLegImg(){ const el = $('#iscan'); if (el) el.textContent = iScanMsg; i
 function imgRowHTML(it){
   const busy = uBusy[it.id], has = UIMG[it.id];
   if (CAND[it.id] && !uHas(it)){   // 画像検索の冒頭の2枚から選ぶ
-    const c = CAND[it.id];
+    const c = CAND[it.id], pk = CP[it.id] ? CP[it.id].k : null;
     return `<div class="srow cand"><div><div class="st"><span class="sy">${it.s}</span>${it.au ? `<span class="au">${esc(it.au)}</span>` : ''}<a class="ti" href="${esc(imgUrl(it.t))}" target="_blank" rel="noopener">${esc(it.wk)}</a></div>
-      <div class="sm">${busy || '画像検索の冒頭の2枚。年表に使うほうを選ぶ（選ばなかったほうは消す）'}</div></div>
-      <div class="cands">${c.f.map((f, k) => `<figure><div class="cim" data-cf="${esc(f)}"></div><button data-cpick="${it.id}" data-k="${k}"${busy ? ' disabled' : ''}>${k ? '右' : '左'}にする</button></figure>`).join('')}</div>
-      <button class="cnone" data-cpick="${it.id}" data-k="-1"${busy ? ' disabled' : ''}>どちらも使わない（2枚とも消す）</button></div>`;
+      <div class="sm">${pk !== null ? '<span class="lk">送信待ち</span><span>・</span>もう一度押すと取り消し' : '画像検索の冒頭の2枚。年表に使うほうを選ぶ（選ばなかったほうは消す）'}</div></div>
+      <div class="cands">${c.f.map((f, k) => `<figure><div class="cim" data-cf="${esc(f)}"></div><button data-cpick="${it.id}" data-k="${k}" aria-pressed="${pk === k}">${k ? '右' : '左'}にする</button></figure>`).join('')}</div>
+      <button class="cnone" data-cpick="${it.id}" data-k="-1" aria-pressed="${pk === -1}">どちらも使わない（2枚とも消す）</button></div>`;
   }
   const body = (it.au ? `<a class="au" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}</a>` : '') +
     `<a class="ti" href="${esc(imgUrl(it.t))}" target="_blank" rel="noopener">${esc(it.wk)}</a>`;
@@ -1873,52 +1893,70 @@ async function loadCand(){
   store.set('jcand', JSON.stringify(CAND)); if (sb === 'img') buildSel();
 }
 const cURL = {};
-async function candImg(f){
-  if (cURL[f]) return cURL[f]; const key = 'https://jimg.local/cand/' + f; let blob = null, c = null;
-  try { c = await caches.open('jimg'); const m = await c.match(key); if (m) blob = await m.blob(); } catch(x){}
-  if (!blob){ blob = await ghBin(f); try { c && await c.put(key, new Response(blob)); } catch(x){} }
-  return cURL[f] = URL.createObjectURL(blob);
+function candImg(f){   // 同じ画像を重ねて取りにいかない（失敗したら次にまた読む）
+  return cURL[f] = cURL[f] || (async () => {
+    const key = 'https://jimg.local/cand/' + f; let blob = null, c = null;
+    try { c = await caches.open('jimg'); const m = await c.match(key); if (m) blob = await m.blob(); } catch(x){}
+    if (!blob){ blob = await ghBin(f); try { c && await c.put(key, new Response(blob)); } catch(x){} }
+    return URL.createObjectURL(blob);
+  })().catch(x => { delete cURL[f]; throw x; });
 }
-function fillCands(){
-  document.querySelectorAll('.cim:not(.done)').forEach(async d => { d.classList.add('done');
-    try { d.innerHTML = `<img src="${await candImg(d.dataset.cf)}" alt="候補">`; } catch(x){ d.textContent = '読めませんでした'; } });
-}
-async function candCommit(id, k){
+const cIO = new IntersectionObserver(es => es.forEach(async e => {   // 画面に近づいた候補だけ読む
+  if (!e.isIntersecting) return; const d = e.target; cIO.unobserve(d);
+  try { d.innerHTML = `<img src="${await candImg(d.dataset.cf)}" alt="候補">`; } catch(x){ d.textContent = x.limit ? '回数制限中' : '読めませんでした'; }
+}), {rootMargin: '600px 0px'});
+function fillCands(){ cIO.disconnect(); document.querySelectorAll('.cim').forEach(d => cIO.observe(d)); }
+// 選んだ分をまとめて1つの commit にする（1件ずつ送ると、GitHub の1時間あたりの回数を使い切る）。書き込みは tree・commit・ref の3回だけ
+async function candCommit(sent){
   for (let tryN = 0; ; tryN++){
     const head = await headSha(), base = (await gh(`/git/commits/${head}`)).tree.sha;
-    const cs = JSON.parse(await gh(`/contents/${CPATH}?ref=${head}`, {}, true)), c = cs[id];
-    if (!c) throw new Error('候補がもうありません（ほかの端末で選んだかもしれません）');
-    const tree = c.f.map(f => ({path: f, mode: '100644', type: 'blob', sha: null}));   // 候補は2枚とも消す
-    let target = null, msg = 'どちらも使わない';
-    if (k >= 0){
-      const idx = await readIdx(head), d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true));
-      for (const it of d.items){ if (await sha1(`${it.sym}|${it.year}|${it.text}`) === id){ target = it; break; } }
-      if (!target) throw new Error('年表にこの作品が見つかりません');
-      const meta = await gh(`/contents/${c.f[k]}?ref=${head}`), file = `images/${id}.jpg`;   // 選んだ画像はそのまま新しい名前へ（送り直さない）
-      tree.push({path: file, mode: '100644', type: 'blob', sha: meta.sha});
-      idx[id] = {file, at: new Date().toISOString(), w: (c.w || [])[k] || 0, h: (c.h || [])[k] || 0, from: 'cand'}; target.img = file;
-      const blob = async t => (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: t, encoding: 'utf-8'})})).sha;
-      tree.push({path: IPATH, mode: '100644', type: 'blob', sha: await blob(JSON.stringify(idx, null, 1))},
-                {path: 'jibunshi_data.json', mode: '100644', type: 'blob', sha: await blob(JSON.stringify(d, null, 1))});
-      msg = `画像の候補から${k ? '右' : '左'}を選ぶ（アプリ）：${target.year} ${target.text}`;
-      var nidx = idx;
-    } else msg = `画像の候補をどちらも使わない（アプリ）：${id}`;
-    delete cs[id];
-    tree.push({path: CPATH, mode: '100644', type: 'blob', sha: (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: JSON.stringify(cs, null, 1), encoding: 'utf-8'})})).sha});
-    const t = (await gh('/git/trees', {method: 'POST', body: JSON.stringify({base_tree: base, tree})})).sha;
-    const cm = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: msg, tree: t, parents: [head]})})).sha;
-    try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: cm, force: false})}); }
-    catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }
-    CAND = cs; store.set('jcand', JSON.stringify(CAND)); if (nidx){ UIMG = nidx; store.set('jimg-idx', JSON.stringify(UIMG)); } return;
+    const cs = JSON.parse(await gh(`/contents/${CPATH}?ref=${head}`, {}, true)), ids = Object.keys(sent).filter(id => cs[id]);
+    const n = {pick:0, none:0, skip: Object.keys(sent).length - ids.length}, tree = [], names = [];
+    let idx = null, d = null, sha = {};
+    if (ids.length) (await gh(`/git/trees/${head}:images/cand`)).tree.forEach(x => { sha['images/cand/' + x.path] = x.sha; });
+    if (ids.some(id => sent[id].k >= 0)){
+      idx = await readIdx(head); d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true));
+      const by = {}; for (const it of d.items) by[await sha1(`${it.sym}|${it.year}|${it.text}`)] = it;
+      for (const id of ids){ const k = sent[id].k, c = cs[id]; if (k < 0) continue;
+        const it = by[id], b = sha[c.f[k]]; if (!it || !b){ n.skip++; continue; }   // 年表から消えた作品は、候補だけ片づける
+        const file = `images/${id}.jpg`; tree.push({path: file, mode: '100644', type: 'blob', sha: b});   // 選んだ画像はそのまま新しい名前へ
+        idx[id] = {file, at: new Date().toISOString(), w: (c.w || [])[k] || 0, h: (c.h || [])[k] || 0, from: 'cand'}; it.img = file;
+        n.pick++; names.push(`${it.year} ${it.text}`); }
+    }
+    if (ids.length){
+      for (const id of ids){ if (sent[id].k < 0) n.none++; cs[id].f.forEach(f => { if (sha[f]) tree.push({path: f, mode: '100644', type: 'blob', sha: null}); }); delete cs[id]; }
+      const put = (path, o) => tree.push({path, mode: '100644', type: 'blob', content: JSON.stringify(o, null, 1)});
+      put(CPATH, cs); if (n.pick){ put(IPATH, idx); put('jibunshi_data.json', d); }
+      const t = (await gh('/git/trees', {method: 'POST', body: JSON.stringify({base_tree: base, tree})})).sha;
+      const msg = `画像の候補を選ぶ（アプリ）：選んだ ${n.pick}・どちらも使わない ${n.none}` + (names.length ? '\n\n' + names.join('\n') : '');
+      const cm = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: msg, tree: t, parents: [head]})})).sha;
+      try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: cm, force: false})}); }
+      catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }
+    }
+    CAND = cs; store.set('jcand', JSON.stringify(CAND)); if (idx){ UIMG = idx; store.set('jimg-idx', JSON.stringify(UIMG)); }
+    return n;
   }
 }
-document.addEventListener('click', async e => {
+const saveCP = () => store.set('jcand-pend', JSON.stringify(CP));
+function candLater(ms){ clearTimeout(cTimer); if (tok()) cTimer = setTimeout(candFlush, ms); }
+async function candFlush(){
+  clearTimeout(cTimer); if (cBusy || !tok() || !Object.keys(CP).length) return;
+  cBusy = true; sErr = ''; syncLine(); const sent = Object.assign({}, CP);
+  try {
+    const n = await candCommit(sent);
+    Object.keys(sent).forEach(id => { if (CP[id] === sent[id] || !CAND[id]) delete CP[id]; }); saveCP();
+    sMsg = `画像 ${n.pick}件を年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）` + (n.skip ? `。${n.skip}件はほかで選び済みか、年表に無いため見送り` : '');
+  } catch(e){ sErr = failMsg(e); if (e.limit) candLater(ghWait - Date.now() + 1000); }
+  cBusy = false; if (sb === 'img') buildSel(); else syncLine();
+  if (Object.keys(CP).length && !sErr) candLater(20000);
+}
+document.addEventListener('click', e => {
   const b = e.target.closest('[data-cpick]'); if (!b) return; const id = b.dataset.cpick, k = +b.dataset.k;
   if (!tok()){ sErr = '選ぶには、選別タブの「端末の接続」をしてください'; syncLine(); return; }
-  uBusy[id] = k >= 0 ? '年表へ反映しています…' : '候補を消しています…'; sKeep.add(id); buildSel();
-  try { await candCommit(id, k); delete uBusy[id]; sMsg = `${k >= 0 ? '年表へ反映しました' : '候補を消しました'}（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）`; }
-  catch(x){ delete uBusy[id]; sErr = '反映できませんでした：' + x.message; }
-  buildSel();
+  if (CP[id] && CP[id].k === k) delete CP[id]; else CP[id] = {k, at: Date.now()};
+  saveCP(); sKeep.add(id); if (Date.now() >= ghWait) sErr = '';
+  buildSel(); if (Date.now() < ghWait) candLater(ghWait - Date.now() + 1000);
+  else if (Object.keys(CP).length >= 20) candFlush(); else candLater(20000);   // 20件たまるか、最後に選んで20秒で送る
 });
 // ファイルを選ぶ入力は1つだけ（一覧を作り直しても、選んでいる途中の入力が消えないように）
 const IFILE = document.createElement('input'); IFILE.type = 'file'; IFILE.accept = 'image/*'; IFILE.style.display = 'none'; document.body.appendChild(IFILE);
@@ -2020,9 +2058,10 @@ async function pullRemote(){
       if (BK && kv(UIMG) !== was) buildBk(); } catch(x){}
     Object.keys(PEND).forEach(id => { const r = REMOTE[id]; if (r && r.v === PEND[id].v && (r.url || '') === (PEND[id].url || '')) delete PEND[id]; });
     store.set('jsel-pend', JSON.stringify(PEND)); sErr = '';
-  } catch(e){ sErr = e.message; }
+  } catch(e){ sErr = e.limit && Object.keys(PEND).length + Object.keys(CP).length ? failMsg(e) : e.message; if (e.limit){ clearTimeout(sTimer); sTimer = setTimeout(pullRemote, ghWait - Date.now() + 1000); } }
   if ($('#view-sel').classList.contains('on')) buildSel();
   refreshList(); if (Object.keys(PEND).length) flush();
+  if (Object.keys(CP).length) candLater(3000);
 }
 
 document.addEventListener('click', e => {
@@ -2034,14 +2073,14 @@ document.addEventListener('click', e => {
     if (v && !/^https?:\/\//.test(v)){ sErr = 'URL は https:// から貼ってください'; syncLine(); return; }
     decide(id, {v: (decOf(id) || {}).v || '', url: v}); return; }
   if (e.target.id === 'smore'){ sMax += 150; buildSel(); return; }
-  if (e.target.id === 'ssend'){ flush(); return; }
+  if (e.target.id === 'ssend'){ flush(); candFlush(); return; }
   if (e.target.id === 'stokSave'){ const v = $('#stok').value.trim(); if (!v) return;
     store.set('jsel-tok', v); $('#stok').value = ''; sErr = ''; buildSel(); pullRemote().then(() => {
       const m = $('#smsg'); if (m) m.textContent = sErr ? '接続できませんでした：' + sErr : '接続しました'; }); return; }
   if (e.target.id === 'stokDel'){ try { localStorage.removeItem('jsel-tok'); } catch(x){} buildSel(); return; }
 });
 document.addEventListener('input', e => { if (e.target.id === 'sq'){ sMax = 150; sKeep.clear(); buildSel(); } });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else pullRemote(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ flush(); candFlush(); } else pullRemote(); });
 
 // ---------- 分解（千夜千冊） ----------
 // bunkai.json：前文（bunkai/分解.md）と夜ごとの記録（bunkai/nights.json）。書影は国立国会図書館サーチ（ISBN）、出なければ openBD。
