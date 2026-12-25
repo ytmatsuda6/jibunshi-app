@@ -953,7 +953,7 @@ document.fonts && document.fonts.addEventListener && document.fonts.addEventList
   const el = $('#y' + (lastY || store.get('jyr') || '')); if (el){ lset(yStart(el)); railCur(); } });
 
 // ---------- 詳細 ----------
-// 年表の詳細から、その場で選別する（追加作品＝要／不要、☆→★＝★／外す）。追加作品は選別タブと同じ記録（decide）に入る。☆は年表の詳細だけ
+// 年表の詳細から、その場で選別する（追加作品＝要／不要、☆→★＝★／外す）。どちらも選別タブには出さない
 function dSelHTML(it){
   const ts = SBUND.filter(t => (t.k === 'added' && it.a0) || (t.k === 'star' && it.st0 === '☆')); if (!ts.length) return '';
   const d = decOf(it.id) || {}, lk = locked(it.id);
@@ -1551,15 +1551,15 @@ function goHik(r){
 //   selection/decisions.json（記録。{項目ID: {v, url, at}}）と jibunshi_data.json（年表）を書き換える。
 // 反映の決まりは tools/apply_selection.py と同じ。アクセストークンは各端末にだけ置く（localStorage）。
 const GH = 'https://api.github.com/repos/ytmatsuda6/jibunshi', GBR = 'main', DPATH = 'selection/decisions.json';
-// only＝選別タブには出さず、年表の詳細でだけ選ぶ（☆→★。2026-12-26 ユーザー指示）
+// only＝選別タブには出さず、年表の詳細でだけ選ぶ（追加作品・☆→★。2026-12-26 ユーザー指示）
 const SBUND = [
-  {k:'added', name:'追加作品', yes:['要','keep'], no:['不要','drop'], help:'年表に残すか'},
+  {k:'added', name:'追加作品', only:true, yes:['要','keep'], no:['不要','drop'], help:'年表に残すか'},
   {k:'star', name:'☆→★', only:true, yes:['★','star'], no:['外す','unstar'], help:'確認済みを★にするか'},
   {k:'img', name:'画像添付', img:true, help:'年表で画像が出ない作品に、端末の画像を添付'},
   {k:'cover', name:'書影添付', img:true, cover:true, help:'夜で書影が出ない本に、端末の画像を添付'},
 ];
 const loadJ = (k, d) => { try { return JSON.parse(store.get(k) || '') || d; } catch(e){ return d; } };
-let REMOTE = loadJ('jsel-remote', {}), PEND = loadJ('jsel-pend', {}), sb = store.get('jsel-b') || 'added', sf = 'todo', sMax = 150;
+let REMOTE = loadJ('jsel-remote', {}), PEND = loadJ('jsel-pend', {}), sb = store.get('jsel-b') || 'img', sf = 'todo', sMax = 150;
 let CP = loadJ('jcand-pend', {}), cTimer = null, cBusy = false;   // 画像の候補から選んで、まだ送っていないもの {ID: {k, at}}
 let sKeep = new Set(), sTimer = null, sBusy = false, sMsg = '', sErr = '';
 const tok = () => store.get('jsel-tok') || '';
@@ -1594,8 +1594,8 @@ function refreshList(){
 
 function buildSel(){
   const box = $('#sel'); if (!box || !ITEMS.length) return;
-  if (!SBUND.some(b => b.k === sb && !b.only)) sb = 'added';   // 「リンクなし」は年表の詳細へ移した
-  const t = SBUND.find(b => b.k === sb) || SBUND[0];
+  if (!SBUND.some(b => b.k === sb && !b.only)) sb = 'img';   // 追加作品・☆→★・リンクなしは年表の詳細で
+  const t = SBUND.find(b => b.k === sb) || SBUND.find(b => !b.only);
   $('#sbund').innerHTML = SBUND.filter(b => !b.only).map(b => { const rs = sRows(b.k), n = rs.filter(it => sDone(b.k, it)).length;
     return `<button role="tab" data-sb="${b.k}" aria-pressed="${b.k === t.k}">${esc(b.name)}<small>${n}/${rs.length}</small></button>`; }).join('');
   const all = sRows(t.k), cy = all.filter(it => (decOf(it.id) || {}).v === (t.yes || [])[1]).length,
@@ -2400,7 +2400,7 @@ const SUGG = {
   bkq: () => [...document.querySelectorAll('#bk b, #bk .wlink, #bk details .k')].map(b => b.textContent.replace(/[「」『』]/g, '')),
   yoq: () => [...document.querySelectorAll('#yo .bcard .bt, #yo .bcard .ba, #yo .bcard small')].map(b => b.textContent.replace(/[「」『』]/g, '').split('・')[0]),
   // 選別：いま開いている束と絞り込み（未選択／選択済み／すべて）に入っている項目からだけ選ぶ
-  sq:  () => { const k = (SBUND.find(b => b.k === sb) || SBUND[0]).k;
+  sq:  () => { const k = (SBUND.find(b => b.k === sb) || SBUND.find(b => !b.only)).k;
     return sRows(k).filter(it => sf === 'all' || (sf === 'todo') === !sDone(k, it))
       .flatMap(it => it.n ? [it.n.title, it.n.author, it.n.no + '夜'] : it.s === '・' ? [it.t.split(/[、（(：:]/)[0], String(it.y)] : [workName(it), it.au.split(/[・＝]/).pop(), String(it.y)]).filter(Boolean); },
 };
