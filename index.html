@@ -1139,6 +1139,8 @@ const NALIAS = {1148: '一握の砂', 353: 'スペードの女王', 994: '結合
 const NOCOV = new Set([994]);   // 年表の画像が本の表紙でない夜（肖像画など）
 // 書影の無い本に使う、年表の同じ本（▼）の画像。画像は非公開リポジトリにあるので、接続した端末だけ
 const tlCov = n => { if (NOCOV.has(n.no)) return ''; const it = nightWork(n); return it && it.s === '▼' && !it.gone && UIMG[it.id] ? it.id : ''; };
+// 千夜千冊で書影を添付したら、同じ画像を年表のこの項目にも付ける（目録の from に「夜<番号>」を残す）
+const tlBook = n => { if (!n || NOCOV.has(n.no)) return null; const it = nightWork(n); return it && it.s === '▼' && !it.gone ? it : null; };
 const nightWork = n => { workLinks(''); const cs = WMAP.get(wnorm(NALIAS[n.no] || n.title)); return cs ? (cs.find(c => c.s === '▼') || cs[0]) : null; };
 function workLinks(h){
   // 「」『』の中身を、読み（（）の中）・中黒・長音・空白・全角半角の違いを除いてくらべる。作品を先に、無ければ出来事（・）の中の題へ
@@ -1638,7 +1640,7 @@ function buildSel(){
   syncLine();
   if (t.k === 'img'){ fillCands(); loadCand(); }
   if (t.cover){ fillUimgs(); if (!BK) loadBk().then(() => { if (sb === 'cover') buildSel(); }); else cvProbe(); }
-  else if (t.img){ fillUimgs(); if (ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)) imgScan(); }
+  else if (t.img){ fillUimgs(); if ($('#view-sel').classList.contains('on') && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)) imgScan(); }
 }
 function sRowHTML(t, it){
   const d = decOf(it.id) || {}, lk = locked(it.id), cls = d.v === (t.yes || [])[1] ? 'y' : d.v === (t.no || [])[1] ? 'n' : '';
@@ -1841,6 +1843,7 @@ function toJpeg(file){
 const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
 // 画像・目録・年表を1回の commit で（ほかの端末と同時なら取り直してもう一度）
 async function imgCommit(id, jpg){
+  if (jpg && !BK) await loadBk();   // 書影を添付してある夜があれば、そちらも替える
   for (let tryN = 0; ; tryN++){
     const head = await headSha(), base = (await gh(`/git/commits/${head}`)).tree.sha;
     const idx = await readIdx(head), d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true));
@@ -1850,7 +1853,9 @@ async function imgCommit(id, jpg){
     if (jpg){
       const bsha = (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: await b64(jpg.b), encoding: 'base64'})})).sha;
       tree.push({path: file, mode: '100644', type: 'blob', sha: bsha});
+      const nk = Object.keys(idx).find(k => k.startsWith('夜') && BK && (tlBook(BK.nights.find(x => cvKey(x) === k)) || {}).id === id);   // 書影を添付してある夜
       idx[id] = {file, at: new Date().toISOString(), w: jpg.w, h: jpg.h}; target.img = file;
+      if (nk){ tree.push({path: idx[nk].file, mode: '100644', type: 'blob', sha: bsha}); idx[nk] = Object.assign({}, idx[id], {file: idx[nk].file}); }
     } else {
       if (idx[id]) tree.push({path: idx[id].file, mode: '100644', type: 'blob', sha: null});
       delete idx[id]; delete target.img;
@@ -2095,17 +2100,27 @@ function cvRowHTML(it){
 }
 // 画像と目録だけを1回の commit で（ほかの端末と同時なら取り直してもう一度）
 async function cvCommit(key, jpg){
-  const no = key.slice(1);
+  const no = key.slice(1), bk = tlBook(BK && BK.nights.find(x => x.no === +no)), tid = bk ? bk.id : '';
   for (let tryN = 0; ; tryN++){
     const head = await headSha(), base = (await gh(`/git/commits/${head}`)).tree.sha, idx = await readIdx(head);
-    const file = `images/bk/${no}.jpg`, tree = [];
+    const file = `images/bk/${no}.jpg`, tree = []; let synced = false;
+    const tfile = `images/${tid}.jpg`, own = !!(tid && idx[tid] && idx[tid].from === key);   // own＝千夜千冊から付いた年表の画像
     if (jpg){
       const bsha = (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: await b64(jpg.b), encoding: 'base64'})})).sha;
       tree.push({path: file, mode: '100644', type: 'blob', sha: bsha});
       idx[key] = {file, at: new Date().toISOString(), w: jpg.w, h: jpg.h};
+      if (tid) tree.push({path: tfile, mode: '100644', type: 'blob', sha: bsha});
     } else {
       if (idx[key]) tree.push({path: idx[key].file, mode: '100644', type: 'blob', sha: null});
       delete idx[key];
+    }
+    if (tid && (jpg || own)){   // 年表の同じ本へ。外すときは、千夜千冊から付いた画像だけを外す
+      const d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true)); let it = null;
+      for (const x of d.items) if (await sha1(`${x.sym}|${x.year}|${x.text}`) === tid){ it = x; break; }
+      if (it && jpg){ it.img = tfile; idx[tid] = {file: tfile, at: idx[key].at, w: jpg.w, h: jpg.h, from: key}; synced = true; }
+      else if (it){ delete it.img; delete idx[tid]; tree.push({path: tfile, mode: '100644', type: 'blob', sha: null}); synced = true; }
+      else if (jpg) tree.splice(tree.findIndex(x => x.path === tfile), 1);
+      if (it) tree.push({path: 'jibunshi_data.json', mode: '100644', type: 'blob', content: JSON.stringify(d, null, 1)});
     }
     const isha = (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: JSON.stringify(idx, null, 1), encoding: 'utf-8'})})).sha;
     tree.push({path: IPATH, mode: '100644', type: 'blob', sha: isha});
@@ -2114,17 +2129,17 @@ async function cvCommit(key, jpg){
     const c = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: `書影を${jpg ? '添付' : '外す'}（アプリ）：${no}夜 ${n ? n.title : ''}`, tree: t, parents: [head]})})).sha;
     try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: c, force: false})}); }
     catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }
-    UIMG = idx; store.set('jimg-idx', JSON.stringify(UIMG)); return;
+    UIMG = idx; store.set('jimg-idx', JSON.stringify(UIMG)); return synced;
   }
 }
 async function attachCv(key, file){
   if (!tok()){ sErr = '書影を添付するには、選別タブの「端末の接続」をしてください'; syncLine(); return; }
   if (file){ const n = BK && BK.nights.find(x => cvKey(x) === key); if (n) n.ucv = true; }
   uBusy[key] = file ? '縮めて送っています…' : '外しています…'; sKeep.add(key); buildSel(); bkRedetail();
-  try { await cvCommit(key, file ? await toJpeg(file) : null); delete uBusy[key];
+  try { const tl = await cvCommit(key, file ? await toJpeg(file) : null); delete uBusy[key];
     const n = BK && BK.nights.find(x => cvKey(x) === key); if (n && !file) n.ucv = false;
-    sMsg = `夜へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）`;
-    if (BK) buildBk(); }
+    sMsg = `${tl ? '千夜千冊と年表' : '千夜千冊'}へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）`;
+    if (BK) buildBk(); if (tl) refreshList(); }
   catch(e){ delete uBusy[key]; sErr = '書影を反映できませんでした：' + e.message; const n = BK && BK.nights.find(x => cvKey(x) === key); if (n && file && !UIMG[key]) n.ucv = false; }
   buildSel(); bkRedetail();
 }
