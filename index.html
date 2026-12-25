@@ -148,8 +148,9 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 #list.tate:not(.gal) .cen{position:static;width:0;min-width:0;padding:0;margin:0;overflow:hidden;visibility:hidden;border:0}
 /* 縦書き：字詰め（palt・vpal）とカーニングは使わず、字を全角の送りで並べる。Android の字体では vpal で「」・ー・小さい字の位置がずれて重なるため（2026-12-25）。normal にすれば、縦組みの字形（ー・「」・…）へはブラウザが自分で替える */
 #list.tate:not(.gal) .yr{writing-mode:vertical-rl;font-family:"Hiragino Sans",JTate,JTate2,sans-serif;font-feature-settings:normal;font-kerning:none}
-#list.tate:not(.gal) .tcy{text-combine-upright:all}   /* 1〜2けたの数字は横に倒さず立てる */
-@supports not (-webkit-touch-callout:none){#list.tate:not(.gal) .tcy{vertical-align:-.185em}}   /* Chrome では立てた数字が列の右へ寄るので、中心へ戻す */
+/* 1〜2けたの数字は横に倒さず立てる。text-combine-upright は端末と字体で左右の位置がずれるので使わず、横書きの小さな箱を列の中心に置き、その中で中央にそろえる（1けたも2けたも同じ中心になる） */
+#list.tate:not(.gal) .tcy{display:inline-block;writing-mode:horizontal-tb;min-width:1em;height:1em;line-height:1;text-align:center;white-space:nowrap;letter-spacing:0;vertical-align:baseline}
+#list.tate:not(.gal) .wk .tcy{position:relative;left:.04em}
 #list.tate:not(.gal) .cen small{letter-spacing:0}
 #list.tate:not(.gal) .yr{border-bottom:0;border-left:1px solid var(--lg);grid-template-columns:calc(96px*var(--z)) 1fr}
 #list.tate:not(.gal) .yr>h3{padding:calc(14px*var(--z)) calc(14px*var(--z)) 0 calc(8px*var(--z));text-orientation:upright;letter-spacing:.12em;line-height:1;font-feature-settings:normal;font-variant-numeric:normal;position:static}
