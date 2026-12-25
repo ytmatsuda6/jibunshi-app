@@ -407,6 +407,7 @@ body.srch .search{animation:sdrop .22s ease-out}
 .bfig.big{float:none;width:140px;margin:0 0 12px}
 .bfig img{width:100%;display:block;background:var(--lg)}
 .bfig.none{display:none}
+.mxq{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .bfig.big .cvadd{display:none}
 .bfig.big.none,.bfig.big.empty{display:block}
 .bfig.big.none img,.bfig.big.none figcaption{display:none}
@@ -1857,7 +1858,7 @@ document.addEventListener('click', e => {
 function bkDetail(n){
   BKCUR = n.no;
   const nt = n.note ? `<a class="bref" data-n="${n.note}">前文＊${n.note}</a>` : '';
-  const mx = n.maxims.map(m => `<li><b>${yomi(m.phrase)}</b><span class="mk">${esc(m.kind)}${m.who ? '｜' + yomi(m.who) : ''}</span><br><span class="ms">出所：${yomi(m.src)}</span><br>${yomi(m.analysis)}</li>`).join('');
+  const mx = n.maxims.map(m => `<li><a class="mxq" href="https://www.google.com/search?q=${encodeURIComponent(m.phrase + ' 意味')}" target="_blank" rel="noopener"><b>${yomi(m.phrase)}</b></a><span class="mk">${esc(m.kind)}${m.who ? '｜' + yomi(m.who) : ''}</span><br><span class="ms">出所：${yomi(m.src)}</span><br>${yomi(m.analysis)}</li>`).join('');
   const rk = n.renkan.map(r => { const has = BK.nights.some(x => x.no === r.no);
     return `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.text)}</a>${has ? ` <a class="bopen" data-no="${r.no}">分解済み →</a>` : ''}<br><span class="ms">${esc(r.author)}『${esc(r.title)}』</span></li>`; }).join('');
   return `<div class="dhead"><span class="yy">${n.no}夜</span><span class="g">${esc(n.hen || '')}・${esc(n.date || '')}</span><span style="flex:1"></span><button class="x" data-close aria-label="閉じる">×</button></div>
