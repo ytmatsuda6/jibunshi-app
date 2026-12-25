@@ -1141,7 +1141,12 @@ const NOCOV = new Set([994]);   // 年表の画像が本の表紙でない夜（
 const tlCov = n => { if (NOCOV.has(n.no)) return ''; const it = nightWork(n); return it && it.s === '▼' && !it.gone && UIMG[it.id] ? it.id : ''; };
 // 千夜千冊で書影を添付したら、同じ画像を年表のこの項目にも付ける（目録の from に「夜<番号>」を残す）
 const tlBook = n => { if (!n || NOCOV.has(n.no)) return null; const it = nightWork(n); return it && it.s === '▼' && !it.gone ? it : null; };
-const nightWork = n => { workLinks(''); const cs = WMAP.get(wnorm(NALIAS[n.no] || n.title)); return cs ? (cs.find(c => c.s === '▼') || cs[0]) : null; };
+const yr = n => {   // 初版年を数にする（「前4世紀後半」のような紀元前・世紀の書き方も並べられるように）
+    const f = String(n.first || ''), bc = /^前|紀元前/.test(f), c = f.match(/(\d+)世紀/), y = f.match(/\d{1,4}/);
+    if (c) return (bc ? -1 : 1) * ((+c[1] - 1) * 100 + 50);
+    return y ? (bc ? -1 : 1) * +y[0] : null; };
+// 1433年より前の本（孟子など）は千夜千冊だけに置き、年表とは結ばない（2026-12-26 ユーザー指示）
+const nightWork = n => { const y0 = yr(n); if (y0 !== null && y0 < 1433) return null; workLinks(''); const cs = WMAP.get(wnorm(NALIAS[n.no] || n.title)); return cs ? (cs.find(c => c.s === '▼') || cs[0]) : null; };
 function workLinks(h){
   // 「」『』の中身を、読み（（）の中）・中黒・長音・空白・全角半角の違いを除いてくらべる。作品を先に、無ければ出来事（・）の中の題へ
   if (!WMAP){ WMAP = new Map(); const put = (k, it) => (WMAP.get(k) || WMAP.set(k, []).get(k)).push(it);
@@ -2248,10 +2253,6 @@ function buildBk(){
   }
   $('#bk').innerHTML = h + '</div>' + BKLEGAL + LEGAL;
   // 千夜千冊のタブ（旧「夜」）：分解した夜の一覧だけ。見出しは、いまある夜の数だけ（追いつけば千夜千冊と同じ数になる）
-  const yr = n => {   // 初版年を数にする（「前4世紀後半」のような紀元前・世紀の書き方も並べられるように）
-    const f = String(n.first || ''), bc = /^前|紀元前/.test(f), c = f.match(/(\d+)世紀/), y = f.match(/\d{1,4}/);
-    if (c) return (bc ? -1 : 1) * ((+c[1] - 1) * 100 + 50);
-    return y ? (bc ? -1 : 1) * +y[0] : null; };
   let L = N.filter(n => !YH.size || YH.has(n.hen));
   const cmp = {add: null, 'no-d': (a, b) => b.no - a.no, 'no-a': (a, b) => a.no - b.no,
     'yr-d': (a, b) => (yr(b) ?? -1e9) - (yr(a) ?? -1e9) || b.no - a.no, 'yr-a': (a, b) => (yr(a) ?? 1e9) - (yr(b) ?? 1e9) || a.no - b.no}[YS];
