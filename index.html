@@ -1996,7 +1996,7 @@ document.addEventListener('input', e => { if (e.target.id === 'sq'){ sMax = 150;
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else pullRemote(); });
 
 // ---------- 分解（千夜千冊） ----------
-// bunkai.json：前文（bunkai/分解の哲学.md）と夜ごとの記録（bunkai/nights.json）。書影は国立国会図書館サーチ（ISBN）、出なければ openBD。
+// bunkai.json：前文（bunkai/分解.md）と夜ごとの記録（bunkai/nights.json）。書影は国立国会図書館サーチ（ISBN）、出なければ openBD。
 let BK = null;
 const ndlCover = isbn => `https://ndlsearch.ndl.go.jp/thumbnail/${isbn}.jpg`;
 function coverFallback(img){
