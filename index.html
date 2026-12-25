@@ -46,12 +46,16 @@ header{flex:none;background:var(--ink);color:#fff;padding:calc(var(--top) + 10px
 /* 上の行：はじめは薄く、選んだものだけ濃く。スタート画面では「1433 — 2026」だけが濃い */
 .yrs{color:#8a857d}
 body.home .yrs{color:#fff}
-body.home .yrs .ya{color:#bdb8b0}
+body.home .yrs .ya{border-color:#bdb8b0}
 body.home .hw,body.home .ttl{color:#8a857d}
-.yrs{display:flex;align-items:center;flex:1;min-width:60px;align-self:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;padding:6px 0;position:relative;transition:transform .2s,color .2s}
+.yrs{display:flex;align-items:center;flex:1;min-width:60px;align-self:center;line-height:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;padding:6px 0;position:relative;top:-2px;transition:transform .2s,color .2s}
 .yrs::after{content:'';position:absolute;left:-12px;right:-12px;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#e6e1d8 var(--gx,50%),transparent);opacity:0;transition:opacity .25s}
 .yrs.drag::after{opacity:1}
-.yrs .ya{display:inline-block;color:#8a857d;margin:0 4px;font-size:13px}
+.yrs .yn{line-height:1;font-variant-numeric:tabular-nums}
+/* 矢印は文字ではなく線で描く（端末の字体で上下がずれないように。数字の行の中心にそろう） */
+.yrs .ya{display:block;flex:none;width:5px;height:5px;border-left:1.5px solid #8a857d;border-bottom:1.5px solid #8a857d;margin:0 6px}
+.yrs .ya.l{transform:translateY(-.5px) rotate(45deg);margin-left:3px}
+.yrs .ya.r{transform:translateY(-.5px) rotate(-135deg);margin-right:3px}
 .yrs .ydash{flex:1;height:1px;min-width:10px;background:currentColor;opacity:.7;margin:0 8px}
 body.home header{padding-bottom:10px}
 body.home .tabs,body.home #tools,body.home main > .view,body.home .side{display:none !important}
@@ -453,7 +457,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <body>
 <header>
   <div class="hrow">
-    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・夜・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya">‹</span><span>1433</span><span class="ydash"></span><span id="last">2026</span><span class="ya">›</span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button><span style="padding-bottom:4px;font-size:18px;margin:0 1px">の</span><button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
+    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・夜・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2026</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解のタブを出す">分解</button><span style="padding-bottom:4px;font-size:18px;margin:0 1px">の</span><button class="hw" data-t="phil" aria-label="決議（哲学）のタブを出す">決議</button></span></div>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
