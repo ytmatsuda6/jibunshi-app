@@ -157,10 +157,17 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .bubble.on{opacity:1}
 /* 縦書きの見出しの帯（元の世紀の見出しの位置）。上へなぞると世紀の数字の列が出る */
 .tcen{display:none;position:absolute;left:0;right:0;top:0;z-index:4;background:var(--ink);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-#view-list.tate:not(:has(#list.gal)) .tcen{display:block}
-#view-list.tate:not(:has(#list.gal)) #list{padding-top:44px;margin-right:0}
-#view-list.tate:not(:has(#list.gal)) .rail{display:none}
-#view-list.tate .bubble{right:14px}
+#view-list.on{flex-direction:column}
+#view-list .tcen{display:block;position:relative;flex:none}
+#view-list #list{margin-right:0!important}
+#view-list .rail{display:none!important}
+#list:not(.gal) .cen{position:static;height:0;min-height:0;padding:0;margin:0;overflow:hidden;visibility:hidden;border:0}
+#list:not(.gal):not(.tate) .yr>h3{top:0}
+.tsb{position:absolute;left:0;right:0;bottom:0;height:2px;background:#3a3733}
+.tsb i{position:absolute;top:0;width:40px;height:2px;background:#e6e1d8}
+.tcen[data-f]:not([data-f=""])::after{content:attr(data-f);position:absolute;right:12px;top:12px;font-size:11px;color:#bdb8b0;font-variant-numeric:tabular-nums}
+.bubble.at{transform:none;right:auto!important;font-size:15px;padding:calc(11px*var(--z,1)) 10px 4px 14px;background:var(--acc);text-align:left;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.bubble.at.vt{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:-.05em;padding:12px 6px}
 .tcl{display:flex;align-items:baseline;gap:10px;padding:10px 14px;font-size:17px;font-weight:700;letter-spacing:.04em;height:44px;box-sizing:border-box}
 .tcl small{font-size:11px;font-weight:400;color:#bdb8b0;letter-spacing:.06em}
 .tcr{display:none;flex-wrap:wrap;gap:4px;padding:0 10px 10px}
@@ -546,7 +553,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <main>
   <section id="view-home"><div class="scroll" id="home"></div></section>
   <section class="view on" id="view-list">
-    <div class="tcen" id="tcen"><div class="tcl" id="tcl"></div><div class="tcr" id="tcr"></div></div>
+    <div class="tcen" id="tcen"><div class="tcl" id="tcl"></div><div class="tcr" id="tcr"></div><div class="tsb"><i id="tbar"></i></div></div>
     <div class="scroll" id="list"></div>
     <div class="empty" id="empty">当てはまる項目がありません<br><button class="chip" id="reset" style="margin-top:12px">絞り込みと検索を解除</button></div>
     <div class="rail" id="rail" aria-label="世紀へ移動"></div>
@@ -730,7 +737,7 @@ const lset = v => { if (isTate()) list.scrollLeft = v; else list.scrollTop = v; 
 const lmax = () => isTate() ? list.scrollWidth - list.clientWidth : list.scrollHeight - list.clientHeight;
 const opos = el => isTate() ? el.offsetLeft : el.offsetTop;
 const osz = el => isTate() ? el.offsetWidth : el.offsetHeight;
-const hOff = () => isTate() ? 0 : 40;
+const hOff = () => 0;   // 世紀の見出しは年表の上の帯（スクロールの外）に出す
 // 年の頭へ送る位置。縦書きでは年の中を右から左へ読むので、年の右端（その年の最初の列）が画面に入るように
 const yStart = el => isTate() ? Math.max(0, opos(el) + Math.max(0, osz(el) - list.clientWidth)) : Math.max(0, opos(el) - hOff());
 const cStart = c => { let y = c.nextElementSibling; while (y && (y.classList.contains('hid') || !y.classList.contains('yr'))) y = y.nextElementSibling; return y ? yStart(y) : cenTop(c); };   // 貼りついた世紀の見出しの分だけずらす
@@ -753,10 +760,10 @@ list.addEventListener('click', e => { const c = e.target.closest('.cen'); if (!c
     const d = Math.max(0, e.clientY - y0), f = d < 30 ? 1 : d < 70 ? 1/4 : d < 110 ? 1/16 : d < 150 ? 1/64 : 1/256;
     const max = lmax(), track = T.getBoundingClientRect().width;
     pos = Math.max(0, Math.min(max, pos - (e.clientX - lx) * f * max / Math.max(1, track))); lx = e.clientX; lset(pos);
-    bubble.textContent = railYear(); bubble.classList.add('on'); bubble.classList.toggle('fine', f < 1); stretch(bubble, d, f, 16);
+    bubbleAtYear(); bubble.classList.toggle('fine', f < 1); $('#tcen').dataset.f = f < 1 ? '1/' + Math.round(1 / f) : '';
   });
-  const end = e => { if (!mode){ const t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest('#tcr button'); if (b){ const el = $('#c' + b.dataset.c); if (el) lset(cStart(el)); } else setTate(false); }
-    mode = ''; setTimeout(() => { bubble.classList.remove('on', 'fine'); stretch(bubble, 0, 1, 16); }, 350); };
+  const end = e => { if (!mode){ const t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest('#tcr button'); if (b){ const el = $('#c' + b.dataset.c); if (el) lset(isTate() ? cStart(el) : cenTop(el)); } else setTate(!list.classList.contains('tate')); }
+    mode = ''; T.dataset.f = ''; setTimeout(bubbleOff, 400); };
   T.addEventListener('pointerup', end); T.addEventListener('pointercancel', () => { mode = ''; });
 })();
 // パソコンのホイールは、縦書きのときは横へ送る
@@ -778,11 +785,22 @@ function railJump(e){
 let rx0 = 0, ry = 0, rpos = 0, rfine = false;
 // 年表は長い（全体が列の高さの約200倍）ので、ほかのタブより大きく落とす：1/4・1/16・1/64・1/256
 const railSpeed = e => { const d = Math.max(0, rx0 - e.clientX); return d < 24 ? 1 : d < 90 ? 1/4 : d < 160 ? 1/16 : d < 230 ? 1/64 : 1/256; };
-function railYear(){
-  const ys = list.querySelectorAll('.yr:not(.hid)'); let y = '';
-  for (const el of ys){ if (yTop(el) > lpos() + hOff()) break; y = el.dataset.y || el.textContent.trim().slice(0, 4); }
+function railYearEl(){
+  const ys = list.querySelectorAll('.yr:not(.hid)'); let y = null;
+  for (const el of ys){ if (yTop(el) > lpos() + hOff() + (isTate() ? 0 : 4)) break; y = el; }
   return y;
 }
+function railYear(){ const el = railYearEl(); return el ? (el.dataset.y || el.textContent.trim().slice(0, 4)) : ''; }
+// 年の札を、いま見えている年の数字の位置に重ねる（横書き＝年の左上、縦書き＝年の右上の縦の数字）
+function bubbleAtYear(){
+  const el = railYearEl(), h = el && el.querySelector('h3'); if (!h) return;
+  const v = $('#view-list').getBoundingClientRect(), r = h.getBoundingClientRect(), L = list.getBoundingClientRect();
+  bubble.textContent = el.dataset.y; bubble.classList.add('on', 'at'); bubble.classList.toggle('vt', isTate());
+  const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+  const x = Math.min(Math.max(r.right - bw, L.left), L.right - bw), y = Math.min(Math.max(r.top, L.top), L.bottom - bh);
+  bubble.style.left = (isTate() ? x : Math.max(r.left, L.left)) - v.left + 'px'; bubble.style.top = y - v.top + 'px';
+}
+const bubbleOff = () => { bubble.classList.remove('on', 'fine', 'at', 'vt'); bubble.style.left = bubble.style.top = ''; };
 // レールはふだん細いスクロールバーだけ。右へなぞると世紀の数字が出て、出ているときに左へさっとなぞるとしまう
 let rmini = store.get('jrail') !== 'open', ry0 = 0, rt0 = 0, rmode = '';
 const railMini = on => { rmini = on; rail.classList.toggle('mini', on); $('#view-list').classList.toggle('rmini', on); store.set('jrail', on ? '' : 'open'); };
@@ -818,6 +836,7 @@ function railCur(){
   rail.querySelectorAll('span').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
   $('#tcr').querySelectorAll('button').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
   if (cur){ const c = +cur.dataset.c; $('#tcl').innerHTML = `${c}世紀<small>${(c-1)*100}–${(c-1)*100+99}</small>`; }
+  const tb = $('#tbar'); if (tb){ const m = lmax(); tb.style.left = `calc(${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 40px))`; }
   const th = rail.querySelector('.rth'); if (th){ const m = lmax(); th.style.top = `calc(22px + ${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 44px))`; }
 }
 let st; list.addEventListener('scroll', () => { railCur(); clearTimeout(st); st = setTimeout(() => store.set(isTate() ? 'jyx' : 'jy', lpos()), 300); }, {passive:true});
