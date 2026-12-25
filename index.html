@@ -403,6 +403,7 @@ body.srch .search{animation:sdrop .22s ease-out}
 .cvadd small{font-size:10px;font-weight:400;line-height:1.4;padding:0 8px;text-align:center}
 .cvadd:disabled{opacity:.6}
 .bfig.big.mine img{cursor:pointer}
+.wimg .iadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:150px;border:1.5px dashed #bdb8b0;background:var(--lg);color:var(--gray);font-size:13px;font-weight:700;cursor:pointer}
 .bfig figcaption{font-size:10px;line-height:1.4;color:var(--gray);margin-top:4px}
 .bfig figcaption .csrc{display:block}
 .bml{list-style:none;padding:0;margin:0}
@@ -926,8 +927,9 @@ function figHTML(e){
 function fillFig(it){
   document.querySelectorAll(`.wimg[data-k="${CSS.escape(wkey(it))}"]`).forEach(f => {
     const e = wimg(it); f.classList.remove('wait');
-    f.innerHTML = e ? figHTML(e) + '<p class="lpn">画像を押すと差し替えられます</p>' : '';
-    if (!e) f.style.display = 'none';
+    // 画像が無い作品は「＋ 画像を添付」の枠。押すとその場で端末の画像を選べる
+    f.innerHTML = e ? figHTML(e) + '<p class="lpn">画像を押すと差し替えられます</p>'
+      : `<button class="cvadd iadd" data-iadd="${esc(f.dataset.for)}"><b>＋</b>画像を添付<small>Wikipedia に画像がありません。端末の画像を選ぶ</small></button>`;
   });
 }
 async function pagesInfo(titles){
@@ -1764,6 +1766,13 @@ function bkCovFig(n){
   return `<figure class="bfig bcov big${mine ? ' mine' : ''}" data-cvk="${k}">${coverImg(n, '')}${add}<figcaption>【引用】${esc(n.author)}『${esc(n.title)}』<span class="csrc">${cvSrc(n)}</span>${mine ? '<span class="csrc">押すと差し替え</span>' : ''}</figcaption></figure>`;
 }
 let BKCUR = null;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-iadd]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!tok()){ b.querySelector('small').textContent = '選別タブの「端末の接続」をすると添付できます'; return; }
+  if (uBusy[b.dataset.iadd]) return;
+  b.querySelector('small').textContent = '画像を選んでください'; iFor = b.dataset.iadd; IFILE.click();
+}, true);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-cvadd]'), im = !b && e.target.closest('.bfig.big.mine img');
   if (!b && !im) return;
