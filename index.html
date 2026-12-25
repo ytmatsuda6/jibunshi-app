@@ -1135,12 +1135,12 @@ $('#home').addEventListener('click', e => {
 let WMAP = null;
 const wnorm = m => m.normalize('NFKC').replace(/[「」『』]/g, '').replace(/<[^>]+>/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/[\s・＝=\-‐－ー〜~、，,]/g, '');
 // 夜の本の題が年表の題と違うもの（合本・著作集など）
-const NALIAS = {1148: '一握の砂', 353: 'スペードの女王', 994: '結合法論'};
-const NOCOV = new Set([994]);   // 年表の画像が本の表紙でない夜（肖像画など）
+const NALIAS = {1148: '一握の砂', 353: 'スペードの女王'};
+const NOCOV = new Set([994]);   // 年表の画像の候補から選んだものが、本の表紙でない夜（肖像画など）。自分で添付した画像に替われば使う
 // 書影の無い本に使う、年表の同じ本（▼）の画像。画像は非公開リポジトリにあるので、接続した端末だけ
-const tlCov = n => { if (NOCOV.has(n.no)) return ''; const it = nightWork(n); return it && it.s === '▼' && !it.gone && UIMG[it.id] ? it.id : ''; };
+const tlCov = n => { const it = nightWork(n), e = it && UIMG[it.id]; return e && it.s === '▼' && !it.gone && !(NOCOV.has(n.no) && e.from === 'cand') ? it.id : ''; };
 // 千夜千冊で書影を添付したら、同じ画像を年表のこの項目にも付ける（目録の from に「夜<番号>」を残す）
-const tlBook = n => { if (!n || NOCOV.has(n.no)) return null; const it = nightWork(n); return it && it.s === '▼' && !it.gone ? it : null; };
+const tlBook = n => { if (!n) return null; const it = nightWork(n); return it && it.s === '▼' && !it.gone ? it : null; };
 const yr = n => {   // 初版年を数にする（「前4世紀後半」のような紀元前・世紀の書き方も並べられるように）
     const f = String(n.first || ''), bc = /^前|紀元前/.test(f), c = f.match(/(\d+)世紀/), y = f.match(/\d{1,4}/);
     if (c) return (bc ? -1 : 1) * ((+c[1] - 1) * 100 + 50);
