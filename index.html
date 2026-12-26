@@ -991,11 +991,11 @@ document.fonts && document.fonts.addEventListener && document.fonts.addEventList
 // 年表の詳細から、その場で選別する（追加作品＝要／不要、☆→★＝★／外す）。どちらも選別タブには出さない
 function dSelHTML(it){
   const ts = SBUND.filter(t => (t.k === 'added' && it.a0) || (t.k === 'star' && it.st0 === '☆')); if (!ts.length) return '';
-  const d = decOf(it.id) || {}, lk = locked(it.id);
+  const d = decOf(it.id) || {}, lk = ts.length && ts.every(t => locked(it.id, t));
   const st = lk ? '年表へ反映済み' : PEND[it.id] ? (tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（年表の凡例「画像添付」で「端末の接続」をすると年表へ）') : '';
   return `<div class="dsel">${ts.map(t => `<div class="dsrow"><span class="dsl">${esc(t.name)}｜${esc(t.help)}</span>
-    <div class="stp"><button class="y" data-sid="${it.id}" data-sv="${t.yes[1]}" aria-pressed="${d.v === t.yes[1]}"${lk ? ' disabled' : ''}>${esc(t.yes[0])}</button>
-    <button class="n" data-sid="${it.id}" data-sv="${t.no[1]}" aria-pressed="${d.v === t.no[1]}"${lk ? ' disabled' : ''}>${esc(t.no[0])}</button></div></div>`).join('')}
+    <div class="stp"><button class="y" data-sid="${it.id}" data-sv="${t.yes[1]}" aria-pressed="${d.v === t.yes[1]}"${locked(it.id, t) ? ' disabled' : ''}>${esc(t.yes[0])}</button>
+    <button class="n" data-sid="${it.id}" data-sv="${t.no[1]}" aria-pressed="${d.v === t.no[1]}"${locked(it.id, t) ? ' disabled' : ''}>${esc(t.no[0])}</button></div></div>`).join('')}
     ${st ? `<p class="dsst">${esc(st)}</p>` : ''}</div>`;
 }
 // リンクなし：年表の詳細で、作者（作品）・出来事の Wikipedia の URL を貼ると、そのまま年表の url に入る（選別タブと同じ記録）。作者不詳の作品には出さない
@@ -1672,7 +1672,10 @@ let CP = loadJ('jcand-pend', {}), cTimer = null, cBusy = false;   // 画像の�
 let sKeep = new Set(), sTimer = null, sBusy = false, sMsg = '', sErr = '';
 const tok = () => store.get('jsel-tok') || '';
 const decOf = id => PEND[id] || REMOTE[id] || null;
-const locked = id => { const r = REMOTE[id]; return !!(r && r.v); };   // 年表へ反映済み（取り消しは Claude へ）
+const vGrp = v => SBUND.find(t => t.yes && (t.yes[1] === v || t.no[1] === v));
+// 年表へ反映済み（取り消しは Claude へ）。t を渡すと、その束（追加作品の要／不要・☆の★／外す）の選びが済んでいるかだけを見る。
+// 記録は1作品に1つなので、追加作品で「要」を選んだ作品でも、☆の★／外すはあとから選べる
+const locked = (id, t) => { const r = REMOTE[id]; if (!(r && r.v)) return false; const g = vGrp(r.v); return !t || !g || g === t; };
 const delWait = id => PEND[id] ? PEND[id].v === 'del' : !!(REMOTE[id] && REMOTE[id].wait);   // 「年表から削除」を押して、まだ送っていないか、補完を待っている
 const isWork = it => it.s !== '・';
 function sRows(k){
@@ -1731,7 +1734,7 @@ function buildSel(){
   if (t.img){ fillUimgs(); if ($('#view-sel').classList.contains('on') && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)) imgScan(); }
 }
 function sRowHTML(t, it){
-  const d = decOf(it.id) || {}, lk = locked(it.id), cls = d.v === (t.yes || [])[1] ? 'y' : d.v === (t.no || [])[1] ? 'n' : '';
+  const d = decOf(it.id) || {}, lk = locked(it.id, t), cls = d.v === (t.yes || [])[1] ? 'y' : d.v === (t.no || [])[1] ? 'n' : '';
   const q = it.au || it.t;
   const body = isWork(it)
     ? (it.au ? `<a class="au" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}</a>` : '') +
@@ -1742,8 +1745,8 @@ function sRowHTML(t, it){
     `<a href="https://www.google.com/search?q=${encodeURIComponent(it.t)}" target="_blank" rel="noopener">Google検索</a>`,
     d.url ? `差し替え：${esc(d.url)}` : '', lk ? '<span class="lk">年表へ反映済み</span>' : PEND[it.id] ? '<span class="lk">送信待ち</span>' : ''].filter(Boolean).join('<span>・</span>');
   const stp = t.yes ? `<div class="stp">
-      <button class="y" data-sid="${it.id}" data-sv="${t.yes[1]}" aria-pressed="${d.v === t.yes[1]}"${lk ? ' disabled' : ''}>${esc(t.yes[0])}</button>
-      <button class="n" data-sid="${it.id}" data-sv="${t.no[1]}" aria-pressed="${d.v === t.no[1]}"${lk ? ' disabled' : ''}>${esc(t.no[0])}</button></div>` : '<div></div>';
+      <button class="y" data-sid="${it.id}" data-sv="${t.yes[1]}" aria-pressed="${d.v === t.yes[1]}"${locked(it.id, t) ? ' disabled' : ''}>${esc(t.yes[0])}</button>
+      <button class="n" data-sid="${it.id}" data-sv="${t.no[1]}" aria-pressed="${d.v === t.no[1]}"${locked(it.id, t) ? ' disabled' : ''}>${esc(t.no[0])}</button></div>` : '<div></div>';
   const ub = t.url ? `<div class="sub2"><input type="url" inputmode="url" placeholder="差し替える URL（https://…）" value="${esc(d.url || '')}" data-su="${it.id}" aria-label="差し替える URL"><button data-ssave="${it.id}">差し替え</button></div>` : '';
   return `<div class="srow ${cls}"><div><div class="st"><span class="sy">${it.s}</span>${body}</div><div class="sm">${meta}</div></div>${stp}${ub}</div>`;
 }
@@ -1770,7 +1773,7 @@ function syncLine(){
 }
 
 function decide(id, body){
-  if (locked(id) && body.v !== REMOTE[id].v) return;
+  if (body.v !== (REMOTE[id] || {}).v && locked(id, vGrp(body.v) || null)) return;
   const r = REMOTE[id] || {};
   if ((body.v || '') === (r.v || '') && (body.url || '') === (r.url || '')) delete PEND[id];
   else PEND[id] = {v: body.v || '', url: body.url || '', at: new Date().toISOString()};
