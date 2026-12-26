@@ -53,6 +53,12 @@ body.over .ttl{color:#8a857d}
 body.over .tabs,body.over #tools,body.over #view-home,body.over main > .view{display:none !important}
 body[data-over="bk"] main > #view-bk,body[data-over="phil"] main > #view-phil,body[data-over="both"] main > #view-bk,body[data-over="both"] main > #view-phil{display:flex !important}
 body.over main{animation:ovin .24s ease-out}
+/* 「自分史」を押してタブを出すと、右側（1433—2026・分解の決議）は消え、同じ行の右側にタブが並ぶ。もう一度押すとしまって元に戻る */
+.hrow .tabs{margin:0 -14px 0 4px;flex:1;min-width:0;align-self:stretch;align-items:flex-end}
+body:not(.home):not(.over) .hrow .sub{display:none}
+body:not(.home):not(.over) .ttl{margin-bottom:9px}
+body:not(.home):not(.over) .hrow .tabs{animation:tin .22s ease-out}
+@keyframes tin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 @keyframes ovin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
 body[data-over="both"] #view-bk{order:1;border-right:3px solid var(--ink)}
 body[data-over="both"] #view-phil{order:2}
@@ -640,11 +646,11 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <header>
   <div class="hrow">
     <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・千夜千冊）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2026</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解の本文を開く・閉じる">分解</button><button class="hw hno" id="hno" aria-label="分解と決議を見開きで開く・閉じる">の</button><button class="hw" data-t="phil" aria-label="決議の本文を開く・閉じる">決議</button></span></div>
-  </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
     <button class="tab" role="tab" aria-selected="false" data-v="geo">直観力</button>
     <button class="tab" role="tab" aria-selected="false" data-v="yo">千夜千冊</button>
+  </div>
   </div>
 </header>
 
