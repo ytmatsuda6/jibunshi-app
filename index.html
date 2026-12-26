@@ -478,7 +478,7 @@ body.yopen .yband{animation:sdrop .22s ease-out}
 .yso{display:flex}.yso button{font-size:11.5px;padding:7px 6px}
 .yr2{display:flex;justify-content:space-between;border-top:1px solid #3a3733;padding-top:3px}
 .yr2 button{flex:1 1 0;padding:10px 0;text-align:center}
-.lhead{margin-top:8px;display:flex;align-items:center;background:var(--ink)}
+.lhead{margin-top:8px;display:flex;align-items:center;background:var(--ink);padding:6px 6px 6px 0}
 body:not(.srch) .search:not(.has){display:none}
 body:not(.srch) #tools .lhead{margin-top:0}
 /* 「年表　n件」と絞り込みは世紀の帯にしまい、帯をダブルタップすると出す */
@@ -491,13 +491,13 @@ body:not(.srch) .vtools:not(:has(> :not(.search))):not(:has(.has)){display:none}
 body:not(.srch) #view-geo .vtools:not(:has(.has)):has(#gcount:empty){display:none}
 body.srch .search{animation:sdrop .22s ease-out}
 @keyframes sdrop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-.lhead .lsort{display:flex;align-self:stretch}.lhead .lsort .chip{min-width:36px;padding:3px 9px;margin-right:0;letter-spacing:0}
-.lhead #ltog{display:flex;align-items:baseline;gap:10px;flex:none;background:var(--ink);color:#fff;font-size:13px;letter-spacing:.06em;padding:7px 12px;text-align:left}
-.lhead .lt{white-space:nowrap;font-weight:700;font-size:14px;letter-spacing:.08em}
 .lbar .verr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.lbar .verr #count{margin-left:auto;text-align:right}   /* 件数は更新の日時と同じ行の右端 */
-.lhead .lf{margin:0 6px 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#fff;font-size:12px;opacity:.85;white-space:nowrap}
-.lhead .yv{font-size:12px;opacity:.75}
-.lhead .chip{align-self:stretch;margin:4px;padding:3px 12px;font-size:12.5px;background:none;border-color:#6d6862;color:#fff;letter-spacing:.06em}   /* 画像の絞り込み：見出しの帯の右端 */
+/* 見出しの帯：左から「年表」、並べ方（←・新・旧）、右端に「画像」。ボタンは高さ26px・間6pxでそろえ、上下と右端の余白も6px */
+.lhead #ltog{flex:none;background:none;color:#fff;padding:0 16px 0 12px;text-align:left}
+.lhead .lt{white-space:nowrap;font-weight:700;font-size:15px;line-height:1;letter-spacing:.1em}
+.lhead .lsort{display:flex;gap:6px}
+.lhead .chip{display:flex;align-items:center;justify-content:center;height:26px;min-width:40px;padding:0 10px;font-size:13px;line-height:1;letter-spacing:0;background:none;border-color:#6d6862;color:#fff}
+.lhead > .chip{margin-left:auto;padding:0 14px;letter-spacing:.1em;text-indent:.1em}   /* 画像の絞り込み：右端 */
 .lhead .chip[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--ink);font-weight:700}
 .lbar .chips{flex-wrap:wrap;overflow:visible}
 /* 凡例（決議の前文【凡例】）：行そのものが記号の絞り込み。押すと記号が反転する。「凡例」を押すと説明だけをたたみ、記号と名前は残す */
@@ -513,9 +513,12 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lgd .pick[aria-pressed=true] dt{background:var(--ink);border-color:var(--ink);color:#fff}
 .lgd .pick[aria-pressed=true] dt.st{background:var(--acc);border-color:var(--acc)}
 .lgd .pick[aria-pressed=true]{background:var(--lg)}
-.lgd.fold dl{columns:auto;display:flex;flex-wrap:wrap;gap:2px 10px}
-.lgd.fold dd > :not(b){display:none}.lgd.fold dd{font-size:0;margin:0}.lgd.fold dd b{font-size:12px}
-.lgd.fold .pick{grid-template-columns:24px auto;align-items:center}.lgd.fold .pick dd{padding-top:0}
+/* たたんだとき：「凡例」の右に、記号だけを同じ行で並べる（名前と説明は「説明を出す」で出る） */
+.lgd.fold{display:flex;align-items:center;gap:10px;padding:8px 0}.lgd.fold .lgt{display:contents}.lgd.fold .lgb.fd{order:2;margin-left:0;white-space:nowrap}
+.lgd.fold dl{order:1;flex:1;min-width:0;columns:auto;display:flex;gap:5px;padding:0}
+.lgd.fold .pick{display:block;flex:0 1 34px;padding:0;background:none}
+.lgd.fold .pick dt{width:auto;height:32px;line-height:30px;font-size:15px}
+.lgd.fold .pick dd{display:none}
 .lgd dt{font-size:13px}.lgd dt.st{color:var(--acc)}
 .lgd dd{margin:0}.lgd dd b{font-weight:700}.lgd dd span{color:var(--gray)}
 .lgd dd .sb{display:block;padding-left:1.1em;text-indent:-1.1em}
@@ -652,7 +655,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   <div class="search" id="sbox"><span aria-hidden="true">⌕</span>
     <input id="q" type="search" placeholder="作者・作品・出来事・年" autocomplete="off" enterkeyhint="search">
     <button class="clr" id="clr" aria-label="消す">×</button></div>
-  <div class="lhead"><button id="ltog" aria-expanded="false"><span class="lt">年表</span><span class="yv">▾</span></button><span class="lsort" id="lsort" role="group" aria-label="並べ方"></span><span class="lf" id="lfsum"></span><button class="chip" data-f="画" aria-pressed="false">画像</button></div>
+  <div class="lhead"><button id="ltog" aria-expanded="false"><span class="lt">年表</span><span class="yv">▾</span></button><span class="lsort" id="lsort" role="group" aria-label="並べ方"></span><button class="chip" data-f="画" aria-pressed="false">画像</button></div>
   <div class="lbar" hidden><div class="lgd" id="lgd"></div><div class="count verr"><span id="ver"></span><span id="count"></span></div></div>
 </div>
 
@@ -768,7 +771,7 @@ function sortBar(){
   const el = $('#lsort'); if (el) el.innerHTML = LYS.map(([k, t, h]) => `<button class="chip" data-ly="${k}" title="${h}" aria-label="${h}" aria-pressed="${LY === k}">${t}</button>`).join('');
 }
 // 凡例：決議の前文【凡例】の行を「記号・分野｜性質・中身」に分けて、年表の絞り込みの中に出す（＊N は決議のタブの注へ）
-let LGO = store.get('jlgd') !== '0';
+let LGO = store.get('jlgd') === '1';   // ふだんは記号だけ
 const isLgd = head => head.includes('凡例');
 function buildLegend(){
   const H = D.phil.heads.find(([h]) => isLgd(h)), el = $('#lgd'); if (!H){ el.hidden = true; return; }
@@ -776,10 +779,10 @@ function buildLegend(){
   const rows = H[1].filter(p => !p.startsWith('＊')).flatMap(p => p.split(/、(?=[★☆]：)/)).map(p => {
     const m = p.match(/^(.)：([^（]+)(?:（([\s\S]*)）)?$/); if (!m) return `<div class="lge"><dt></dt><dd>${ref(p)}</dd></div>`;
     const [nm, na] = m[2].split('｜'), sub = (m[3] || '').split(/\s*(?=[①②③④⑤])/).filter(Boolean);
-    return `<div class="lge pick" role="button" tabindex="0" data-f="${m[1]}" aria-pressed="false"><dt class="${/[★☆]/.test(m[1]) ? 'st' : ''}">${m[1]}</dt><dd><b>${esc(nm)}</b>${na ? '｜' + esc(na) : ''}${
+    return `<div class="lge pick" role="button" tabindex="0" data-f="${m[1]}" aria-label="${esc(nm)}" title="${esc(nm)}" aria-pressed="false"><dt class="${/[★☆]/.test(m[1]) ? 'st' : ''}">${m[1]}</dt><dd><b>${esc(nm)}</b>${na ? '｜' + esc(na) : ''}${
       sub.length > 1 ? sub.map(x => `<span class="sb">${ref(x)}</span>`).join('') : sub.length ? ` <span>${ref(sub[0])}</span>` : ''}</dd></div>`; }).join('');
   el.classList.toggle('fold', !LGO);
-  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例</button><button class="lgb fd" aria-expanded="${LGO}">${LGO ? '説明をたたむ ▴' : '説明を出す ▾'}</button></div><dl>${rows}<div class="lge pick" role="button" tabindex="0" data-go="sel"><dt>＋</dt><dd><b>画像添付</b> <span>年表で画像が出ない作品に、端末の画像を添付</span><span class="go" id="selcnt"></span></dd></div></dl>`;
+  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例</button><button class="lgb fd" aria-expanded="${LGO}">${LGO ? '説明をたたむ ▴' : '説明 ▾'}</button></div><dl>${rows}<div class="lge pick" role="button" tabindex="0" data-go="sel" aria-label="画像添付" title="画像添付"><dt>＋</dt><dd><b>画像添付</b> <span>年表で画像が出ない作品に、端末の画像を添付</span><span class="go" id="selcnt"></span></dd></div></dl>`;
   selCnt();
   el.querySelectorAll('.lgb').forEach(b => b.onclick = () => { LGO = !LGO; store.set('jlgd', LGO ? '1' : '0'); buildLegend(); lgdMark(); });
 }
@@ -849,7 +852,6 @@ function apply(){
   const filtered = q || F.size;
   $('#count').textContent = DIG ? `${n.toLocaleString()}件（1年1作品${F.has('・') ? '・出来事1件' : ''}・代表作。広げると全部に戻る）` : filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
     `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
-  $('#lfsum').textContent = [...[...F].filter(f => f !== '画').map(f => f === '・' ? '・歴史' : f)].join(' ');   // 見出しの右に、いま絞っている項目
   $('#list').classList.toggle('gal', F.has('画'));
   if (F.has('画')) galFill();
   if (F.has('画') && typeof imgScan === 'function' && Date.now() - iScanFail > 60000 && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)){
