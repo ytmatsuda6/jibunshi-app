@@ -491,10 +491,11 @@ body:not(.srch) .vtools:not(:has(> :not(.search))):not(:has(.has)){display:none}
 body:not(.srch) #view-geo .vtools:not(:has(.has)):has(#gcount:empty){display:none}
 body.srch .search{animation:sdrop .22s ease-out}
 @keyframes sdrop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-.lhead #ltog{display:flex;align-items:baseline;gap:10px;flex:1;min-width:0;background:var(--ink);color:#fff;font-size:13px;letter-spacing:.06em;padding:7px 12px;text-align:left}
+.lhead .lsort{display:flex;align-self:stretch}.lhead .lsort .chip{min-width:36px;padding:3px 9px;margin-right:0;letter-spacing:0}
+.lhead #ltog{display:flex;align-items:baseline;gap:10px;flex:none;background:var(--ink);color:#fff;font-size:13px;letter-spacing:.06em;padding:7px 12px;text-align:left}
 .lhead .lt{white-space:nowrap;font-weight:700;font-size:14px;letter-spacing:.08em}
 .lbar .verr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.lbar .verr #count{margin-left:auto;text-align:right}   /* 件数は更新の日時と同じ行の右端 */
-.lhead .lf{margin-left:auto;font-size:12px;opacity:.85;white-space:nowrap}
+.lhead .lf{margin:0 6px 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#fff;font-size:12px;opacity:.85;white-space:nowrap}
 .lhead .yv{font-size:12px;opacity:.75}
 .lhead .chip{align-self:stretch;margin:4px;padding:3px 12px;font-size:12.5px;background:none;border-color:#6d6862;color:#fff;letter-spacing:.06em}   /* 画像の絞り込み：見出しの帯の右端 */
 .lhead .chip[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--ink);font-weight:700}
@@ -504,7 +505,6 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lgd .lgt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.08em;padding:6px 0}
 .lgd .lgb{font:inherit;letter-spacing:inherit;padding:6px 0;text-align:left;flex:none}
 .lgd .lgb.fd{font-weight:400;color:var(--gray);margin-left:auto}
-.lgd .lsort{display:flex;gap:6px;margin-left:8px}.lgd .lsort .chip{min-width:36px;padding:6px 10px;font-weight:400;letter-spacing:0}.lgd .lsort .chip[aria-pressed=true]{font-weight:700}
 .lgd dl{margin:0;padding:0 0 6px;columns:300px 3;column-gap:28px;font-size:12px;line-height:1.6}
 .lgd .lge{display:grid;grid-template-columns:24px 1fr;column-gap:8px;break-inside:avoid}
 .lgd .pick{cursor:pointer;padding:3px 6px 3px 0;-webkit-tap-highlight-color:transparent}
@@ -652,7 +652,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   <div class="search" id="sbox"><span aria-hidden="true">⌕</span>
     <input id="q" type="search" placeholder="作者・作品・出来事・年" autocomplete="off" enterkeyhint="search">
     <button class="clr" id="clr" aria-label="消す">×</button></div>
-  <div class="lhead"><button id="ltog" aria-expanded="false"><span class="lt">年表</span><span class="lf" id="lfsum"></span><span class="yv">▾</span></button><button class="chip" data-f="画" aria-pressed="false">画像</button></div>
+  <div class="lhead"><button id="ltog" aria-expanded="false"><span class="lt">年表</span><span class="yv">▾</span></button><span class="lsort" id="lsort" role="group" aria-label="並べ方"></span><span class="lf" id="lfsum"></span><button class="chip" data-f="画" aria-pressed="false">画像</button></div>
   <div class="lbar" hidden><div class="lgd" id="lgd"></div><div class="count verr"><span id="ver"></span><span id="count"></span></div></div>
 </div>
 
@@ -779,11 +779,10 @@ function buildLegend(){
     return `<div class="lge pick" role="button" tabindex="0" data-f="${m[1]}" aria-pressed="false"><dt class="${/[★☆]/.test(m[1]) ? 'st' : ''}">${m[1]}</dt><dd><b>${esc(nm)}</b>${na ? '｜' + esc(na) : ''}${
       sub.length > 1 ? sub.map(x => `<span class="sb">${ref(x)}</span>`).join('') : sub.length ? ` <span>${ref(sub[0])}</span>` : ''}</dd></div>`; }).join('');
   el.classList.toggle('fold', !LGO);
-  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例</button><span class="lsort" id="lsort" role="group" aria-label="並べ方"></span><button class="lgb fd" aria-expanded="${LGO}">${LGO ? '説明をたたむ ▴' : '説明を出す ▾'}</button></div><dl>${rows}<div class="lge pick" role="button" tabindex="0" data-go="sel"><dt>＋</dt><dd><b>画像添付</b> <span>年表で画像が出ない作品に、端末の画像を添付</span><span class="go" id="selcnt"></span></dd></div></dl>`;
+  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例</button><button class="lgb fd" aria-expanded="${LGO}">${LGO ? '説明をたたむ ▴' : '説明を出す ▾'}</button></div><dl>${rows}<div class="lge pick" role="button" tabindex="0" data-go="sel"><dt>＋</dt><dd><b>画像添付</b> <span>年表で画像が出ない作品に、端末の画像を添付</span><span class="go" id="selcnt"></span></dd></div></dl>`;
   selCnt();
-  sortBar(); el.querySelectorAll('.lgb').forEach(b => b.onclick = () => { LGO = !LGO; store.set('jlgd', LGO ? '1' : '0'); buildLegend(); lgdMark(); });
+  el.querySelectorAll('.lgb').forEach(b => b.onclick = () => { LGO = !LGO; store.set('jlgd', LGO ? '1' : '0'); buildLegend(); lgdMark(); });
 }
-function sortSum(){ return LY === 'asc' ? '' : (LYS.find(x => x[0] === LY) || [, ''])[1]; }
 
 function build(){
   const list = $('#list'); let html = '', cen = null, yr = null;
@@ -850,7 +849,7 @@ function apply(){
   const filtered = q || F.size;
   $('#count').textContent = DIG ? `${n.toLocaleString()}件（1年1作品${F.has('・') ? '・出来事1件' : ''}・代表作。広げると全部に戻る）` : filtered ? `${n.toLocaleString()}件 / ${ITEMS.length.toLocaleString()}件` :
     `${ITEMS.length.toLocaleString()}件（作品 ${ITEMS.filter(i=>i.s!=='・').length.toLocaleString()}・出来事 ${ITEMS.filter(i=>i.s==='・').length.toLocaleString()}）`;
-  $('#lfsum').textContent = [...[...F].filter(f => f !== '画').map(f => f === '・' ? '・歴史' : f), sortSum()].filter(Boolean).join(' ');   // 見出しの右に、いま絞っている項目
+  $('#lfsum').textContent = [...[...F].filter(f => f !== '画').map(f => f === '・' ? '・歴史' : f)].join(' ');   // 見出しの右に、いま絞っている項目
   $('#list').classList.toggle('gal', F.has('画'));
   if (F.has('画')) galFill();
   if (F.has('画') && typeof imgScan === 'function' && Date.now() - iScanFail > 60000 && ITEMS.some(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined)){
@@ -877,7 +876,7 @@ $('#lgd').addEventListener('click', selOpen); $('#lgd').addEventListener('keydow
 $('#sback').addEventListener('click', () => goTab('list'));
 $('#lgd').addEventListener('click', lgdPick); document.querySelector('.lhead').addEventListener('click', lgdPick); $('#lgd').addEventListener('keydown', lgdPick);
 const lgdMark = () => document.querySelectorAll('#lgd [data-f],.lhead [data-f]').forEach(b => b.setAttribute('aria-pressed', F.has(b.dataset.f)));
-$('#lgd').addEventListener('click', e => {   // 並べ方（凡例の文字の右）：もう一度押すと解除して、古い年からに戻る
+document.querySelector('.lhead').addEventListener('click', e => {   // 並べ方（見出しの帯の「年表」の右）：もう一度押すと解除して、古い年からに戻る
   const b = e.target.closest('[data-ly]'); if (!b) return;
   LY = LY === b.dataset.ly ? 'asc' : b.dataset.ly; store.set('jly', LY);
   build(); apply();
