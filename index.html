@@ -999,13 +999,15 @@ function dSelHTML(it){
     ${st ? `<p class="dsst">${esc(st)}</p>` : ''}</div>`;
 }
 // リンクなし：年表の詳細で、作者（作品）・出来事の Wikipedia の URL を貼ると、そのまま年表の url に入る（選別タブと同じ記録）。作者不詳の作品には出さない
+const isWiki = u => !u || /(^|\.)wikipedia\.org\//.test(u.replace(/^https?:\/\//, ''));   // 自分で貼った URL（Wikipedia 以外）には「Wikipedia」と書かない
 const auUnknown = it => !it.au || /作者不[詳明]|不詳|不明/.test(it.au);
 function dUrlHTML(it){
   const ev = it.s === '・', d = decOf(it.id) || {};
   if (it.u0 || (!ev && auUnknown(it))) return '';
   const st = d.url ? (PEND[it.id] ? (tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（年表の凡例「画像添付」で「端末の接続」をすると年表へ）') : '年表へ反映済み') : 'Wikipedia の記事が未設定です';
-  return `<div class="dsel durl"><span class="dsl">${ev ? '出来事' : '作者「' + esc(it.au) + '」'}の Wikipedia の URL</span>
-    <div class="sub2"><input type="url" inputmode="url" placeholder="https://ja.wikipedia.org/wiki/…" value="${esc(d.url || '')}" data-du="${it.id}" aria-label="Wikipedia の URL"><button data-dusave="${it.id}">反映</button></div>
+  const wk = isWiki(d.url) ? 'Wikipedia の ' : '';
+  return `<div class="dsel durl"><span class="dsl">${ev ? '出来事' : '作者「' + esc(it.au) + '」'}の ${wk}URL</span>
+    <div class="sub2"><input type="url" inputmode="url" placeholder="https://ja.wikipedia.org/wiki/…" value="${esc(d.url || '')}" data-du="${it.id}" aria-label="${wk}URL"><button data-dusave="${it.id}">反映</button></div>
     <p class="dsst">${esc(st)}</p></div>`;
 }
 document.addEventListener('click', e => {
@@ -1023,11 +1025,11 @@ function detailHTML(it){
   const ev = it.s === '・';
   let acts = '';
   if (ev){
-    acts = `<a class="act" href="${esc(wikiUrl(it.u, it.t.split('、')[0]))}" target="_blank" rel="noopener">Wikipediaで読む<small>${it.u ? '' : '検索'}↗</small></a>`;
+    acts = `<a class="act" href="${esc(wikiUrl(it.u, it.t.split('、')[0]))}" target="_blank" rel="noopener">${isWiki(it.u) ? 'Wikipediaで読む' : '記事を開く'}<small>${it.u ? '' : '検索'}↗</small></a>`;
   } else {
-    if (it.au) acts += `<a class="act" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}｜Wikipedia<small>${it.u ? '' : '検索'}↗</small></a>`;
+    if (it.au) acts += `<a class="act" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}${isWiki(it.u) ? '｜Wikipedia' : ''}<small>${it.u ? '' : '検索'}↗</small></a>`;
     acts += `<a class="act" href="${esc(imgUrl((it.au + ' ' + it.wk.replace(/[「」『』]/g, ' ')).trim()))}" target="_blank" rel="noopener">${esc(it.wk)}｜画像検索<small>↗</small></a>`;
-    if (!it.au && it.u) acts += `<a class="act" href="${esc(it.u)}" target="_blank" rel="noopener">Wikipedia<small>↗</small></a>`;
+    if (!it.au && it.u) acts += `<a class="act" href="${esc(it.u)}" target="_blank" rel="noopener">${isWiki(it.u) ? 'Wikipedia' : '記事を開く'}<small>↗</small></a>`;
   }
   const same = ITEMS.filter(o => o.y === it.y && o !== it);
   const notes = [];
