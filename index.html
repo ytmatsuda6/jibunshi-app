@@ -78,6 +78,22 @@ body:not(.home):not(.over) .hrow .tabs{animation:tin .22s ease-out}
 #nm .nmrf{margin:6px 0 0 3.4em;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px}
 #nm .nmmx .nmrf{margin-left:0}
 #nm .nmrf a{color:var(--link);cursor:pointer;white-space:nowrap}
+#nm .nmpk{display:none;position:absolute;inset:0;z-index:4;background:rgba(0,0,0,.18)}
+#nm .nmpk.on{display:block;animation:nmfade .2s ease-out both}
+#nm .nmpb{position:absolute;left:0;right:0;bottom:0;max-height:72%;display:flex;flex-direction:column;background:#fff;border-top:1.5px solid var(--ink);border-radius:14px 14px 0 0;animation:nmup .22s ease-out both}
+@keyframes nmup{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+#nm .nmph{display:flex;align-items:center;gap:6px;padding:10px 12px 8px;border-bottom:1px solid var(--line);font-size:14px}
+#nm .nmph b{flex:1;min-width:0}
+#nm .nmph button{background:none;border:0;font-size:22px;line-height:1;color:var(--gray);padding:2px 8px;cursor:pointer}
+#nm .nmpc{overflow-y:auto;padding:8px 14px 6px;font-size:12.5px;line-height:1.85;touch-action:pan-y;text-align:justify}
+#nm .nmpc p{margin:0 0 8px}
+#nm .nmpc .nmpm{color:var(--gray);font-size:11px}
+#nm .nmpc a.nmq{color:var(--link);cursor:pointer}
+#nm .nmpg{display:block;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);text-align:right;font-size:13px;color:var(--link);cursor:pointer}
+body:has(#nm.on) #nmback{display:none}
+#nmback{position:fixed;left:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;background:var(--ink);color:#fff;border-radius:18px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#nmback .nmbg{padding:8px 4px 8px 14px;cursor:pointer}
+#nmback .nmbx{background:none;border:0;color:#bbb;font-size:16px;padding:6px 10px 6px 6px;cursor:pointer}
 #nm .nmc{display:flex;flex-direction:column;align-items:center;gap:10px}
 #nm .nmi{font-size:44px;font-weight:300;color:var(--ink);background:none;border:0;padding:6px 18px;cursor:pointer;line-height:1}
 #nm span.nmi{cursor:default}
@@ -2947,7 +2963,7 @@ function nmOpen(){
     d.addEventListener('click', nmClick); }
   const el = $('#nm'); el.style.top = $('header').getBoundingClientRect().bottom + 'px'; el.classList.add('on'); nmStep(0);
 }
-function nmClose(){ const el = $('#nm'); if (el) el.classList.remove('on'); NM = null; }
+function nmClose(){ const el = $('#nm'); if (el) el.classList.remove('on'); NM = null; NMPK = []; const pk = el && el.querySelector('.nmpk'); if (pk) pk.remove(); }
 function nmStep(s, which){
   const el = $('#nm'); NM = null;
   if (s === 0) el.innerHTML = `<div class="nmw"><div class="nmrow"><div class="nmc"><button class="nmi" data-s="1">T</button></div><div class="nmc"><button class="nmi" data-s="1">Y</button></div></div></div><button class="nmx" aria-label="閉じる">×</button>`;
@@ -2984,7 +3000,74 @@ const NMM = {
 // 名字の図に勇と真が、名前の図に竹と内が描かれている（入れ違い）
 const NMM_X = '竹内の図には、勇の「井戸」「耕す」「くみ取る」と、真の「死者」「永遠」「仮の世」が描かれ、勇真の図には、竹の「高さ」「葉っぱ」と、内の「入口」「家型」「心」が描かれている。名字と名前は互いの図に住み込み（分解＊42）、同じ枠に同乗している（決議＊9）。三島由紀夫『絹と明察』の夜の「入れ違い」（分解＊26）のように、二つの極が相手の極へ入れ違いに至る。';
 const NMM_XR = [["b", 42, "分解＊42 住み込み"], ["p", 9, "決議＊9 組み合わせ（リゾーム）"], ["b", 26, "分解＊26 入れ違い"], ["n", 1022, "1022夜 絹と明察"]];
-function nmRefs(r){ return '<div class="nmrf">' + r.map(([k, n, lab]) => k === 'p' ? `<a class="pref" data-n="${n}">${esc(lab)}</a>` : k === 'b' ? `<a class="bref" data-n="${n}">${esc(lab)}</a>` : k === 'c' ? `<a class="ckgo" data-c="${n}">${esc(lab)}</a>` : `<a class="bopen" data-no="${n}">${esc(lab)}</a>`).join('') + '</div>'; }
+function nmRefs(r){ return '<div class="nmrf">' + r.map(([k, n, lab]) => `<a class="nmq" data-k="${k}" data-n="${n}">${esc(lab)}</a>`).join('') + '</div>'; }
+// 参照先は、名の画面を離れずに、下から出る札（のぞき窓）で読む。札の中の参照もたどれ、‹ で一つ前へ戻る。
+// 全文へ・年表の作品へ飛んだときは、左下に「‹ 名」の札が残り、押すと元の画面（選んでいた語・送り・開いていた札）へ戻る。
+let NMPK = [], NMRET = null;
+const nmB = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+function nmNote(heads, n){ for (const [, ps] of heads) for (const t of ps) if (t.startsWith('＊' + n + '｜')) return t; return ''; }
+function nmLinkNotes(h, k){   // 注の中の「決議＊N」「分解＊N」「＊N」も、札の中でたどれるように
+  return h.replace(/(決議|分解)?＊(\d+)/g, (m, w, n) => `<a class="nmq" data-k="${w === '決議' ? 'p' : w === '分解' ? 'b' : k}" data-n="${n}">${m}</a>`)
+    .replace(/(\d{1,4})夜/g, (m, n) => BK && BK.nights.some(x => x.no === +n) ? `<a class="nmq" data-k="n" data-n="${n}">${m}</a>` : m);
+}
+function nmPeekHTML(k, n){
+  n = +n;
+  if (k === 'p'){ const t = nmNote(D.phil.heads, n); if (!t) return null;
+    return {h: '決議＊' + n, b: `<p>${nmLinkNotes(workLinks(nmB(esc(t.replace(/^＊\d+｜/, '')))), 'p')}</p>`}; }
+  if (k === 'b'){ const t = BK && nmNote(BK.phil.heads, n); if (!t) return null;
+    return {h: '分解＊' + n, b: `<p>${nmLinkNotes(workLinks(nmB(esc(t.replace(/^＊\d+｜/, '')))), 'b')}</p>`}; }
+  if (k === 'c'){ const e = CK && CK.find(x => +x.c === n); if (!e) return null;
+    const q = question(e), cn = w => { const f = CK.find(x => x.kw === w); return f ? `<a class="nmq" data-k="c" data-n="${f.c}">${esc(w)}</a>` : esc(w); };
+    return {h: `直観力 C${n}　${e.kw}`, b: `<p class="nmpm">${esc(e.date)}　${esc(e.method)}</p>${q ? `<p><b>問い</b>　${esc(q)}</p>` : ''}
+      <p><b>作品</b><br>${e.works.map(w => `${esc(w[0])} ${w[1]} ${workLinks(esc(w[2]))}`).join('<br>')}</p>
+      ${e.proc.map(t => `<p>${workLinks(esc(t))}</p>`).join('')}
+      ${e.rel && e.rel.length ? `<p><b>連関</b>　${e.rel.map(cn).join('・')}</p>` : ''}`}; }
+  if (k === 'n'){ const x = BK && BK.nights.find(v => v.no === n); if (!x) return null;
+    return {h: `${n}夜　${x.title}`, b: `<p class="nmpm">${esc(x.author)}${x.first ? '　初版 ' + esc(String(x.first)) : ''}${x.hen ? '　' + esc(x.hen) : ''}</p>
+      ${x.summary ? `<p>${workLinks(esc(x.summary))}</p>` : ''}${x.thought ? `<p><b>分解の思考</b>${x.note ? `（<a class="nmq" data-k="b" data-n="${x.note}">分解＊${x.note}</a>）` : ''}<br>${workLinks(esc(x.thought))}</p>` : ''}`}; }
+  return null;
+}
+function nmLoadFor(k){ return k === 'c' ? loadChok() : (k === 'b' || k === 'n') ? Promise.resolve(loadBk()) : Promise.resolve(); }
+function nmPeek(k, n, push = true){
+  const el = $('#nm'); let pk = el.querySelector('.nmpk');
+  if (!pk){ pk = document.createElement('div'); pk.className = 'nmpk'; el.appendChild(pk); }
+  if (push) NMPK.push([k, +n]);
+  pk.innerHTML = '<div class="nmpb"><div class="nmph"><b>…</b></div></div>'; pk.classList.add('on');
+  nmLoadFor(k).then(() => { const r = nmPeekHTML(k, n);
+    pk.innerHTML = `<div class="nmpb"><div class="nmph">${NMPK.length > 1 ? '<button class="nmpv" aria-label="前へ">‹</button>' : ''}<b>${esc(r ? r.h : '見つかりませんでした')}</b><button class="nmpx" aria-label="閉じる">×</button></div>
+      <div class="nmpc">${r ? r.b : ''}</div>${r ? `<a class="nmpg" data-k="${k}" data-n="${n}">${k === 'p' ? '決議' : k === 'b' ? '分解' : k === 'c' ? '直観力' : '千夜千冊'}で開く →</a>` : ''}</div>`;
+    pk.querySelector('.nmpc').scrollTop = 0; }).catch(() => { pk.innerHTML = '<div class="nmpb"><div class="nmph"><b>読み込めませんでした</b><button class="nmpx">×</button></div></div>'; });
+}
+function nmPeekClose(){ NMPK = []; const pk = $('#nm .nmpk'); if (pk) pk.classList.remove('on'); }
+// 名の画面を離れるとき、戻る所を覚えて「‹ 名」の札を出す
+function nmLeave(){
+  const W = $('#nm .nmw'), sel = W && W.querySelector('.sel');
+  NMRET = sel ? {t: 'mean', m: sel.dataset.m, st: W.scrollTop, pk: NMPK.slice()} : NMBACK ? {t: 'graph', key: NMBACK[0], i: NMBACK[1]} : null;
+  NMPK = []; nmClose(); nmPill();
+}
+function nmPill(){
+  let b = $('#nmback'); if (!NMRET){ if (b) b.remove(); return; }
+  if (!b){ b = document.createElement('div'); b.id = 'nmback'; document.body.appendChild(b);
+    b.addEventListener('click', e => { if (e.target.closest('.nmbx')){ NMRET = null; nmPill(); return; } nmReturn(); }); }
+  const lab = NMRET.t === 'mean' ? NMRET.m.replace(/ /g, NMRET.m.match(/^[a-z]/) ? ' ' : '') : (NMRET.key === 'sei' ? '竹内' : '勇真') + 'の図';
+  b.innerHTML = `<span class="nmbg">‹ ${esc(lab)}</span><button class="nmbx" aria-label="札を消す">×</button>`;
+}
+function nmReturn(){
+  const r = NMRET; NMRET = null; nmPill(); if (!r) return;
+  hide(); if (OV) closeOver(false);
+  if (r.t === 'graph') return nmOpenAt(r.key, r.i);
+  nmOpen(); nmStep(1);
+  const btn = $(`#nm [data-m="${r.m}"]`); if (!btn) return;
+  nmMean(btn); const W = $('#nm .nmw'); requestAnimationFrame(() => { W.scrollTop = r.st; });
+  if (r.pk && r.pk.length){ NMPK = r.pk.slice(0, -1); const [k, n] = r.pk[r.pk.length - 1]; nmPeek(k, n); }
+}
+function nmGoFull(k, n){   // 札から全文へ：決議・分解は重ねて開き、直観力・千夜千冊はタブへ
+  nmLeave();
+  const a = document.createElement('a'); a.style.display = 'none';
+  if (k === 'p'){ a.className = 'pref'; a.dataset.n = n; } else if (k === 'b'){ a.className = 'bref'; a.dataset.n = n; }
+  else if (k === 'c'){ a.className = 'ckgo'; a.dataset.c = n; } else { a.className = 'bopen'; a.dataset.no = n; }
+  document.body.appendChild(a); Promise.resolve(k === 'n' ? loadBk() : null).then(() => { a.click(); a.remove(); });
+}
 let nmTap = {k: '', t: 0, h: 0};
 const nmWord = w => NMM.T.concat(NMM.Y).find(o => o.w === w);
 function nmMean(btn){
@@ -3000,7 +3083,12 @@ function nmMean(btn){
 }
 function nmClick(e){
   if (e.target.closest('.nmx')) return nmClose();
-  if (e.target.closest('.nmm a')){ nmClose(); return; }   // 参照先は、図を閉じてからそれぞれの所へ（決議・分解・直観力・千夜千冊・年表）
+  const q = e.target.closest('.nmq'); if (q){ e.preventDefault(); e.stopPropagation(); return nmPeek(q.dataset.k, q.dataset.n); }   // 参照先は札で読む
+  if (e.target.closest('.nmpx')){ return nmPeekClose(); }
+  if (e.target.closest('.nmpv')){ NMPK.pop(); const [k, n] = NMPK[NMPK.length - 1]; return nmPeek(k, n, false); }
+  const fg = e.target.closest('.nmpg'); if (fg){ e.preventDefault(); e.stopPropagation(); return nmGoFull(fg.dataset.k, fg.dataset.n); }
+  if (e.target.closest('.nmpk.on') && !e.target.closest('.nmpb')){ return nmPeekClose(); }   // 札の外（上の薄い所）を押すと閉じる
+  if (e.target.closest('.nmm a.wlink, .nmpk a.wlink')){ nmLeave(); return; }   // 作品は年表へ（左下の「‹ 名」で戻る）
   if (e.target.closest('.nmb')) return nmStep(1);
   const s = e.target.closest('[data-s]'); if (s) return nmStep(+s.dataset.s);
   const g = e.target.closest('[data-g]'); if (g){
@@ -3158,7 +3246,7 @@ function nmGraph(key, opt = {}){
   if (!orig && !el.dataset.pulled){ el.dataset.pulled = 1; nmPull(key).then(ch => { delete el.dataset.pulled; if (ch && !drag && !edit && $('#nm.on') && el.querySelector('svg') === svg) nmGraph(key, {focus: opt.focus}); }); }   // 共有のほうが新しければ描き直す
 }
 function nmGo(w, key, i){
-  NMBACK = [key, i]; nmClose(); setHome(false); goTab('list');
+  NMBACK = [key, i]; NMRET = {t: 'graph', key, i}; nmClose(); nmPill(); setHome(false); goTab('list');
   if (w.it) goWork(w.it.y, w.it.t);
   else requestAnimationFrame(() => { const y = $('#y' + w.year); if (y){ lset(yStart(y)); railCur(); y.animate([{background:'#f3d9dc'},{background:'transparent'}], {duration:1400}); } });
 }
