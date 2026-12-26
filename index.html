@@ -3110,6 +3110,7 @@ async function nmJikai(m){
   els.forEach(x => { const c = NMJK.chars && NMJK.chars[x.dataset.c]; if (!c) return;
     x.innerHTML = `<details><summary>字解　${esc(NMJK.src)}　${esc(c.page)}</summary><p class="nmjh">${esc(c.head)}</p><p><b>解説</b>　${esc(c.kaisetsu)}</p><p><b>用例</b>　${esc(c.yourei)}</p><p class="nmjn">写真からの文字起こし（自分用・非公開）</p></details>`; });
 }
+let nmTT = {k: '', t: 0};
 function nmClick(e){
   if (e.target.closest('.nmx')) return nmClose();
   const q = e.target.closest('.nmq'); if (q){ e.preventDefault(); e.stopPropagation(); return nmPeek(q.dataset.k, q.dataset.n); }   // 参照先は札で読む
@@ -3120,7 +3121,10 @@ function nmClick(e){
   if (e.target.closest('.nmm a.wlink, .nmpk a.wlink')){ nmLeave(); return; }   // 作品は年表へ（左下の「‹ 名」で戻る）
   if (e.target.closest('.nmb')) return nmStep(1);
   const t = e.target.closest('[data-t]'); if (t){
-    const col = t.closest('.nmc'); if (!col.classList.contains('open')){ col.classList.add('open'); return; }   // 1回目：格納された名字・名前が出る。2回目：図が開く   // T＝名字の図、Y＝名前の図。並んでいた文字は、その図にある語なら囲みへ飛んでいく（名字の図へは勇・真も、名前の図へは竹・内も）
+    // 1回押す＝格納された名字・名前を出す／しまう。ダブルタップ＝図が開く
+    const now = Date.now(), dbl = nmTT.k === t.dataset.t && now - nmTT.t < 350; nmTT = dbl ? {k: '', t: 0} : {k: t.dataset.t, t: now};
+    if (!dbl){ t.closest('.nmc').classList.toggle('open'); return; }
+    t.closest('.nmc').classList.add('open');   // T＝名字の図、Y＝名前の図。並んでいた文字は、その図にある語なら囲みへ飛んでいく（名字の図へは勇・真も、名前の図へは竹・内も）
     NMFLY = [...$('#nm').querySelectorAll('.nmp')].map(p => { const r = p.getBoundingClientRect(); return r.width ? {t: p.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2} : null; }).filter(Boolean);
     return nmStep(2, t.dataset.t); }
   const g = e.target.closest('[data-m]'); if (g) return nmMean(g);   // 名字・名前のローマ字か漢字を押す＝それだけを残して意味を出す（もう一度で戻る）
