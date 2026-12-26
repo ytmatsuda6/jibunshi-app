@@ -747,10 +747,10 @@ function rowHTML(it){
 }
 
 // ---------- 並べ方（年の順。端末に覚える）。年の中はいつも ★→☆→よく使われた順（use_score）→年表の順、出来事はそのあとに年表の順 ----------
-const LYS = [['asc', '古い年から'], ['desc', '新しい年から'], ['add', '追加順']];   // 追加順：年を問わず、年表に新しく入ったものから（item_dates.json。日ごとに見出し）
-let LY = store.get('jly') || 'asc';
+const LYS = [['asc', '→', '古い年から'], ['desc', '←', '新しい年から'], ['add', '新規', '新しく追加したものから'], ['old', '旧', '先に追加したものから']];   // 新規・旧：年を問わず、年表に入った順（item_dates.json。日ごとに見出し）
+let LY = store.get('jly') || 'asc'; const byAdd = () => LY === 'add' || LY === 'old';
 function ordered(){
-  if (LY === 'add') return ITEMS.map((it, k) => [it, k]).sort((p, q) => (q[0].ad || '').localeCompare(p[0].ad || '') || p[0].y - q[0].y || (p[0].s === '・') - (q[0].s === '・') || p[1] - q[1]).map(p => p[0]);
+  if (byAdd()) return ITEMS.map((it, k) => [it, k]).sort((p, q) => (LY === 'old' ? -1 : 1) * (q[0].ad || '').localeCompare(p[0].ad || '') || p[0].y - q[0].y || (p[0].s === '・') - (q[0].s === '・') || p[1] - q[1]).map(p => p[0]);
   const ys = new Map(); ITEMS.forEach(it => (ys.get(it.y) || ys.set(it.y, []).get(it.y)).push(it));
   const keys = [...ys.keys()].sort((a, b) => LY === 'desc' ? b - a : a - b);
   const sr = it => ({'★': 0, '☆': 1}[it.st] ?? 2), cmp = (a, b) => sr(a) - sr(b) || (b.sc || 0) - (a.sc || 0);
@@ -758,7 +758,7 @@ function ordered(){
     return [...w.map((it, k) => [it, k]).sort((p, q) => cmp(p[0], q[0]) || p[1] - q[1]).map(p => p[0]), ...e]; });
 }
 function sortBar(){
-  $('#lsort').innerHTML = `<span class="lsl">並べ方</span>` + LYS.map(([k, t]) => `<button class="chip" data-ly="${k}" aria-pressed="${LY === k}">${t}</button>`).join('');
+  $('#lsort').innerHTML = `<span class="lsl">並べ方</span>` + LYS.map(([k, t, h]) => `<button class="chip" data-ly="${k}" title="${h}" aria-label="${h}" aria-pressed="${LY === k}">${t}</button>`).join('');
 }
 // 凡例：決議の前文【凡例】の行を「記号・分野｜性質・中身」に分けて、年表の絞り込みの中に出す（＊N は決議のタブの注へ）
 let LGO = store.get('jlgd') !== '0';
@@ -775,18 +775,18 @@ function buildLegend(){
   el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例<i>${LGO ? '説明をたたむ ▴' : '説明を出す ▾'}</i></button><button class="chip" data-f="画" aria-pressed="false">画像</button></div><dl>${rows}</dl>`;
   el.querySelector('.lgb').onclick = () => { LGO = !LGO; store.set('jlgd', LGO ? '1' : '0'); buildLegend(); lgdMark(); };
 }
-function sortSum(){ return LY === 'add' ? '追加順' : LY === 'desc' ? '新しい年から' : ''; }
+function sortSum(){ return LY === 'asc' ? '' : (LYS.find(x => x[0] === LY) || [, ''])[1]; }
 
 function build(){
   const list = $('#list'); let html = '', cen = null, yr = null;
   sortBar();
-  const AD = LY === 'add', seen = new Set();
+  const AD = byAdd(), seen = new Set();
   ordered().forEach(it => {
-    const c = AD ? 'd' + (it.ad || '').slice(0, 10) : Math.floor(it.y / 100) + 1;   // 追加順は、年表に入った日ごとに見出し
+    const c = AD ? 'd' + (it.ad || '').slice(0, 10) : Math.floor(it.y / 100) + 1;   // 新規・旧は、年表に入った日ごとに見出し
     if (c !== cen){
       if (yr !== null) html += '</ul></div>';
       yr = null; cen = c;
-      html += AD ? `<div class="cen" data-c="${c}" data-d="${c.slice(1)}">${c.slice(1) ? esc(c.slice(1).replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>新しく入った順</small></div>`
+      html += AD ? `<div class="cen" data-c="${c}" data-d="${c.slice(1)}">${c.slice(1) ? esc(c.slice(1).replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>${LY === 'old' ? '先に入った順' : '新しく入った順'}</small></div>`
         : `<div class="cen" id="c${c}" data-c="${c}">${c}世紀<small>${(c-1)*100}–${(c-1)*100+99}</small></div>`;
     }
     if (it.y !== yr){
@@ -947,7 +947,7 @@ function railCur(){
   for (const c of cs){ if (cenTop(c) <= lpos() + 4) cur = c; else break; }
   rail.querySelectorAll('span').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
   $('#tcr').querySelectorAll('button').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
-  if (cur && cur.dataset.d !== undefined){ $('#tcl').innerHTML = `${cur.dataset.d ? esc(cur.dataset.d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>追加順</small>`; }
+  if (cur && cur.dataset.d !== undefined){ $('#tcl').innerHTML = `${cur.dataset.d ? esc(cur.dataset.d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>${LY === 'old' ? '旧' : '新規'}</small>`; }
   else if (cur){ const c = +cur.dataset.c; $('#tcl').innerHTML = `${c}世紀<small>${(c-1)*100}–${(c-1)*100+99}</small>`; }
   const tb = $('#tbar'); if (tb){ const m = lmax(); tb.style.left = `calc(${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 40px))`; }
   const th = rail.querySelector('.rth'); if (th){ const m = lmax(); th.style.top = `calc(22px + ${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 44px))`; }
