@@ -138,6 +138,8 @@ body:has(#nm.on) #nmback{display:none}
 #nm .nmp{display:inline-block;transition:transform .24s cubic-bezier(.3,1.5,.6,1)}
 #nm .nmp.nmgrow{transform:scale(1.18)}
 #nm .nmp.nmhide,#nm .nmi.nmhide{visibility:hidden}
+#nm .nmlate{animation:nmgoo 1.6s cubic-bezier(.7,0,.2,1) 2.2s both}
+@keyframes nmgoo{0%{opacity:0;transform:translateY(-10px) scale(.92);filter:blur(3px)}60%{opacity:1;filter:blur(0)}80%{transform:translateY(1px) scale(1.01)}100%{opacity:1;transform:none}}
 #nm .nmd{will-change:transform}
 @keyframes nmfade{from{opacity:0}to{opacity:1}}
 #nm .nmt{position:absolute;right:8px;top:6px;z-index:2;display:flex;gap:6px}
@@ -3278,7 +3280,7 @@ function nmGraph(key, opt = {}){
       const dx = ex - (f.x - b.left), dy = ey - (f.y - b.top), sg = k % 2 ? 1 : -1;
       n.fly = {sx: f.x - b.left, sy: f.y - b.top, ex, ey, cx: (f.x - b.left + ex) / 2 - dy * 0.16 * sg, cy: (f.y - b.top + ey) / 2 + dx * 0.16 * sg, k0: (f.fs || 14) / 14, t0: t0 + 110 * k++, d: 2600};
       n.x = n.fly.sx; n.y = n.fly.sy; n.k = n.fly.k0; n.el.classList.add('fly'); });
-    if (k){ svg.classList.add('intro'); N.forEach(n => { if (!n.fly) n.el.classList.add('late'); }); } }
+    if (k){ svg.classList.add('intro'); el.querySelectorAll('.nmtt, .nmt').forEach(x => x.classList.add('nmlate')); N.forEach(n => { if (!n.fly) n.el.classList.add('late'); }); } }
   let drag = null, raf = 0, edit = null, dirty = false;
   function tick(t){
     let busy = false;
