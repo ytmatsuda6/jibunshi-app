@@ -748,7 +748,7 @@ function rowHTML(it){
 
 // ---------- 並べ方（年の順と、年の中の並び。作品が先・出来事があとは変えない。端末に覚える） ----------
 const LYS = [['asc', '古い年から'], ['desc', '新しい年から']];
-const LWS = [['data', '年表の順'], ['sym', '記号の順'], ['au', '作者の五十音'], ['wk', '作品名の五十音'], ['star', '★☆を先に'], ['sc', 'よく使われた順'], ['new', '選別待ちを先に'], ['date', '月日の順']];
+const LWS = [['data', '年表の順'], ['sym', '記号の順'], ['au', '作者の五十音'], ['wk', '作品名の五十音'], ['star', '★☆を先に'], ['sc', 'よく使われた順'], ['new', '選別待ちを先に'], ['date', '月日の順'], ['add', '追加順']];
 let LY = store.get('jly') || 'asc', LW = store.get('jlw') || 'data';
 const JC = new Intl.Collator('ja'), bare = t => t.replace(/[「」『』\s]/g, '');
 function ordered(){
@@ -764,10 +764,11 @@ function ordered(){
     star: (a, b) => ({'★': 0, '☆': 1}[a.st] ?? 2) - ({'★': 0, '☆': 1}[b.st] ?? 2),
     sc: (a, b) => b.sc - a.sc,
     new: (a, b) => (b.a ? 1 : 0) - (a.a ? 1 : 0),
-    date: (a, b) => md(a) - md(b)}[LW] || (() => 0);
+    date: (a, b) => md(a) - md(b),
+    add: (a, b) => (b.ad || '').localeCompare(a.ad || '')}[LW] || (() => 0);   // 追加順：年表に新しく入ったものから（item_dates.json）
   return keys.flatMap(y => { const g = ys.get(y), w = g.filter(it => it.s !== '・'), e = g.filter(it => it.s === '・');
     const st = (arr, f) => arr.map((it, k) => [it, k]).sort((p, q) => f(p[0], q[0]) || p[1] - q[1]).map(p => p[0]);
-    return [...st(w, cmp), ...st(e, LW === 'date' || LW === 'data' ? cmp : () => 0)]; });
+    return [...st(w, cmp), ...st(e, LW === 'date' || LW === 'data' || LW === 'add' ? cmp : () => 0)]; });
 }
 function sortBar(){
   $('#lsort').innerHTML = `<span class="lsl">並べ方</span>` + LYS.map(([k, t]) => `<button class="chip" data-ly="${k}" aria-pressed="${LY === k}">${t}</button>`).join('') +
@@ -2686,10 +2687,10 @@ indNow(); document.fonts && document.fonts.ready.then(indNow);
 fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   D = d;
   ITEMS = d.items.map((r, i) => {
-    const [y, s, dd, t, st, u, a, id, uc, ug, sc, ck, fx] = r;
+    const [y, s, dd, t, st, u, a, id, uc, ug, sc, ck, fx, ad] = r;
     const [au, wk] = s === '・' ? ['', t] : splitWork(t);
     return {i, y, s, d: dd, t, st, u, a: a === 'a', au, wk, key: (y + ' ' + t).toLowerCase(),
-            id, uc: uc === 'u', ug: ug === 'g', sc: sc || 0, ck: ck || '', fx: !!fx, st0: st, u0: u, a0: a === 'a'};
+            id, uc: uc === 'u', ug: ug === 'g', sc: sc || 0, ck: ck || '', fx: !!fx, ad: ad || '', st0: st, u0: u, a0: a === 'a'};
   });
   // 年表データに入っている画像（PC の Chrome で探した結果）を、端末の記録より先に使う
   Object.entries(d.wi || {}).forEach(([n, [t, f, th, l, a]]) => {
