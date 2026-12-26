@@ -559,6 +559,8 @@ body.srch .search{animation:sdrop .22s ease-out}
 .ms{font-size:12px;color:var(--gray)}
 .wlink{color:var(--img);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
 .bref,.bopen,.pref{color:var(--link);text-decoration:none;cursor:pointer}
+.rfl{display:flex;flex-wrap:wrap;gap:6px}
+.rfl .rfa{font-size:13px;border:1px solid var(--line);background:#fff;padding:5px 10px;color:var(--link)}
 
 /* ---------- つまみ（スマホ・iPad で長いページを上下にドラッグ） ---------- */
 .fthumb{position:absolute;right:0;width:30px;height:56px;z-index:6;display:flex;align-items:center;justify-content:flex-end;
@@ -1036,6 +1038,7 @@ function detailHTML(it){
       ${ev ? `<div class="dwk" style="font-size:19px">${esc(it.t)}</div>`
            : `${it.au ? `<div class="dau">${esc(it.au)}</div>` : ''}<div class="dwk">${esc(it.wk)}${it.st ? `<span class="star"> ${it.st}</span>` : ''}</div>`}
       ${notes.map(n => `<p class="dnote">${esc(n)}</p>`).join('')}
+      ${rfHTML(it.rf)}
       ${dSelHTML(it)}
       ${dUrlHTML(it)}
       ${!ev && uHas(it) ? `<figure class="wimg uimg" data-uid="${it.id}" data-for="${it.id}"><figcaption>添付画像を読み込んでいます…</figcaption></figure>` : ''}
@@ -1208,6 +1211,11 @@ $('#home').addEventListener('click', e => {
 // 本文の「作品名」『書名』が年表の作品と同じなら、押すと年表のその作品へ飛ぶリンクにする。
 // 同じ名の作品がいくつかあるときは、直前の文に出る年（1563年）か作者名で決める。
 let WMAP = null;
+// 決議・分解の注への直接のリンク（年表・直観力・千夜千冊の詳細に置く）。p＝決議の注、b＝分解の注の番号
+function rfParse(s){ const [p, b] = (s || '').split('|'); const f = x => x ? x.split('.').map(Number) : []; return {p: f(p), b: f(b)}; }
+function rfMerge(L){ const p = new Set(), b = new Set(); L.forEach(r => { if (r){ r.p.forEach(n => p.add(n)); r.b.forEach(n => b.add(n)); } }); return {p: [...p].sort((x, y) => x - y), b: [...b].sort((x, y) => x - y)}; }
+function rfHTML(r, h = '決議・分解'){ if (!r || !(r.p.length || r.b.length)) return '';
+  return `<div class="dsec"><h4>${h}</h4><div class="rfl">${r.p.map(n => `<a class="pref rfa" data-n="${n}">決議＊${n}</a>`).join('')}${r.b.map(n => `<a class="bref rfa" data-n="${n}">分解＊${n}</a>`).join('')}</div></div>`; }
 const wnorm = m => m.normalize('NFKC').replace(/[「」『』]/g, '').replace(/<[^>]+>/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/[\s・＝=\-‐－ー〜~、，,]/g, '');
 // 夜の本の題が年表の題と違うもの（合本・著作集など）
 const NALIAS = {1148: '一握の砂', 353: 'スペードの女王'};
@@ -1571,6 +1579,7 @@ function chokDetail(e){
       ${e.geo ? `<div class="dsec"><h4>幾何学</h4><div class="geo"><img src="kikagaku/c${String(e.c).padStart(3, '0')}.svg" alt="C${e.c} の幾何学" loading="lazy">${e.geo[0].map(f => `<p class="fm${f.startsWith('赤') ? ' r' : ''}">${esc(f)}</p>`).join('')}<div class="why">${esc(e.geo[1])}</div></div></div>` : ''}
       ${QUOTES.filter(q => q.w === 'C' + e.c).map(quoteHTML).join('')}
       ${e.rel.length ? `<div class="dsec"><h4>連関</h4><div class="kchips">${e.rel.map(k => `<span class="kchip" data-k="${esc(k)}">${esc(k)}${kws.has(k) ? '' : '（未記録）'}</span>`).join('')}</div></div>` : ''}
+      ${rfHTML(rfMerge(e.works.map(w => (ITEMS.find(it => it.y === w[1] && it.t === w[2]) || {}).rf)), '決議・分解（選んだ作品が出てくる注）')}
       <div class="dsec"><h4>選んだ作品</h4>${e.works.map(w => `<div class="wrow" data-y="${w[1]}" data-t="${esc(w[2])}"><span class="s">${w[0]}</span><span class="y">${w[1]}</span><span>${esc(w[2])}</span></div>`).join('')}</div>
       ${e.tl.length ? `<div class="dsec"><h4>軸にした年表の出来事</h4>${e.tl.map(t => `<div class="wrow" data-y="${t[0]}" data-t="${esc(t[1])}"><span class="s">・</span><span class="y">${t[0]}</span><span>${esc(t[1])}</span></div>`).join('')}</div>` : ''}
       ${e.news.length || e.sum ? `<div class="dsec"><h4>時事</h4>${e.sum ? `<p><b>${esc(e.sum)}</b></p>` : ''}${e.news.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
@@ -2374,6 +2383,9 @@ function bkDetail(n){
     <div style="font-size:14px;margin-top:4px">${esc(n.author)}${n.translator ? `（訳：${esc(n.translator)}）` : ''}</div>
     <div style="font-size:13px;color:var(--gray);margin-top:4px">初版 ${esc(n.first || '')}${n.first_note ? `｜${esc(n.first_note)}` : ''}</div>
     <p style="margin-top:10px"><a href="${esc(n.url)}" target="_blank" rel="noopener" style="color:var(--link)">千夜千冊 ${n.no}夜を開く →</a></p>
+    ${(() => { const w = nightWork(n), r = rfMerge([w && w.rf]), re_ = new RegExp('(^|[^0-9])' + n.no + '夜');
+      ((BK.phil || {}).heads || []).forEach(([, ps]) => ps.forEach(t => { const m = t.match(/^＊(\d+)｜/); if (m && re_.test(t) && !r.b.includes(+m[1])) r.b.push(+m[1]); }));
+      r.b = r.b.filter(x => x !== n.note).sort((x, y) => x - y); return rfHTML(r, 'ほかの決議・分解'); })()}
     <div class="dsec"><h4>要旨（自分の言葉で）</h4><p>${workLinks(esc(n.summary))}</p></div>
     <div class="dsec"><h4>分解の思考 ${nt}</h4><p>${workLinks(esc(n.thought))}</p></div>
     <div class="dsec"><h4>格言と擬きの出所</h4><ul class="bml">${mx}</ul></div>
@@ -2395,9 +2407,9 @@ document.addEventListener('click', ev => {
     openBk(c.dataset.no); return; }
   const pr = ev.target.closest('.pref'); if (pr){ ev.preventDefault(); hide(); overTo('phil');
     const d = $('#note' + pr.dataset.n); if (d){ d.open = true; $('#phil').scrollTop = d.offsetTop - 34; d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } return; }
-  const r = ev.target.closest('.bref'); if (r && BK){ ev.preventDefault(); hide(); overTo('bk'); if (wide()) $('#side').innerHTML = PH;
+  const r = ev.target.closest('.bref'); if (r){ ev.preventDefault(); hide(); Promise.resolve(overTo('bk')).then(() => requestAnimationFrame(() => { if (wide()) $('#side').innerHTML = PH;
     const d = $('#bnote' + r.dataset.n); if (!d) return; d.open = true; $('#bk').scrollTop = d.offsetTop - 34;
-    d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); }
+    d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); })); }
 });
 
 
@@ -2716,7 +2728,7 @@ function closeOver(back = true){
   requestAnimationFrame(() => { if (!B.classList.contains('home')) { indNow(); if ($('#view-list').classList.contains('on')) railCur(); } });
 }
 // 本文の中の＊N から、分解・決議の面へ移る（見開きのときは両方見えているので、そのまま）
-function overTo(v){ if (OV !== 'both' && OV !== v) openOver(v); }
+function overTo(v){ if (OV !== 'both' && OV !== v) return openOver(v); return loadBk(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && OV) closeOver(); });
 (function(){   // 「分解の決議」の文字を下へなぞると検索欄が出る（上へなぞるとしまう）。押すと開く・閉じる
   const K = document.querySelector('.ketsu'); let x0 = 0, y0 = null, mv = false;
@@ -2777,10 +2789,10 @@ indNow(); document.fonts && document.fonts.ready.then(indNow);
 fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   D = d;
   ITEMS = d.items.map((r, i) => {
-    const [y, s, dd, t, st, u, a, id, uc, ug, sc, ck, fx, ad] = r;
+    const [y, s, dd, t, st, u, a, id, uc, ug, sc, ck, fx, ad, rf] = r;
     const [au, wk] = s === '・' ? ['', t] : splitWork(t);
     return {i, y, s, d: dd, t, st, u, a: a === 'a', au, wk, key: (y + ' ' + t).toLowerCase(),
-            id, uc: uc === 'u', ug: ug === 'g', sc: sc || 0, ck: ck || '', fx: !!fx, ad: ad || '', st0: st, u0: u, a0: a === 'a'};
+            id, uc: uc === 'u', ug: ug === 'g', sc: sc || 0, ck: ck || '', fx: !!fx, ad: ad || '', rf: rfParse(rf), st0: st, u0: u, a0: a === 'a'};
   });
   // 年表データに入っている画像（PC の Chrome で探した結果）を、端末の記録より先に使う
   Object.entries(d.wi || {}).forEach(([n, [t, f, th, l, a]]) => {
