@@ -493,7 +493,7 @@ body.srch .search{animation:sdrop .22s ease-out}
 @keyframes sdrop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .lhead #ltog{display:flex;align-items:baseline;gap:10px;flex:1;min-width:0;background:var(--ink);color:#fff;font-size:13px;letter-spacing:.06em;padding:7px 12px;text-align:left}
 .lhead .lt{white-space:nowrap;font-weight:700;font-size:14px;letter-spacing:.08em}
-.lhead #count{font-size:12px;opacity:.85}
+.lbar .verr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.lbar .verr #count{margin-left:auto;text-align:right}   /* 件数は更新の日時と同じ行の右端 */
 .lhead .lf{margin-left:auto;font-size:12px;opacity:.85;white-space:nowrap}
 .lhead .yv{font-size:12px;opacity:.75}
 .lhead .chip{align-self:stretch;margin:4px;padding:3px 12px;font-size:12.5px;background:none;border-color:#6d6862;color:#fff;letter-spacing:.06em}   /* 画像の絞り込み：見出しの帯の右端 */
@@ -652,8 +652,8 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   <div class="search" id="sbox"><span aria-hidden="true">⌕</span>
     <input id="q" type="search" placeholder="作者・作品・出来事・年" autocomplete="off" enterkeyhint="search">
     <button class="clr" id="clr" aria-label="消す">×</button></div>
-  <div class="lhead"><button id="ltog" aria-expanded="false"><span class="lt">年表</span><span id="count"></span><span class="lf" id="lfsum"></span><span class="yv">▾</span></button><button class="chip" data-f="画" aria-pressed="false">画像</button></div>
-  <div class="lbar" hidden><div class="lgd" id="lgd"></div><div class="count"><span id="ver"></span></div></div>
+  <div class="lhead"><button id="ltog" aria-expanded="false"><span class="lt">年表</span><span class="lf" id="lfsum"></span><span class="yv">▾</span></button><button class="chip" data-f="画" aria-pressed="false">画像</button></div>
+  <div class="lbar" hidden><div class="lgd" id="lgd"></div><div class="count verr"><span id="ver"></span><span id="count"></span></div></div>
 </div>
 
 <main>
