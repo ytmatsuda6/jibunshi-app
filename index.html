@@ -508,6 +508,7 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lgr .lk[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .lgr .lk.st[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 .lgr .lk svg{width:17px;height:17px;display:block}
+#lgd .off{opacity:.3;pointer-events:none}
 .lgr .lsort{display:contents}
 .lgr .lsort .lk:first-child{margin-left:auto}   /* 並べ方と画像は右へ寄せる */
 .lbar .chips{flex-wrap:wrap;overflow:visible}
@@ -876,7 +877,7 @@ function apply(){
 }
 // 凡例の行（記号）を押すと、その記号・★☆で絞る。もう一度で外す。＊N のリンクは絞り込みにしない
 function lgdPick(e){
-  const b = e.target.closest('[data-f]'); if (!b || e.target.closest('.pref')) return;
+  const b = e.target.closest('[data-f]'); if (!b || e.target.closest('.pref') || b.classList.contains('off')) return;
   if (e.type === 'keydown'){ if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); }
   const f = b.dataset.f; F.has(f) ? F.delete(f) : F.add(f);
   if (F.has(f) && f === '画') F.delete('・'); if (F.has(f) && f === '・') F.delete('画');   // 「画像」と「・歴史」は同時に選べない
@@ -890,7 +891,13 @@ const selOpen = e => { if (!e.target.closest('[data-go="sel"]') || (e.type === '
 $('#lgd').addEventListener('click', selOpen); $('#lgd').addEventListener('keydown', selOpen);
 $('#sback').addEventListener('click', () => goTab('list'));
 $('#lgd').addEventListener('click', lgdPick); $('#lgd').addEventListener('keydown', lgdPick);
-const lgdMark = () => document.querySelectorAll('#lgd [data-f]').forEach(b => b.setAttribute('aria-pressed', F.has(b.dataset.f)));
+// 当てはまる項目が1つも無い記号（☆を全部選び終えたときなど）は押せなくし、選んでいたら外す
+const lgdHas = f => ITEMS.some(it => !it.gone && (f === '★' || f === '☆' ? it.st === f : f === '画' ? true : it.s === f));   // 画像は端末で探す途中があるので、いつも押せる
+const lgdMark = () => { const has = {};
+  document.querySelectorAll('#lgd [data-f]').forEach(b => { const f = b.dataset.f, ok = f in has ? has[f] : (has[f] = lgdHas(f));
+    if (!ok) F.delete(f);
+    b.classList.toggle('off', !ok); b.setAttribute('aria-disabled', !ok); if (b.tagName === 'BUTTON') b.disabled = !ok;
+    b.setAttribute('aria-pressed', F.has(f)); }); };
 $('#lgd').addEventListener('click', e => {   // 並べ方（記号の行の右の ←・N）：もう一度押すと解除して、古い年からに戻る
   const b = e.target.closest('[data-ly]'); if (!b) return;
   LY = LY === b.dataset.ly ? 'asc' : b.dataset.ly; store.set('jly', LY);
