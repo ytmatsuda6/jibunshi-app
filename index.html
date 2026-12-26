@@ -137,6 +137,7 @@ body:has(#nm.on) #nmback{display:none}
 #nm .intro .nmd.fly ellipse{animation:nmfade 1.9s ease-out 1s both}
 #nm .nmp{display:inline-block;transition:transform .24s cubic-bezier(.3,1.5,.6,1)}
 #nm .nmp.nmgrow{transform:scale(1.18)}
+#nm .nmp.nmhide{visibility:hidden}
 #nm .nmd{will-change:transform}
 @keyframes nmfade{from{opacity:0}to{opacity:1}}
 #nm .nmt{position:absolute;right:8px;top:6px;z-index:2;display:flex;gap:6px}
@@ -3164,7 +3165,9 @@ function nmClick(e){
     const col = t.closest('.nmc');
     if (!dbl){ clearTimeout(nmTH); if (col.classList.contains('open')) nmTH = setTimeout(() => col.classList.remove('open'), 360); else col.classList.add('open'); return; }   // しまうのは、2回目が来ないと分かってから
     clearTimeout(nmTH); col.classList.add('open');   // T＝名字の図、Y＝名前の図。並んでいた文字は、少し大きくなってから、その図にある語なら囲みへ粘るように動いていく
-    const ps = [...$('#nm').querySelectorAll('.nmp')]; ps.forEach(p => p.classList.add('nmgrow'));
+    const has = new Set(nmDefault(t.dataset.t).n.map(o => o[0]));   // 開く図（S）にある字だけが動く。動かない字は、ダブルタップのときに消す
+    const all = [...$('#nm').querySelectorAll('.nmp')], ps = all.filter(p => has.has(p.textContent));
+    all.forEach(p => p.classList.add(has.has(p.textContent) ? 'nmgrow' : 'nmhide'));
     setTimeout(() => { if (!$('#nm.on .nmw')) return;
       NMFLY = ps.map(p => { const r = p.getBoundingClientRect(); return r.width ? {t: p.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2, fs: parseFloat(getComputedStyle(p).fontSize) * 1.18} : null; }).filter(Boolean);
       nmStep(2, t.dataset.t); }, 240);
