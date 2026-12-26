@@ -80,6 +80,7 @@ body:not(.home):not(.over) .hrow .tabs{animation:tin .22s ease-out}
 #nm .nmd.lk ellipse{stroke:var(--acc)}
 #nm .nmd.on ellipse{fill:#fff;stroke-width:2.6}
 #nm .nmd.ed text{opacity:0}
+#nm .nms{position:absolute;left:12px;top:38px;z-index:2;font-size:10px;color:var(--gray);pointer-events:none}
 #nm .nmr b,#nm .nmk b{font-weight:inherit}
 #nm .intro .nme,#nm .intro .nmd:not(.fly){animation:nmfade 1.1s ease-out both}
 #nm .intro .nmd.fly ellipse{animation:nmfade .9s ease-out .25s both}
@@ -2940,18 +2941,53 @@ function nmClick(e){
   const s = e.target.closest('[data-s]'); if (s) return nmStep(+s.dataset.s);
   const g = e.target.closest('[data-g]'); if (g){ NMFLY = [...$('#nm').querySelectorAll('.nmp')].map(p => { const r = p.getBoundingClientRect(); return {t: p.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2}; }); return nmStep(2, g.dataset.g); }
 }
-function nmLoad(key){   // 動かした位置・つなぎ替えた線・直した文字・足した項目は端末に覚える
+// 名の図は、すべての端末で共通のデータベース（非公開リポジトリの nm/graphs.json）に置く。{sei: {n, e, at}, mei: …}
+// n＝[文字, x, y]、e＝[つなぐ2つの番号]、at＝直した時刻。端末にも写しを覚え、接続した端末どうしは新しいほうに合わせる。
+const NMPATH = 'nm/graphs.json';
+let nmDirty = {}, nmTimer = 0, nmMsg = '';
+const b64e = s => btoa(unescape(encodeURIComponent(s))), b64d = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
+function nmDefault(key){ const G = NMG[key], ix = Object.fromEntries(G.nodes.map((n, i) => [n[0], i]));
+  return {n: G.nodes.map(n => n.slice()), e: G.edges.split(' ').map(s => { const i = s.indexOf('-', 1); return [ix[s.slice(0, i)], ix[s.slice(i + 1)]]; }).filter(p => p[0] != null && p[1] != null), at: 0}; }
+function nmLoad(key){
   try { const v = JSON.parse(store.get('nmg_' + key) || 'null'); if (v && v.n && v.e) return v; } catch(x){}
-  const G = NMG[key], ix = Object.fromEntries(G.nodes.map((n, i) => [n[0], i]));
-  return {n: G.nodes.map(n => n.slice()), e: G.edges.split(' ').map(s => { const i = s.indexOf('-', 1); return [ix[s.slice(0, i)], ix[s.slice(i + 1)]]; }).filter(p => p[0] != null && p[1] != null)};
+  return nmDefault(key);
+}
+function nmSave(key, st){ st.at = Date.now(); store.set('nmg_' + key, JSON.stringify(st)); nmDirty[key] = st;
+  clearTimeout(nmTimer); nmTimer = setTimeout(nmPush, 4000); nmStat(tok() ? '送る準備中' : 'この端末だけ（端末の接続をすると共有）'); }
+function nmStat(t){ nmMsg = t; const e = $('#nm .nms'); if (e) e.textContent = t; }
+async function nmRemote(){   // {data, sha}
+  try { const r = await gh(`/contents/${NMPATH}?ref=${GBR}`); return {data: JSON.parse(b64d(r.content)), sha: r.sha}; }
+  catch(e){ if (e.status === 404) return {data: {}, sha: null}; throw e; }
+}
+async function nmPull(key){   // 開くときに、共有のほうが新しければそれに合わせる
+  if (!tok()) { nmStat('この端末だけ（端末の接続をすると共有）'); return false; }
+  try { const {data} = await nmRemote(); let ch = false;
+    Object.keys(NMG).forEach(k => { const r = data[k], l = nmLoad(k); if (r && r.n && (r.at || 0) > (l.at || 0) && !nmDirty[k]){ store.set('nmg_' + k, JSON.stringify(r)); ch = ch || k === key; } });
+    nmStat('共有のデータベースと同じ'); return ch; }
+  catch(e){ nmStat(e.limit ? e.message : '共有から読めませんでした：' + e.message); return false; }
+}
+async function nmPush(){
+  if (!tok() || !Object.keys(nmDirty).length) return;
+  const sent = Object.assign({}, nmDirty); nmStat('共有へ送っています');
+  try {
+    for (let n = 0; ; n++){
+      const {data, sha} = await nmRemote();
+      Object.keys(sent).forEach(k => { if (!data[k] || (data[k].at || 0) <= sent[k].at) data[k] = sent[k]; });   // 新しいほうを残す
+      try { await gh(`/contents/${NMPATH}`, {method: 'PUT', body: JSON.stringify(Object.assign({message: '名の図を更新（アプリ）：' + Object.keys(sent).map(k => NMG[k].name).join('・'), content: b64e(JSON.stringify(data, null, 1)), branch: GBR}, sha ? {sha} : {}))}); }
+      catch(e){ if ((e.status === 409 || e.status === 422) && n < 3) continue; throw e; }   // ほかの端末と同時：取り直してもう一度
+      break;
+    }
+    Object.keys(sent).forEach(k => { if (nmDirty[k] === sent[k]) delete nmDirty[k]; });
+    nmStat(`共有しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）`);
+  } catch(e){ nmStat(e.limit ? e.message : '共有できませんでした：' + e.message); nmTimer = setTimeout(nmPush, e.limit ? Math.max(5000, ghWait - Date.now() + 1000) : 30000); }
 }
 function nmGraph(key){
   const G = NMG[key], el = $('#nm'), S = nmLoad(key);
-  el.innerHTML = `<button class="nmb" aria-label="もどる">‹ ${G.name}</button><div class="nmt"><button class="nma" aria-label="項目を足す">＋</button><button class="nmz" aria-label="初めの図に戻す">戻す</button></div><button class="nmx" aria-label="閉じる">×</button>
+  el.innerHTML = `<button class="nmb" aria-label="もどる">‹ ${G.name}</button><span class="nms">${esc(nmMsg)}</span><div class="nmt"><button class="nma" aria-label="項目を足す">＋</button><button class="nmz" aria-label="初めの図に戻す">戻す</button></div><button class="nmx" aria-label="閉じる">×</button>
     <svg class="nmg" viewBox="0 0 ${G.W} ${G.H}" preserveAspectRatio="xMidYMid meet"><g class="nme"></g><g class="nmn"></g></svg><input class="nmin" type="text" enterkeyhint="done" aria-label="項目の文字">`;
   const svg = el.querySelector('svg'), ge = svg.querySelector('.nme'), gn = svg.querySelector('.nmn'), inp = el.querySelector('.nmin'), NS = 'http://www.w3.org/2000/svg';
   const N = [], E = [];
-  const save = () => { store.set('nmg_' + key, JSON.stringify({n: N.map(n => [n.t, Math.round(n.tx), Math.round(n.ty)]), e: E.map(e => [N.indexOf(e.a), N.indexOf(e.b)])})); };
+  const save = () => nmSave(key, {n: N.map(n => [n.t, Math.round(n.tx), Math.round(n.ty)]), e: E.map(e => [N.indexOf(e.a), N.indexOf(e.b)])});
   function label(n){ n.w = nmWork(n.t); n.el.classList.toggle('lk', !!n.w); const tx = n.el.querySelector('text'); tx.textContent = n.t;
     const tw = tx.getComputedTextLength() || n.t.length * 16; n.rx = Math.max(26, tw / 2 + 18); n.ry = 24;
     const e = n.el.querySelector('ellipse'); e.setAttribute('rx', n.rx); e.setAttribute('ry', n.ry); }
@@ -3005,7 +3041,7 @@ function nmGraph(key){
     const vb = svg.viewBox.baseVal, x = vb.width / 2 + (nmRnd(81) - 40), y = vb.height / 2 + (nmRnd(81) - 40);
     const n = addNode('新しい項目', x, y); n.x = x; n.y = y - 30; rewire(n, 1); startEdit(n); });
   el.querySelector('.nmz').addEventListener('click', e => { e.stopPropagation(); const b = e.currentTarget;
-    if (b.dataset.ok){ store.set('nmg_' + key, ''); nmGraph(key); return; } b.dataset.ok = 1; b.textContent = 'もう一度で戻す'; setTimeout(() => { b.dataset.ok = ''; b.textContent = '戻す'; }, 2500); });
+    if (b.dataset.ok){ nmSave(key, nmDefault(key)); nmGraph(key); return; } b.dataset.ok = 1; b.textContent = 'もう一度で戻す'; setTimeout(() => { b.dataset.ok = ''; b.textContent = '戻す'; }, 2500); });
   let tapT = 0, tapN = null;
   gn.addEventListener('pointerdown', e => { const g = e.target.closest('.nmd'); if (!g) return; e.preventDefault(); if (edit) endEdit(true);
     const n = N.find(o => o.el === g); if (!n) return; const [x, y] = pt(e); drag = {n, ox: n.tx - x, oy: n.ty - y, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId};
@@ -3019,6 +3055,7 @@ function nmGraph(key){
     tapN = n; tapT = now; run(); };
   gn.addEventListener('pointerup', up); gn.addEventListener('pointercancel', up);
   draw(); if (fly.length) run();
+  if (!el.dataset.pulled){ el.dataset.pulled = 1; nmPull(key).then(ch => { delete el.dataset.pulled; if (ch && !drag && !edit && $('#nm.on') && el.querySelector('svg') === svg) nmGraph(key); }); }   // 共有のほうが新しければ描き直す
 }
 function nmGo(w){
   nmClose(); setHome(false); goTab('list');
