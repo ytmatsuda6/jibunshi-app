@@ -773,7 +773,11 @@ function ordered(){
     return [...w.map((it, k) => [it, k]).sort((p, q) => cmp(p[0], q[0]) || p[1] - q[1]).map(p => p[0]), ...e]; });
 }
 function sortBar(){
-  const el = $('#lsort'); if (el) el.innerHTML = LYS.map(([k, t, h]) => `<button class="lk" data-ly="${k}" title="${h}" aria-label="${h}" aria-pressed="${LY === k}">${t}</button>`).join('');
+  // 選別待ちの追加作品が無いときは「N」を押せなくする（選んでいたら古い年からに戻す）
+  const noAdd = ITEMS.length > 0 && !ITEMS.some(it => it.a && !it.gone);
+  if (noAdd && LY === 'add'){ LY = 'asc'; store.set('jly', LY); }
+  const el = $('#lsort'); if (el) el.innerHTML = LYS.map(([k, t, h]) => { const off = k === 'add' && noAdd;
+    return `<button class="lk${off ? ' off' : ''}" data-ly="${k}" title="${h}" aria-label="${h}" aria-pressed="${LY === k}"${off ? ' disabled aria-disabled="true"' : ''}>${t}</button>`; }).join('');
 }
 // 凡例：決議の前文【凡例】の行を「記号・分野｜性質・中身」に分けて、年表の絞り込みの中に出す（＊N は決議のタブの注へ）
 let LGO = store.get('jlgd') === '1';   // ふだんは記号だけ
@@ -901,7 +905,7 @@ const lgdMark = () => { const has = {};
     b.classList.toggle('off', !ok); b.setAttribute('aria-disabled', !ok); if (b.tagName === 'BUTTON') b.disabled = !ok;
     b.setAttribute('aria-pressed', F.has(f)); }); };
 $('#lgd').addEventListener('click', e => {   // 並べ方（記号の行の右の ←・N）：もう一度押すと解除して、古い年からに戻る
-  const b = e.target.closest('[data-ly]'); if (!b) return;
+  const b = e.target.closest('[data-ly]'); if (!b || b.disabled) return;
   LY = LY === b.dataset.ly ? 'asc' : b.dataset.ly; store.set('jly', LY);
   build(); apply();
   requestAnimationFrame(() => { const y = $('#list .yr:not(.hid)'); lset(y ? yStart(y) : 0); railCur(); });   // 年の順を変えたら、いちばん先の年の頭へ
