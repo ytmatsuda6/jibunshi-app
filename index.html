@@ -409,6 +409,13 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
   body.over .side:has(> .placeholder){display:none !important}   /* 重ねて開いている間は、詳細を開いたときだけ右に出す */
 }
 
+/* 画像添付（もとの選別タブ）：年表の凡例の「＋ 画像添付」から開き、上の帯の「‹ 年表」で戻る */
+.shead{flex:none;display:flex;align-items:baseline;gap:10px;width:100%;background:var(--ink);color:#fff;padding:12px 14px;text-align:left;letter-spacing:.06em;border-top:1px solid #3a3733}
+.shead .bk{font-size:13px;color:#bdb8b0;margin-right:4px}
+.shead .lt{font-weight:700;font-size:15px}
+.shead #scnt{font-size:12px;color:#bdb8b0;font-variant-numeric:tabular-nums}
+.sbund:not(:has(button + button)){display:none}
+.lgd .pick dd .go{color:var(--link);white-space:nowrap;margin-left:4px;font-variant-numeric:tabular-nums}
 /* ---------- 選別（追加作品 要／不要・☆→★・リンクなし） ---------- */
 .sbund{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
 .sbund button{flex:none;font-size:13px;border:1px solid var(--line);background:#fff;padding:7px 11px;line-height:1.1;white-space:nowrap}
@@ -632,13 +639,12 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <body>
 <header>
   <div class="hrow">
-    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・千夜千冊・選別）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2026</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解の本文を開く・閉じる">分解</button><button class="hw hno" id="hno" aria-label="分解と決議を見開きで開く・閉じる">の</button><button class="hw" data-t="phil" aria-label="決議の本文を開く・閉じる">決議</button></span></div>
+    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・千夜千冊）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2026</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解の本文を開く・閉じる">分解</button><button class="hw hno" id="hno" aria-label="分解と決議を見開きで開く・閉じる">の</button><button class="hw" data-t="phil" aria-label="決議の本文を開く・閉じる">決議</button></span></div>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
     <button class="tab" role="tab" aria-selected="false" data-v="geo">直観力</button>
     <button class="tab" role="tab" aria-selected="false" data-v="yo">千夜千冊</button>
-    <button class="tab" role="tab" aria-selected="false" data-v="sel">選別</button>
   </div>
 </header>
 
@@ -693,6 +699,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
     <div class="scroll" id="yo"></div></div>
   </section>
   <section class="view" id="view-sel"><div class="col">
+    <button class="shead" id="sback" aria-label="年表へ戻る"><span class="bk">‹ 年表</span><span class="lt">画像添付</span><span id="scnt"></span></button>
     <div class="vtools">
       <div class="search"><span aria-hidden="true">⌕</span>
         <input id="sq" type="search" placeholder="作者・作品・年" autocomplete="off" enterkeyhint="search"></div>
@@ -772,7 +779,8 @@ function buildLegend(){
     return `<div class="lge pick" role="button" tabindex="0" data-f="${m[1]}" aria-pressed="false"><dt class="${/[★☆]/.test(m[1]) ? 'st' : ''}">${m[1]}</dt><dd><b>${esc(nm)}</b>${na ? '｜' + esc(na) : ''}${
       sub.length > 1 ? sub.map(x => `<span class="sb">${ref(x)}</span>`).join('') : sub.length ? ` <span>${ref(sub[0])}</span>` : ''}</dd></div>`; }).join('');
   el.classList.toggle('fold', !LGO);
-  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例<i>${LGO ? '説明をたたむ ▴' : '説明を出す ▾'}</i></button><button class="chip" data-f="画" aria-pressed="false">画像</button></div><dl>${rows}</dl>`;
+  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例<i>${LGO ? '説明をたたむ ▴' : '説明を出す ▾'}</i></button><button class="chip" data-f="画" aria-pressed="false">画像</button></div><dl>${rows}<div class="lge pick" role="button" tabindex="0" data-go="sel"><dt>＋</dt><dd><b>画像添付</b> <span>年表で画像が出ない作品に、端末の画像を添付</span><span class="go" id="selcnt"></span></dd></div></dl>`;
+  selCnt();
   el.querySelector('.lgb').onclick = () => { LGO = !LGO; store.set('jlgd', LGO ? '1' : '0'); buildLegend(); lgdMark(); };
 }
 function sortSum(){ return LY === 'asc' ? '' : (LYS.find(x => x[0] === LY) || [, ''])[1]; }
@@ -860,6 +868,13 @@ function lgdPick(e){
   if (F.has(f) && f === '画') F.delete('・'); if (F.has(f) && f === '・') F.delete('画');   // 「画像」と「・歴史」は同時に選べない
   apply();
 }
+// 凡例の「＋ 画像添付」：もとの選別タブの画面を、年表の場所に開く。戻ると、見ていた年の位置に合わせる
+let SELB = null;
+function selCnt(){ const rs = sRows('img'), n = rs.filter(it => sDone('img', it)).length, a = $('#selcnt'), b = $('#scnt');
+  if (a) a.textContent = rs.length - n ? `未添付 ${rs.length - n}件 ›` : '開く ›'; if (b) b.textContent = `${n}/${rs.length}`; }
+const selOpen = e => { if (!e.target.closest('[data-go="sel"]') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); goTab('sel'); };
+$('#lgd').addEventListener('click', selOpen); $('#lgd').addEventListener('keydown', selOpen);
+$('#sback').addEventListener('click', () => goTab('list'));
 $('#lgd').addEventListener('click', lgdPick); $('#lgd').addEventListener('keydown', lgdPick);
 const lgdMark = () => document.querySelectorAll('#lgd [data-f]').forEach(b => b.setAttribute('aria-pressed', F.has(b.dataset.f)));
 $('#lsort').addEventListener('click', e => {
@@ -963,7 +978,7 @@ document.fonts && document.fonts.addEventListener && document.fonts.addEventList
 function dSelHTML(it){
   const ts = SBUND.filter(t => (t.k === 'added' && it.a0) || (t.k === 'star' && it.st0 === '☆')); if (!ts.length) return '';
   const d = decOf(it.id) || {}, lk = locked(it.id);
-  const st = lk ? '年表へ反映済み' : PEND[it.id] ? (tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（選別タブで「端末の接続」をすると年表へ）') : '';
+  const st = lk ? '年表へ反映済み' : PEND[it.id] ? (tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（年表の凡例「画像添付」で「端末の接続」をすると年表へ）') : '';
   return `<div class="dsel">${ts.map(t => `<div class="dsrow"><span class="dsl">${esc(t.name)}｜${esc(t.help)}</span>
     <div class="stp"><button class="y" data-sid="${it.id}" data-sv="${t.yes[1]}" aria-pressed="${d.v === t.yes[1]}"${lk ? ' disabled' : ''}>${esc(t.yes[0])}</button>
     <button class="n" data-sid="${it.id}" data-sv="${t.no[1]}" aria-pressed="${d.v === t.no[1]}"${lk ? ' disabled' : ''}>${esc(t.no[0])}</button></div></div>`).join('')}
@@ -974,7 +989,7 @@ const auUnknown = it => !it.au || /作者不[詳明]|不詳|不明/.test(it.au);
 function dUrlHTML(it){
   const ev = it.s === '・', d = decOf(it.id) || {};
   if (it.u0 || (!ev && auUnknown(it))) return '';
-  const st = d.url ? (PEND[it.id] ? (tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（選別タブで「端末の接続」をすると年表へ）') : '年表へ反映済み') : 'Wikipedia の記事が未設定です';
+  const st = d.url ? (PEND[it.id] ? (tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（年表の凡例「画像添付」で「端末の接続」をすると年表へ）') : '年表へ反映済み') : 'Wikipedia の記事が未設定です';
   return `<div class="dsel durl"><span class="dsl">${ev ? '出来事' : '作者「' + esc(it.au) + '」'}の Wikipedia の URL</span>
     <div class="sub2"><input type="url" inputmode="url" placeholder="https://ja.wikipedia.org/wiki/…" value="${esc(d.url || '')}" data-du="${it.id}" aria-label="Wikipedia の URL"><button data-dusave="${it.id}">反映</button></div>
     <p class="dsst">${esc(st)}</p></div>`;
@@ -1631,7 +1646,7 @@ function buildSel(){
     rows.forEach(it => { if (it.y !== y){ y = it.y; h += `<div class="syr">${y}</div>`; } h += t.img ? swHTML(it) : sRowHTML(t, it); });
     if (rest > 0) h += `<button class="smore" id="smore">続きを表示（あと ${rest}件）</button>`;
   }
-  h += setHTML();
+  selCnt(); h += setHTML();
   const top = box.scrollTop; box.innerHTML = h; box.scrollTop = top;
   syncLine();
   if (t.k === 'img'){ fillCands(); loadCand(); }
@@ -1817,7 +1832,7 @@ async function uimgURL(id){
 function fillUimgs(){
   document.querySelectorAll('figure.uimg:not(.done)').forEach(async f => {
     f.classList.add('done'); const id = f.dataset.uid;
-    if (!UIMG[id] && !tok()){ f.innerHTML = '<figcaption>添付画像があります（選別タブで「端末の接続」をすると、この端末でも表示されます）</figcaption>'; return; }
+    if (!UIMG[id] && !tok()){ f.innerHTML = '<figcaption>添付画像があります（年表の凡例「画像添付」で「端末の接続」をすると、この端末でも表示されます）</figcaption>'; return; }
     try { const u = await uimgURL(id); if (!u){ f.innerHTML = '<figcaption>添付画像を読めませんでした</figcaption>'; return; }
       f.innerHTML = `<img src="${u}" alt="添付画像"><figcaption>添付画像（自分用・非公開。リポジトリ jibunshi の ${esc(UIMG[id].file)}）</figcaption>${f.dataset.for ? '<p class="lpn">画像を押すと差し替えられます</p>' : ''}`;
     } catch(x){ f.innerHTML = `<figcaption>添付画像を読めませんでした（${esc(x.message)}）</figcaption>`; }
@@ -1868,7 +1883,7 @@ async function imgCommit(id, jpg){
 }
 const dNote = (id, t) => document.querySelectorAll(`.wimg[data-for="${id}"] .lpn`).forEach(n => { n.textContent = t; n.classList.add('on'); });
 async function attach(id, file){
-  if (!tok()){ sErr = '画像を添付するには、選別タブの「端末の接続」をしてください'; syncLine(); dNote(id, sErr); return; }
+  if (!tok()){ sErr = '画像を添付するには、年表の凡例「画像添付」の「端末の接続」をしてください'; syncLine(); dNote(id, sErr); return; }
   uBusy[id] = file ? '縮めて送っています…' : '外しています…'; sKeep.add(id); buildSel(); dNote(id, uBusy[id]);
   try { await imgCommit(id, file ? await toJpeg(file) : null); delete uBusy[id]; sMsg = `年表へ反映しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）`;
     if (sel && sel.id === id) show(sel); }   // 年表で開いている作品なら、差し替えた画像で開き直す
@@ -1879,7 +1894,7 @@ async function attach(id, file){
 document.addEventListener('click', e => {
   const img = e.target.closest('.wimg[data-for] img'); if (!img) return;
   const f = img.closest('.wimg'); e.preventDefault(); e.stopPropagation();
-  if (!tok()){ dNote(f.dataset.for, '差し替えるには、選別タブの「端末の接続」をしてください'); return; }
+  if (!tok()){ dNote(f.dataset.for, '差し替えるには、年表の凡例「画像添付」の「端末の接続」をしてください'); return; }
   f.classList.add('lp'); setTimeout(() => f.classList.remove('lp'), 300);
   iFor = f.dataset.for; IFILE.click();   // 押したその場で開く（ブラウザが選ぶ画面を開いてよい操作）
 }, true);
@@ -2040,7 +2055,7 @@ async function candFlush(){
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-cpick]'); if (!b) return; const id = b.dataset.cpick, k = +b.dataset.k;
-  if (!tok()){ sErr = '選ぶには、選別タブの「端末の接続」をしてください'; syncLine(); return; }
+  if (!tok()){ sErr = '選ぶには、年表の凡例「画像添付」の「端末の接続」をしてください'; syncLine(); return; }
   if (CP[id] && CP[id].k === k) delete CP[id]; else CP[id] = {k, at: Date.now()};
   saveCP(); sKeep.add(id); if (Date.now() >= ghWait) sErr = '';
   buildSel(); if (Date.now() < ghWait) candLater(ghWait - Date.now() + 1000);
@@ -2094,7 +2109,7 @@ async function cvCommit(key, jpg){
   }
 }
 async function attachCv(key, file){
-  if (!tok()){ sErr = '書影を添付するには、選別タブの「端末の接続」をしてください'; syncLine(); return; }
+  if (!tok()){ sErr = '書影を添付するには、年表の凡例「画像添付」の「端末の接続」をしてください'; syncLine(); return; }
   if (file){ const n = BK && BK.nights.find(x => cvKey(x) === key); if (n) n.ucv = true; }
   delete cvErr[key]; uBusy[key] = file ? '縮めて送っています…' : '外しています…'; buildSel(); bkRedetail();
   try { const tl = await cvCommit(key, file ? await toJpeg(file) : null); delete uBusy[key];
@@ -2262,7 +2277,7 @@ let BKCUR = null;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-iadd]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
-  if (!tok()){ b.querySelector('small').textContent = '選別タブの「端末の接続」をすると添付できます'; return; }
+  if (!tok()){ b.querySelector('small').textContent = '年表の凡例「画像添付」の「端末の接続」をすると添付できます'; return; }
   if (uBusy[b.dataset.iadd]) return;
   b.querySelector('small').textContent = '画像を選んでください'; iFor = b.dataset.iadd; IFILE.click();
 }, true);
@@ -2271,7 +2286,7 @@ document.addEventListener('click', e => {
   if (!b && !im) return;
   e.preventDefault(); e.stopPropagation();
   const k = b ? b.dataset.cvadd : im.closest('figure').dataset.cvk;
-  if (!tok()){ const t = (b || im.closest('figure')).querySelector('small') || b; if (t) t.textContent = '選別タブの「端末の接続」をすると添付できます'; if (im) { const c = im.closest('figure').querySelector('figcaption'); c && (c.querySelector('.csrc:last-of-type').textContent = '選別タブの「端末の接続」をすると差し替えできます'); } return; }
+  if (!tok()){ const t = (b || im.closest('figure')).querySelector('small') || b; if (t) t.textContent = '年表の凡例「画像添付」の「端末の接続」をすると添付できます'; if (im) { const c = im.closest('figure').querySelector('figcaption'); c && (c.querySelector('.csrc:last-of-type').textContent = '年表の凡例「画像添付」の「端末の接続」をすると差し替えできます'); } return; }
   iFor = k; IFILE.click();
 }, true);
 function bkDetail(n){
@@ -2560,10 +2575,12 @@ function goTab(v, dragging){
   if (v === 'phil' || v === 'bk'){ openOver(v); return; }   // 分解・決議はタブではなく、重ねて開く
   if (OV) closeOver(false);
   if (document.body.classList.contains('home')) setHome(false);   // タブを開くと、スタート画面のくじは消える
-  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
+  const L0 = $('#view-list').classList.contains('on'), fromSel = $('#view-sel').classList.contains('on');
+  if (v === 'sel' && L0){ const y = railYearEl(); SELB = y && {y: y.dataset.y, off: lpos() - yTop(y)}; }
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === (v === 'sel' ? 'list' : v)));   // 画像添付は年表の中
   if (!dragging) try { indTo(v); } catch(x){}
   ['list','chok','hik','geo','yo','sel'].forEach(k => $('#view-' + k).classList.toggle('on', v === k));
-  if (v === 'list') requestAnimationFrame(railCur);   // 隠れていた間に測った世紀の帯を、見えてから合わせ直す
+  if (v === 'list'){ const B = fromSel && SELB; SELB = null; requestAnimationFrame(() => { const y = B && $('#y' + B.y); if (y && !y.classList.contains('hid')) lset(yTop(y) + B.off); railCur(); }); }   // 隠れていた間に測った世紀の帯を、見えてから合わせ直す
   $('#tools').style.display = v === 'list' ? '' : 'none';
   $('#side').style.display = (v === 'list' || v === 'chok' || v === 'geo' || v === 'yo') ? '' : 'none';
   if (wide()) $('#side').innerHTML = PH;
