@@ -512,8 +512,7 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lgd dd .sb{display:block;padding-left:1.1em;text-indent:-1.1em}
 .lgd .pref{color:var(--link)}
 .lbar .lsort .lsl{font-size:11px;color:var(--gray);letter-spacing:.06em;margin:0 2px 0 4px}
-.lbar .lsort .lsl:first-child,.lbar .lsort .lbr + .lsl{margin-left:0}
-.lbar .lsort .lbr{flex:0 0 100%;height:0}   /* 「年の中」は行を改める */
+.lbar .lsort .lsl:first-child{margin-left:0}
 /* 千夜千冊の見出しと絞り込みを一つにまとめて上に留め、スクロールの途中でも開けるようにする */
 .bml ruby rt{font-size:.55em;font-weight:400;color:var(--gray)}
 .bml li{line-height:1.9}
@@ -747,34 +746,19 @@ function rowHTML(it){
     (it.a ? `<span class="new">選別待ち</span>` : '') + `</span></li>`;
 }
 
-// ---------- 並べ方（年の順と、年の中の並び。作品が先・出来事があとは変えない。端末に覚える） ----------
+// ---------- 並べ方（年の順。端末に覚える）。年の中はいつも ★→☆→よく使われた順（use_score）→年表の順、出来事はそのあとに年表の順 ----------
 const LYS = [['asc', '古い年から'], ['desc', '新しい年から'], ['add', '追加順']];   // 追加順：年を問わず、年表に新しく入ったものから（item_dates.json。日ごとに見出し）
-const LWS = [['data', '年表の順'], ['sym', '記号の順'], ['au', '作者の五十音'], ['wk', '作品名の五十音'], ['star', '★☆を先に'], ['sc', 'よく使われた順'], ['new', '選別待ちを先に'], ['date', '月日の順'], ['add', '追加順']];
-let LY = store.get('jly') || 'asc', LW = store.get('jlw') || 'data';
-const JC = new Intl.Collator('ja'), bare = t => t.replace(/[「」『』\s]/g, '');
+let LY = store.get('jly') || 'asc';
 function ordered(){
   if (LY === 'add') return ITEMS.map((it, k) => [it, k]).sort((p, q) => (q[0].ad || '').localeCompare(p[0].ad || '') || p[0].y - q[0].y || (p[0].s === '・') - (q[0].s === '・') || p[1] - q[1]).map(p => p[0]);
   const ys = new Map(); ITEMS.forEach(it => (ys.get(it.y) || ys.set(it.y, []).get(it.y)).push(it));
   const keys = [...ys.keys()].sort((a, b) => LY === 'desc' ? b - a : a - b);
-  const so = {'◆': 0, '■': 1, '●': 2, '▼': 3};
-  const md = it => { const m = String(it.d || '').match(/(\d+)\.(\d+)(?:\.(\d+))?/); return m ? (m[2] ? +m[2] * 40 + (+m[3] || 0) : 0) : 999; };
-  const cmp = {
-    data: () => 0,
-    sym: (a, b) => (so[a.s] ?? 9) - (so[b.s] ?? 9),
-    au: (a, b) => JC.compare(a.au || '～', b.au || '～'),
-    wk: (a, b) => JC.compare(bare(a.wk), bare(b.wk)),
-    star: (a, b) => ({'★': 0, '☆': 1}[a.st] ?? 2) - ({'★': 0, '☆': 1}[b.st] ?? 2),
-    sc: (a, b) => b.sc - a.sc,
-    new: (a, b) => (b.a ? 1 : 0) - (a.a ? 1 : 0),
-    date: (a, b) => md(a) - md(b),
-    add: (a, b) => (b.ad || '').localeCompare(a.ad || '')}[LW] || (() => 0);   // 追加順：年表に新しく入ったものから（item_dates.json）
+  const sr = it => ({'★': 0, '☆': 1}[it.st] ?? 2), cmp = (a, b) => sr(a) - sr(b) || (b.sc || 0) - (a.sc || 0);
   return keys.flatMap(y => { const g = ys.get(y), w = g.filter(it => it.s !== '・'), e = g.filter(it => it.s === '・');
-    const st = (arr, f) => arr.map((it, k) => [it, k]).sort((p, q) => f(p[0], q[0]) || p[1] - q[1]).map(p => p[0]);
-    return [...st(w, cmp), ...st(e, LW === 'date' || LW === 'data' || LW === 'add' ? cmp : () => 0)]; });
+    return [...w.map((it, k) => [it, k]).sort((p, q) => cmp(p[0], q[0]) || p[1] - q[1]).map(p => p[0]), ...e]; });
 }
 function sortBar(){
-  $('#lsort').innerHTML = `<span class="lsl">並べ方</span>` + LYS.map(([k, t]) => `<button class="chip" data-ly="${k}" aria-pressed="${LY === k}">${t}</button>`).join('') +
-    (LY === 'add' ? '' : `<span class="lbr"></span><span class="lsl">年の中</span>` + LWS.map(([k, t]) => `<button class="chip" data-lw="${k}" aria-pressed="${LW === k}">${t}</button>`).join(''));
+  $('#lsort').innerHTML = `<span class="lsl">並べ方</span>` + LYS.map(([k, t]) => `<button class="chip" data-ly="${k}" aria-pressed="${LY === k}">${t}</button>`).join('');
 }
 // 凡例：決議の前文【凡例】の行を「記号・分野｜性質・中身」に分けて、年表の絞り込みの中に出す（＊N は決議のタブの注へ）
 let LGO = store.get('jlgd') !== '0';
@@ -791,7 +775,7 @@ function buildLegend(){
   el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例<i>${LGO ? '説明をたたむ ▴' : '説明を出す ▾'}</i></button><button class="chip" data-f="画" aria-pressed="false">画像</button></div><dl>${rows}</dl>`;
   el.querySelector('.lgb').onclick = () => { LGO = !LGO; store.set('jlgd', LGO ? '1' : '0'); buildLegend(); lgdMark(); };
 }
-function sortSum(){ if (LY === 'add') return '追加順'; return [LY === 'desc' ? '新しい年から' : '', LW !== 'data' ? (LWS.find(x => x[0] === LW) || [, ''])[1] : ''].filter(Boolean).join('・'); }
+function sortSum(){ return LY === 'add' ? '追加順' : LY === 'desc' ? '新しい年から' : ''; }
 
 function build(){
   const list = $('#list'); let html = '', cen = null, yr = null;
@@ -879,14 +863,9 @@ function lgdPick(e){
 $('#lgd').addEventListener('click', lgdPick); $('#lgd').addEventListener('keydown', lgdPick);
 const lgdMark = () => document.querySelectorAll('#lgd [data-f]').forEach(b => b.setAttribute('aria-pressed', F.has(b.dataset.f)));
 $('#lsort').addEventListener('click', e => {
-  const b = e.target.closest('[data-ly],[data-lw]'); if (!b) return;
-  if (b.dataset.ly){ LY = b.dataset.ly; store.set('jly', LY); } else { LW = b.dataset.lw; store.set('jlw', LW); }
-  const y0 = b.dataset.lw ? railYearEl() : null, p0 = lpos(), off = y0 ? p0 - yTop(y0) : 0;
+  const b = e.target.closest('[data-ly]'); if (!b) return;
+  LY = b.dataset.ly; store.set('jly', LY);
   build(); apply();
-  if (b.dataset.lw){   // 年の中の並べ替えは年の並びが変わらないので、見ていた年の位置のまま
-    const back = () => { const y = y0 && $('#y' + y0.dataset.y); lset(y ? yTop(y) + off : p0); railCur(); };
-    back(); requestAnimationFrame(back); return;
-  }
   requestAnimationFrame(() => { const y = $('#list .yr:not(.hid)'); lset(y ? yStart(y) : 0); railCur(); });   // 年の順を変えたら、いちばん先の年の頭へ
 });
 let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 120); });
