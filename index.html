@@ -2973,7 +2973,8 @@ function nmOpen(){
 function nmClose(){ const el = $('#nm'); if (el) el.classList.remove('on'); NM = null; NMPK = []; const pk = el && el.querySelector('.nmpk'); if (pk) pk.remove(); }
 function nmStep(s, which){
   const el = $('#nm'); NM = null;
-  if (s === 0 || s === 1) el.innerHTML = `<div class="nmw"><div class="nmrow"><div class="nmc"><button class="nmi" data-t="sei">T</button><button class="nmr" data-m="take u chi"><b class="nmp">take</b><i></i><b class="nmp">u</b><i></i><b class="nmp">chi</b></button><button class="nmk" data-m="竹 内"><b class="nmp">竹</b><i></i><b class="nmp">内</b></button></div>
+  if (s === 0) el.innerHTML = `<div class="nmw"><div class="nmrow"><div class="nmc"><button class="nmi" data-t="sei">T</button></div><div class="nmc"><button class="nmi" data-t="mei">Y</button></div></div></div><button class="nmx" aria-label="閉じる">×</button>`;   // くじから開いたときは T・Y だけ
+  if (s === 1) el.innerHTML = `<div class="nmw"><div class="nmrow"><div class="nmc"><button class="nmi" data-t="sei">T</button><button class="nmr" data-m="take u chi"><b class="nmp">take</b><i></i><b class="nmp">u</b><i></i><b class="nmp">chi</b></button><button class="nmk" data-m="竹 内"><b class="nmp">竹</b><i></i><b class="nmp">内</b></button></div>
     <div class="nmc"><button class="nmi" data-t="mei">Y</button><button class="nmr" data-m="yum a"><b class="nmp">yum</b><i></i><b class="nmp">a</b></button><button class="nmk" data-m="勇 真"><b class="nmp">勇</b><i></i><b class="nmp">真</b></button></div></div><div class="nmm"></div></div><button class="nmx" aria-label="閉じる">×</button>`;
   if (s === 2) nmGraph(which);
 }
