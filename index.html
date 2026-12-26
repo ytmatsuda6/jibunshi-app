@@ -133,7 +133,13 @@ body:has(#nm.on) #nmback{display:none}
 #nm .nmt{position:absolute;right:52px;top:6px;z-index:2;display:flex;gap:6px}
 #nm .nmt button{height:32px;min-width:32px;padding:0 10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:700}
 #nm .nmt .nma{font-size:18px;padding:0}
-#nm .nmt .nmv{min-width:52px}
+#nm .nmt .nmv{min-width:34px;color:var(--gray)}
+#nm .nmt .nmv.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#nm .nmg.orig .nmd{cursor:pointer}
+#nm .nmgc{position:absolute;left:10px;right:10px;bottom:12px;z-index:3;max-height:42%;overflow-y:auto;background:#fff;border:1px solid var(--ink);padding:10px 14px 12px;font-size:13px;line-height:1.7;color:var(--ink);animation:nmin .2s ease-out both;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#nm .nmgc h4{margin:0 0 4px;font-size:16px}
+#nm .nmgc p{margin:0 0 4px}
+#nm .nmgc .nmgn{font-size:11px;color:var(--gray)}
 #nm .nmin{display:none;position:absolute;z-index:3;transform:translate(-50%,-50%);width:min(70vw,260px);font-size:16px;padding:6px 10px;border:1.5px solid var(--ink);border-radius:18px;background:#fff;text-align:center;outline:none}
 #nm .nmin.on{display:block}
 @keyframes tin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
@@ -3073,7 +3079,7 @@ function nmPill(){
 function nmReturn(){
   const r = NMRET; NMRET = null; nmPill(); if (!r) return;
   hide(); if (OV) closeOver(false);
-  if (r.t === 'graph') return nmOpenAt(r.key, r.i);
+  if (r.t === 'graph') return nmOpenAt(r.key, r.i, r.orig);
   nmOpen(); nmStep(1);
   const btn = $(`#nm [data-m="${r.m}"]`); if (!btn) return;
   nmMean(btn); const W = $('#nm .nmw'); requestAnimationFrame(() => { W.scrollTop = r.st; });
@@ -3172,17 +3178,19 @@ async function nmPush(){
 let NMIDX = null;   // 年表の作品・年 → 図の囲み（最新の図で）。年表側のダブルタップで図へ飛ぶのに使う
 function nmIndex(){
   if (NMIDX) return NMIDX; NMIDX = {it: {}, y: {}};
-  Object.keys(NMG).forEach(key => nmLoad(key).n.forEach(([t], i) => { const w = nmWork(t); if (!w) return;
-    if (w.it && !NMIDX.it[w.it.id]) NMIDX.it[w.it.id] = [key, i]; if (w.year && !NMIDX.y[w.year]) NMIDX.y[w.year] = [key, i]; }));
+  [true, false].forEach(o => Object.keys(NMG).forEach(key => (o ? nmDefault(key) : nmLoad(key)).n.forEach(([t], i) => { const w = nmWork(t); if (!w) return;   // S（初版）にある語は S で、無ければ N で開く
+    if (w.it && !NMIDX.it[w.it.id]) NMIDX.it[w.it.id] = [key, i, o]; if (w.year && !NMIDX.y[w.year]) NMIDX.y[w.year] = [key, i, o]; })));
   return NMIDX;
 }
 function nmGraph(key, opt = {}){
-  const G = NMG[key], el = $('#nm'), orig = !!opt.orig, S = orig ? nmDefault(key) : nmLoad(key);
-  el.innerHTML = `<button class="nmb" aria-label="もどる">‹ ${G.name}</button><span class="nms">${orig ? '初版（動かしても残しません）' : esc(nmMsg)}</span>
-    <div class="nmt"><button class="nmv" aria-label="初版と最新を切り替える">${orig ? '最新' : '初版'}</button>${orig ? '' : '<button class="nma" aria-label="項目を足す">＋</button>'}</div><button class="nmx" aria-label="閉じる">×</button>
+  // S＝初版（手描きのとおり。見るだけ）、N＝最新（いじったあとの図）。開くときは S から
+  const G = NMG[key], el = $('#nm'), orig = opt.orig !== false, S = orig ? nmDefault(key) : nmLoad(key);
+  el.innerHTML = `<button class="nmb" aria-label="もどる">‹ ${G.name}</button><span class="nms">${orig ? 'S＝初版（見るだけ）' : esc(nmMsg)}</span>
+    <div class="nmt"><button class="nmv${orig ? ' on' : ''}" data-v="s" aria-label="初版">S</button><button class="nmv${orig ? '' : ' on'}" data-v="n" aria-label="最新">N</button>${orig ? '' : '<button class="nma" aria-label="項目を足す">＋</button>'}</div><button class="nmx" aria-label="閉じる">×</button>
     <svg class="nmg${orig ? ' orig' : ''}"><g class="nme"></g><g class="nmn"></g></svg><input class="nmin" type="text" enterkeyhint="done" aria-label="項目の文字">`;
   const svg = el.querySelector('svg'), ge = svg.querySelector('.nme'), gn = svg.querySelector('.nmn'), inp = el.querySelector('.nmin'), NS = 'http://www.w3.org/2000/svg';
   const N = [], E = [];
+  const KX = Math.min(1, Math.max(.58, (svg.clientWidth || innerWidth) / 760));   // 狭い画面では文字の幅だけを詰める（高さは変えない）
   const save = () => { if (orig) return; NMIDX = null; nmSave(key, {n: N.map(n => [n.t, Math.round(n.mx), Math.round(n.my)]), e: E.map(e => [N.indexOf(e.a), N.indexOf(e.b)])}); };
   // 図の座標（手描きの紙の上）と画面の座標の対応：端末ごとに、囲みが左右いっぱい・上下いっぱいに収まるよう縦横を別々に伸び縮みさせる
   let MP = {ox: 0, oy: 0, sx: 1, sy: 1};
@@ -3196,7 +3204,8 @@ function nmGraph(key, opt = {}){
     N.forEach(n => { if (!n.fly) [n.x, n.y] = toS(n.mx, n.my); });
   }
   function label(n){ n.w = nmWork(n.t); n.el.classList.toggle('lk', !!n.w); const tx = n.el.querySelector('text'); tx.textContent = n.t;
-    const tw = tx.getComputedTextLength() || n.t.length * 14; n.rx = Math.max(20, tw / 2 + 12); n.ry = 17;
+    if (KX < 1) tx.setAttribute('transform', `scale(${KX.toFixed(3)} 1)`);
+    const tw = (tx.getComputedTextLength() || n.t.length * 14) * KX; n.rx = Math.max(KX < 1 ? 15 : 20, tw / 2 + (KX < 1 ? 8 : 12)); n.ry = 17;
     const e = n.el.querySelector('ellipse'); e.setAttribute('rx', n.rx); e.setAttribute('ry', n.ry); }
   function addNode(t, mx, my){ const n = {t, mx, my, x: 0, y: 0}; const g = document.createElementNS(NS, 'g'); g.classList.add('nmd');
     g.innerHTML = '<ellipse/><text text-anchor="middle" dominant-baseline="central"></text>'; gn.appendChild(g); n.el = g; N.push(n); label(n); return n; }
@@ -3246,7 +3255,13 @@ function nmGraph(key, opt = {}){
     save(); draw(); }
   inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); endEdit(true); } else if (e.key === 'Escape') endEdit(false); });
   inp.addEventListener('blur', () => endEdit(true));
-  el.querySelector('.nmv').addEventListener('click', e => { e.stopPropagation(); endEdit(true); nmGraph(key, {orig: !orig}); });   // 初版 ⇄ 最新
+  el.querySelectorAll('.nmv').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); endEdit(true); const o = b.dataset.v === 's'; if (o !== orig) nmGraph(key, {orig: o}); }));   // S（初版）⇄ N（最新）
+  // 1回押す＝その語の説明を下に出す（もう一度か、図の空いた所で閉じる）
+  let card = null;
+  const cardOff = () => { if (card){ card.remove(); card = null; } N.forEach(o => o.el.classList.remove('on')); };
+  function explain(n){ cardOff(); card = document.createElement('div'); card.className = 'nmgc'; card.innerHTML = nmExplain(n, N, E); el.appendChild(card); card.dataset.i = N.indexOf(n); n.el.classList.add('on');
+    card.addEventListener('click', ev => { if (!ev.target.closest('a')) cardOff(); }); }
+  svg.addEventListener('pointerdown', e => { if (!e.target.closest('.nmd')) cardOff(); });
   const add = el.querySelector('.nma');
   if (add) add.addEventListener('click', e => { e.stopPropagation(); endEdit(true);   // 足す：真ん中に新しい囲みを置き、近くの囲みと乱数で1本つなぎ、文字を打てるようにする
     const w = svg.clientWidth, h = svg.clientHeight, sx = w / 2 + nmRnd(61) - 30, sy = h / 2 + nmRnd(61) - 30, [mx, my] = toM(sx, sy);
@@ -3254,34 +3269,47 @@ function nmGraph(key, opt = {}){
   let tapT = 0, tapN = null;
   gn.addEventListener('pointerdown', e => { const g = e.target.closest('.nmd'); if (!g) return; e.preventDefault(); if (edit) endEdit(true);
     const n = N.find(o => o.el === g); if (!n || n.fly) return; const [x, y] = loc(e); drag = {n, ox: n.x - x, oy: n.y - y, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId};
-    g.setPointerCapture(e.pointerId); gn.appendChild(g); g.classList.add('on'); });
+    g.setPointerCapture(e.pointerId); if (!orig){ gn.appendChild(g); g.classList.add('on'); } });
   // 動かしている囲みは、指の位置へそのまま置く（遅れを作らない）。描くのは1コマに1回
   gn.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return;
     const ev = e.getCoalescedEvents ? e.getCoalescedEvents().slice(-1)[0] || e : e, [x, y] = loc(ev);
     if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 5) drag.moved = true;
-    if (!drag.moved) return; const n = drag.n, w = svg.clientWidth, h = svg.clientHeight;
+    if (!drag.moved || orig) return; const n = drag.n, w = svg.clientWidth, h = svg.clientHeight;
     n.x = Math.max(n.rx, Math.min(w - n.rx, x + drag.ox)); n.y = Math.max(n.ry, Math.min(h - n.ry, y + drag.oy)); [n.mx, n.my] = toM(n.x, n.y);
     if (!dirty){ dirty = true; requestAnimationFrame(() => { if (dirty){ draw(); dirty = false; } }); } });
   const up = e => { if (!drag || e.pointerId !== drag.id) return; const {n, moved} = drag; drag = null; n.el.classList.remove('on');
-    if (moved){ draw(); return rewire(n); }
-    const now = Date.now(); if (tapN === n && now - tapT < 350){ tapN = null; if (n.w) nmGo(n.w, key, N.indexOf(n)); else if (!orig) startEdit(n); return; }   // ダブルタップ：作品は年表へ、ほかは直す
-    tapN = n; tapT = now; };
+    if (moved && !orig){ cardOff(); draw(); return rewire(n); }
+    if (moved) return;   // S（初版）は動かせない
+    const now = Date.now(); if (tapN === n && now - tapT < 350){ tapN = null; cardOff(); if (n.w) nmGo(n.w, key, N.indexOf(n), orig); else if (!orig) startEdit(n); return; }   // ダブルタップ：作品は年表へ、ほかは直す（N だけ）
+    tapN = n; tapT = now;
+    if (card && card.dataset.i == N.indexOf(n)) cardOff(); else explain(n); };
   gn.addEventListener('pointerup', up); gn.addEventListener('pointercancel', up);
   const rs = () => { if (!svg.isConnected) return removeEventListener('resize', rs); layout(); draw(); };
   addEventListener('resize', rs);
   draw(); if (fly.length) run();
-  if (opt.focus != null && N[opt.focus]){ const g = N[opt.focus].el; gn.appendChild(g); g.classList.add('focus'); setTimeout(() => g.classList.remove('focus'), 2200); }   // 年表から来たときは、その囲みを光らせる
-  if (!orig && !el.dataset.pulled){ el.dataset.pulled = 1; nmPull(key).then(ch => { delete el.dataset.pulled; if (ch && !drag && !edit && $('#nm.on') && el.querySelector('svg') === svg) nmGraph(key, {focus: opt.focus}); }); }   // 共有のほうが新しければ描き直す
+  if (opt.focus != null && N[opt.focus]){ const g = N[opt.focus].el; gn.appendChild(g); g.classList.add('focus'); setTimeout(() => g.classList.remove('focus'), 2200); explain(N[opt.focus]); }   // 年表から来たときは、その囲みを光らせる
+  if (!orig && !el.dataset.pulled){ el.dataset.pulled = 1; nmPull(key).then(ch => { delete el.dataset.pulled; if (ch && !drag && !edit && $('#nm.on') && el.querySelector('svg') === svg) nmGraph(key, {focus: opt.focus, orig: false}); }); }   // 共有のほうが新しければ描き直す
 }
-function nmGo(w, key, i){
-  NMBACK = [key, i]; NMRET = {t: 'graph', key, i}; nmClose(); nmPill(); setHome(false); goTab('list');
+function nmExplain(n, N, E){   // 図の囲みの説明：名の語は意味、作品は年表の項目、年はその年の項目、ほかはつながり
+  const nb = E.filter(e => e.a === n || e.b === n).map(e => (e.a === n ? e.b : e.a).t), out = [`<h4>${esc(n.t)}</h4>`];
+  const m = [...NMM.T, ...NMM.Y].find(o => o.w === n.t);
+  if (m) out.push(`<p>${esc(m.d)}</p>`);
+  if (n.w && n.w.it){ const it = n.w.it; out.push(`<p>${esc(it.s)} ${it.y}　${esc(it.t)}${it.st ? ' ' + esc(it.st) : ''}</p><p class="nmgn">ダブルタップで年表のこの作品へ</p>`); }
+  else if (n.w && n.w.year){ const ys = ITEMS.filter(o => o.y === n.w.year && !o.gone), ev = ys.filter(o => o.s === '・'), wk = ys.filter(o => o.s !== '・');
+    out.push(`<p>${[...ev.slice(0, 2), ...wk.slice(0, 3)].map(o => esc(o.s + ' ' + o.t)).join('<br>')}${ys.length > 5 ? `<br>ほか ${ys.length - 5} 件` : ''}</p><p class="nmgn">ダブルタップで年表の ${n.w.year} 年へ</p>`); }
+  else if (!m) out.push('<p class="nmgn">年表に無い語（図の中の言葉）</p>');
+  if (nb.length) out.push(`<p class="nmgn">つながり：${nb.map(esc).join('・')}</p>`);
+  return out.join('');
+}
+function nmGo(w, key, i, orig){
+  NMBACK = [key, i]; NMRET = {t: 'graph', key, i, orig}; nmClose(); nmPill(); setHome(false); goTab('list');
   if (w.it) goWork(w.it.y, w.it.t);
   else requestAnimationFrame(() => { const y = $('#y' + w.year); if (y){ lset(yStart(y)); railCur(); y.animate([{background:'#f3d9dc'},{background:'transparent'}], {duration:1400}); } });
 }
 let NMBACK = null;
-function nmOpenAt(key, i){   // 年表から図へ：その図を開き、その囲みを光らせる
+function nmOpenAt(key, i, orig){   // 年表から図へ：その図を開き、その囲みを光らせる
   if (!$('#nm')){ const d = document.createElement('div'); d.id = 'nm'; document.body.appendChild(d); d.addEventListener('click', nmClick); }
-  hide(); const el = $('#nm'); el.style.top = $('header').getBoundingClientRect().bottom + 'px'; el.classList.add('on'); nmGraph(key, {focus: i});
+  hide(); const el = $('#nm'); el.style.top = $('header').getBoundingClientRect().bottom + 'px'; el.classList.add('on'); nmGraph(key, {focus: i, orig: orig !== false});
 }
 // 年表の文字（一覧の行・詳細の作者と作品名・年の数字）をダブルタップすると、図のその囲みへ飛ぶ（図にある作品と年だけ）
 (function(){ let lt = 0, lk = '';
@@ -3294,7 +3322,7 @@ function nmOpenAt(key, i){   // 年表から図へ：その図を開き、その
     else if (yh){ hit = ix.y[+yh.closest('.yr').dataset.y]; }
     if (!hit){ lk = ''; return; }
     const k = hit.join(':'), now = Date.now();
-    if (k === lk && now - lt < 400){ lk = ''; e.preventDefault(); e.stopPropagation(); nmOpenAt(hit[0], hit[1]); return; }
+    if (k === lk && now - lt < 400){ lk = ''; e.preventDefault(); e.stopPropagation(); nmOpenAt(hit[0], hit[1], hit[2]); return; }
     lk = k; lt = now;
   }, true);
 })();
