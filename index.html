@@ -481,34 +481,32 @@ body.yopen .yband{animation:sdrop .22s ease-out}
 .yso{display:flex}.yso button{font-size:11.5px;padding:7px 6px}
 .yr2{display:flex;justify-content:space-between;border-top:1px solid #3a3733;padding-top:3px}
 .yr2 button{flex:1 1 0;padding:10px 0;text-align:center}
-.lhead{margin-top:8px;display:flex;align-items:center;background:var(--ink);padding:6px 6px 6px 0}
 body:not(.srch) .search:not(.has){display:none}
-body:not(.srch) #tools .lhead{margin-top:0}
 /* 「年表　n件」と絞り込みは世紀の帯にしまい、帯をダブルタップすると出す */
-body:not(.lopen) #tools .lhead,body:not(.lopen) #tools .lbar{display:none}
+body:not(.lopen) #tools .lbar{display:none}
 body.lopen #tools .lbar[hidden]{display:block}   /* 絞り込みは見出しに格納せず、帯のダブルタップで見出しと一度に出す */
 body.lopen #tools{max-height:72vh;overflow-y:auto;overscroll-behavior:contain}
-#ltog{cursor:default}#ltog .yv{display:none}
 body:not(.srch):not(.lopen) #tools:not(:has(.search.has)){display:none}
 body:not(.srch) .vtools:not(:has(> :not(.search))):not(:has(.has)){display:none}
 body:not(.srch) #view-geo .vtools:not(:has(.has)):has(#gcount:empty){display:none}
 body.srch .search{animation:sdrop .22s ease-out}
 @keyframes sdrop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-.lbar .verr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.lbar .verr #count{margin-left:auto;text-align:right}   /* 件数は更新の日時と同じ行の右端 */
-/* 見出しの帯：左から「年表」、並べ方（←・新・旧）、右端に「画像」。ボタンは高さ26px・間6pxでそろえ、上下と右端の余白も6px */
-.lhead #ltog{flex:none;background:none;color:#fff;padding:0 16px 0 12px;text-align:left}
-.lhead .lt{white-space:nowrap;font-weight:700;font-size:15px;line-height:1;letter-spacing:.1em}
-.lhead .lsort{display:flex;gap:6px}
-.lhead .chip{display:flex;align-items:center;justify-content:center;height:26px;min-width:40px;padding:0 10px;font-size:13px;line-height:1;letter-spacing:0;background:none;border-color:#6d6862;color:#fff}
-.lhead > .chip{margin-left:auto;padding:0 14px;letter-spacing:.1em;text-indent:.1em}   /* 画像の絞り込み：右端 */
-.lhead .chip[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--ink);font-weight:700}
+/* 更新の日時と件数の帯：上へなぞると凡例の説明が出て、下へなぞるとしまう。説明が長いときも下に留める */
+.lbar .verr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;position:sticky;bottom:-8px;z-index:1;margin:8px -14px -8px;padding:10px 14px 11px;background:var(--paper);border-top:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize}
+.lbar .verr #count{margin-left:auto;text-align:right}
+/* 記号・並べ方（←・新）・画像を1行に。どれも押すと反転し、もう一度で外れる */
+.lgr{display:flex;gap:5px}
+.lgr .lk{flex:0 1 34px;min-width:0;height:34px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;font-size:15px;line-height:1;-webkit-tap-highlight-color:transparent}
+.lgr .lk.st{color:var(--acc)}
+.lgr .lk[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.lgr .lk.st[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+.lgr .lk svg{width:17px;height:17px;display:block}
+.lgr .lsort{display:contents}
+.lgr .lsort .lk:first-child{margin-left:auto}   /* 並べ方と画像は右へ寄せる */
 .lbar .chips{flex-wrap:wrap;overflow:visible}
 /* 凡例（決議の前文【凡例】）：行そのものが記号の絞り込み。押すと記号が反転する。「凡例」を押すと説明だけをたたみ、記号と名前は残す */
-.lgd{margin-top:4px;border-bottom:1px solid var(--line)}
-.lgd .lgt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.08em;padding:6px 0}
-.lgd .lgb{font:inherit;letter-spacing:inherit;padding:6px 0;text-align:left;flex:none}
-.lgd .lgb.fd{font-weight:400;font-size:15px;line-height:1;color:var(--gray);margin-left:auto;padding:8px 6px 8px 12px;letter-spacing:0}
-.lgd dl{margin:0;padding:0 0 6px;columns:300px 3;column-gap:28px;font-size:12px;line-height:1.6}
+.lgd dl[hidden]{display:none}
+.lgd dl{margin:0;padding:10px 0 0;columns:300px 3;column-gap:28px;font-size:12px;line-height:1.6}
 .lgd .lge{display:grid;grid-template-columns:24px 1fr;column-gap:8px;break-inside:avoid}
 .lgd .pick{cursor:pointer;padding:3px 6px 3px 0;-webkit-tap-highlight-color:transparent}
 .lgd .pick dt{width:24px;height:24px;line-height:22px;text-align:center;border:1px solid var(--line);background:#fff}
@@ -516,12 +514,6 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lgd .pick[aria-pressed=true] dt{background:var(--ink);border-color:var(--ink);color:#fff}
 .lgd .pick[aria-pressed=true] dt.st{background:var(--acc);border-color:var(--acc)}
 .lgd .pick[aria-pressed=true]{background:var(--lg)}
-/* たたんだとき：「凡例」の右に、記号だけを同じ行で並べる（名前と説明は「説明を出す」で出る） */
-.lgd.fold{display:flex;align-items:center;gap:10px;padding:8px 0}.lgd.fold .lgt{display:contents}.lgd.fold .lgb.fd{order:2;margin-left:0;white-space:nowrap}
-.lgd.fold dl{order:1;flex:1;min-width:0;columns:auto;display:flex;gap:5px;padding:0}
-.lgd.fold .pick{display:block;flex:0 1 34px;padding:0;background:none}
-.lgd.fold .pick dt{width:auto;height:32px;line-height:30px;font-size:15px}
-.lgd.fold .pick dd{display:none}
 .lgd dt{font-size:13px}.lgd dt.st{color:var(--acc)}
 .lgd dd{margin:0}.lgd dd b{font-weight:700}.lgd dd span{color:var(--gray)}
 .lgd dd .sb{display:block;padding-left:1.1em;text-indent:-1.1em}
@@ -658,8 +650,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   <div class="search" id="sbox"><span aria-hidden="true">⌕</span>
     <input id="q" type="search" placeholder="作者・作品・出来事・年" autocomplete="off" enterkeyhint="search">
     <button class="clr" id="clr" aria-label="消す">×</button></div>
-  <div class="lhead"><button id="ltog" aria-expanded="false"><span class="lt">年表</span><span class="yv">▾</span></button><span class="lsort" id="lsort" role="group" aria-label="並べ方"></span><button class="chip" data-f="画" aria-pressed="false">画像</button></div>
-  <div class="lbar" hidden><div class="lgd" id="lgd"></div><div class="count verr"><span id="ver"></span><span id="count"></span></div></div>
+  <div class="lbar" hidden><div class="lgd" id="lgd"></div><div class="count verr" id="verr" role="button" tabindex="0" aria-expanded="false" aria-label="凡例の説明（上へなぞると出る、下へなぞるとしまう）"><span id="ver"></span><span id="count"></span></div></div>
 </div>
 
 <main>
@@ -760,10 +751,10 @@ function rowHTML(it){
 }
 
 // ---------- 並べ方（年の順。端末に覚える）。年の中はいつも ★→☆→よく使われた順（use_score）→年表の順、出来事はそのあとに年表の順 ----------
-const LYS = [['desc', '←', '新しい年から'], ['add', '新', '新しく追加したものから'], ['old', '旧', '先に追加したものから']];   // どれも選ばないときは古い年から（asc）。押すと変わり、もう一度で解除。新・旧：年を問わず、年表に入った順（item_dates.json。日ごとに見出し）
-let LY = store.get('jly') || 'asc'; const byAdd = () => LY === 'add' || LY === 'old';
+const LYS = [['desc', '←', '新しい年から'], ['add', '新', '新しく追加したものから']];   // どれも選ばないときは古い年から（asc）。押すと変わり、もう一度で解除。新：年を問わず、年表に新しく入ったものから（item_dates.json。日ごとに見出し）
+let LY = store.get('jly') || 'asc'; if (!LYS.some(x => x[0] === LY)) LY = 'asc'; const byAdd = () => LY === 'add';
 function ordered(){
-  if (byAdd()) return ITEMS.map((it, k) => [it, k]).sort((p, q) => (LY === 'old' ? -1 : 1) * (q[0].ad || '').localeCompare(p[0].ad || '') || p[0].y - q[0].y || (p[0].s === '・') - (q[0].s === '・') || p[1] - q[1]).map(p => p[0]);
+  if (byAdd()) return ITEMS.map((it, k) => [it, k]).sort((p, q) => (q[0].ad || '').localeCompare(p[0].ad || '') || p[0].y - q[0].y || (p[0].s === '・') - (q[0].s === '・') || p[1] - q[1]).map(p => p[0]);
   const ys = new Map(); ITEMS.forEach(it => (ys.get(it.y) || ys.set(it.y, []).get(it.y)).push(it));
   const keys = [...ys.keys()].sort((a, b) => LY === 'desc' ? b - a : a - b);
   const sr = it => ({'★': 0, '☆': 1}[it.st] ?? 2), cmp = (a, b) => sr(a) - sr(b) || (b.sc || 0) - (a.sc || 0);
@@ -771,10 +762,18 @@ function ordered(){
     return [...w.map((it, k) => [it, k]).sort((p, q) => cmp(p[0], q[0]) || p[1] - q[1]).map(p => p[0]), ...e]; });
 }
 function sortBar(){
-  const el = $('#lsort'); if (el) el.innerHTML = LYS.map(([k, t, h]) => `<button class="chip" data-ly="${k}" title="${h}" aria-label="${h}" aria-pressed="${LY === k}">${t}</button>`).join('');
+  const el = $('#lsort'); if (el) el.innerHTML = LYS.map(([k, t, h]) => `<button class="lk" data-ly="${k}" title="${h}" aria-label="${h}" aria-pressed="${LY === k}">${t}</button>`).join('');
 }
 // 凡例：決議の前文【凡例】の行を「記号・分野｜性質・中身」に分けて、年表の絞り込みの中に出す（＊N は決議のタブの注へ）
 let LGO = store.get('jlgd') === '1';   // ふだんは記号だけ
+function lgdOpen(on){ LGO = on; store.set('jlgd', on ? '1' : '0'); const d = $('#lgd dl'); if (d) d.hidden = !on; $('#verr').setAttribute('aria-expanded', on); }
+(() => {   // 更新の日時の帯を上へなぞると凡例の説明、下へなぞるとしまう
+  const V = $('#verr'); let y0 = null;
+  V.addEventListener('pointerdown', e => { y0 = e.clientY; try { V.setPointerCapture(e.pointerId); } catch(x){} });
+  V.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; if (Math.abs(dy) < 18) return; y0 = null; lgdOpen(dy < 0); });
+  ['pointerup', 'pointercancel'].forEach(k => V.addEventListener(k, () => { y0 = null; }));
+  V.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); lgdOpen(!LGO); } });
+})();
 const isLgd = head => head.includes('凡例');
 function buildLegend(){
   const H = D.phil.heads.find(([h]) => isLgd(h)), el = $('#lgd'); if (!H){ el.hidden = true; return; }
@@ -784,10 +783,11 @@ function buildLegend(){
     const [nm, na] = m[2].split('｜'), sub = (m[3] || '').split(/\s*(?=[①②③④⑤])/).filter(Boolean);
     return `<div class="lge pick" role="button" tabindex="0" data-f="${m[1]}" aria-label="${esc(nm)}" title="${esc(nm)}" aria-pressed="false"><dt class="${/[★☆]/.test(m[1]) ? 'st' : ''}">${m[1]}</dt><dd><b>${esc(nm)}</b>${na ? '｜' + esc(na) : ''}${
       sub.length > 1 ? sub.map(x => `<span class="sb">${ref(x)}</span>`).join('') : sub.length ? ` <span>${ref(sub[0])}</span>` : ''}</dd></div>`; }).join('');
-  el.classList.toggle('fold', !LGO);
-  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例</button><button class="lgb fd" aria-expanded="${LGO}" aria-label="${LGO ? '説明をたたむ' : '説明を出す'}">${LGO ? '▴' : '▾'}</button></div><dl>${rows}<div class="lge pick" role="button" tabindex="0" data-go="sel" aria-label="画像添付" title="画像添付"><dt>＋</dt><dd><b>画像添付</b> <span>年表で画像が出ない作品に、端末の画像を添付</span><span class="go" id="selcnt"></span></dd></div></dl>`;
-  selCnt();
-  el.querySelectorAll('.lgb').forEach(b => b.onclick = () => { LGO = !LGO; store.set('jlgd', LGO ? '1' : '0'); buildLegend(); lgdMark(); });
+  const lk = (f, nm) => `<button class="lk${/[★☆]/.test(f) ? ' st' : ''}" data-f="${f}" title="${nm}" aria-label="${nm}" aria-pressed="false">`;
+  const syms = [...rows.matchAll(/data-f="(.)" aria-label="([^"]+)"/g)].map(m => lk(m[1], m[2]) + m[1] + '</button>').join('');
+  el.innerHTML = `<div class="lgr">${syms}<button class="lk" data-go="sel" title="画像添付" aria-label="画像添付">＋</button><span class="lsort" id="lsort"></span>${lk('画', '画像のある作品だけを並べる')}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 1.2h13.6v13.6H1.2zM8 1.2v13.6M1.2 8h13.6"/></svg></button></div>
+    <dl>${rows}<div class="lge pick" role="button" tabindex="0" data-go="sel"><dt>＋</dt><dd><b>画像添付</b> <span>年表で画像が出ない作品に、端末の画像を添付</span><span class="go" id="selcnt"></span></dd></div></dl>`;
+  selCnt(); sortBar(); lgdOpen(LGO);
 }
 
 function build(){
@@ -795,11 +795,11 @@ function build(){
   sortBar();
   const AD = byAdd(), seen = new Set();
   ordered().forEach(it => {
-    const c = AD ? 'd' + (it.ad || '').slice(0, 10) : Math.floor(it.y / 100) + 1;   // 新・旧は、年表に入った日ごとに見出し
+    const c = AD ? 'd' + (it.ad || '').slice(0, 10) : Math.floor(it.y / 100) + 1;   // 新は、年表に入った日ごとに見出し
     if (c !== cen){
       if (yr !== null) html += '</ul></div>';
       yr = null; cen = c;
-      html += AD ? `<div class="cen" data-c="${c}" data-d="${c.slice(1)}">${c.slice(1) ? esc(c.slice(1).replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>${LY === 'old' ? '先に入った順' : '新しく入った順'}</small></div>`
+      html += AD ? `<div class="cen" data-c="${c}" data-d="${c.slice(1)}">${c.slice(1) ? esc(c.slice(1).replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>新しく入った順</small></div>`
         : `<div class="cen" id="c${c}" data-c="${c}">${c}世紀<small>${(c-1)*100}–${(c-1)*100+99}</small></div>`;
     }
     if (it.y !== yr){
@@ -879,9 +879,9 @@ function selCnt(){ const rs = sRows('img'), n = rs.filter(it => sDone('img', it)
 const selOpen = e => { if (!e.target.closest('[data-go="sel"]') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); goTab('sel'); };
 $('#lgd').addEventListener('click', selOpen); $('#lgd').addEventListener('keydown', selOpen);
 $('#sback').addEventListener('click', () => goTab('list'));
-$('#lgd').addEventListener('click', lgdPick); document.querySelector('.lhead').addEventListener('click', lgdPick); $('#lgd').addEventListener('keydown', lgdPick);
-const lgdMark = () => document.querySelectorAll('#lgd [data-f],.lhead [data-f]').forEach(b => b.setAttribute('aria-pressed', F.has(b.dataset.f)));
-document.querySelector('.lhead').addEventListener('click', e => {   // 並べ方（見出しの帯の「年表」の右）：もう一度押すと解除して、古い年からに戻る
+$('#lgd').addEventListener('click', lgdPick); $('#lgd').addEventListener('keydown', lgdPick);
+const lgdMark = () => document.querySelectorAll('#lgd [data-f]').forEach(b => b.setAttribute('aria-pressed', F.has(b.dataset.f)));
+$('#lgd').addEventListener('click', e => {   // 並べ方（記号の行の右）：もう一度押すと解除して、古い年からに戻る
   const b = e.target.closest('[data-ly]'); if (!b) return;
   LY = LY === b.dataset.ly ? 'asc' : b.dataset.ly; store.set('jly', LY);
   build(); apply();
@@ -966,7 +966,7 @@ function railCur(){
   for (const c of cs){ if (cenTop(c) <= lpos() + 4) cur = c; else break; }
   rail.querySelectorAll('span').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
   $('#tcr').querySelectorAll('button').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
-  if (cur && cur.dataset.d !== undefined){ $('#tcl').innerHTML = `${cur.dataset.d ? esc(cur.dataset.d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>${LY === 'old' ? '旧' : '新'}</small>`; }
+  if (cur && cur.dataset.d !== undefined){ $('#tcl').innerHTML = `${cur.dataset.d ? esc(cur.dataset.d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>新</small>`; }
   else if (cur){ const c = +cur.dataset.c; $('#tcl').innerHTML = `${c}世紀<small>${(c-1)*100}–${(c-1)*100+99}</small>`; }
   const tb = $('#tbar'); if (tb){ const m = lmax(); tb.style.left = `calc(${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 40px))`; }
   const th = rail.querySelector('.rth'); if (th){ const m = lmax(); th.style.top = `calc(22px + ${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 44px))`; }
@@ -2287,7 +2287,6 @@ function yoBar(N, n){
     <div class="yr2">${henList(N).map(h => `<button data-yh="${esc(h)}" aria-pressed="${YH.has(h)}"${has.has(h) ? '' : ' class="no"'}>${esc(henS(h))}</button>`).join('')}</div></div>`;
 }
 document.addEventListener('click', e => {
-  if (e.target.closest('#ltog')) return;   // 見出しは押しても開閉しない（絞り込みは帯のダブルタップで一緒に出る）
   const a = e.target.closest('[data-yh],[data-ys]'); if (!a || !BK) return;
   if (a.dataset.yh){ const h = a.dataset.yh; YH.has(h) ? YH.delete(h) : YH.add(h); store.set('yhens', JSON.stringify([...YH])); } else { YS = a.dataset.ys; store.set('ysort2', YS); }
   const st = $('#yo').scrollTop; buildBk(); $('#yo').scrollTop = st; const q = $('#yoq').value; if (q) textFilter($('#yo'), q, $('#yon'));
