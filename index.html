@@ -131,10 +131,10 @@ body:has(#nm.on) #nmback{display:none}
 #nm .nmd.ed text{opacity:0}
 #nm .nms{position:absolute;left:12px;top:38px;z-index:2;font-size:10px;color:var(--gray);pointer-events:none}
 #nm .nmr b,#nm .nmk b{font-weight:inherit}
-#nm .intro .nme,#nm .intro .nmf,#nm .intro .nmd.late{animation:nmfade 1.5s ease-out .2s both}
-#nm .nmgh{fill:var(--ink);font-weight:700;pointer-events:none;animation:nmghost 1.4s ease-in-out both}
+#nm .intro .nme,#nm .intro .nmf,#nm .intro .nmd.late{animation:nmfade 2.6s ease-out .4s both}
+#nm .nmgh{fill:var(--ink);font-weight:700;pointer-events:none;animation:nmghost 2.4s ease-in-out both}
 @keyframes nmghost{0%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
-#nm .intro .nmd.fly ellipse{animation:nmfade 1.1s ease-out .55s both}
+#nm .intro .nmd.fly ellipse{animation:nmfade 1.9s ease-out 1s both}
 #nm .nmp{display:inline-block;transition:transform .24s cubic-bezier(.3,1.5,.6,1)}
 #nm .nmp.nmgrow{transform:scale(1.18)}
 #nm .nmd{will-change:transform}
@@ -3268,11 +3268,11 @@ function nmGraph(key, opt = {}){
   if (fly.length){ const b = svg.getBoundingClientRect(), t0 = performance.now(); let k = 0;
     fly.forEach(f => { const n = N.find(o => o.t === f.t && !o.fly);
       if (!n){ const g = document.createElementNS(NS, 'text'); g.textContent = f.t; g.setAttribute('class', 'nmgh'); g.setAttribute('x', f.x - b.left); g.setAttribute('y', f.y - b.top);   // 図に無い字は、その場で大きさを保ったまま、ゆっくり薄れる
-        g.setAttribute('text-anchor', 'middle'); g.setAttribute('dominant-baseline', 'central'); g.style.fontSize = (f.fs || 14) + 'px'; svg.appendChild(g); setTimeout(() => g.remove(), 1500); return; }
+        g.setAttribute('text-anchor', 'middle'); g.setAttribute('dominant-baseline', 'central'); g.style.fontSize = (f.fs || 14) + 'px'; svg.appendChild(g); setTimeout(() => g.remove(), 2500); return; }
       const [ex, ey] = toS(n.mx, n.my);
       // 粘る動き：少し弧を描きながら、ゆっくり出てゆっくり着く。大きさは並んでいた文字の大きさから、少し遅れて図の大きさへ縮む
       const dx = ex - (f.x - b.left), dy = ey - (f.y - b.top), sg = k % 2 ? 1 : -1;
-      n.fly = {sx: f.x - b.left, sy: f.y - b.top, ex, ey, cx: (f.x - b.left + ex) / 2 - dy * 0.16 * sg, cy: (f.y - b.top + ey) / 2 + dx * 0.16 * sg, k0: (f.fs || 14) / 14, t0: t0 + 70 * k++, d: 1450};
+      n.fly = {sx: f.x - b.left, sy: f.y - b.top, ex, ey, cx: (f.x - b.left + ex) / 2 - dy * 0.16 * sg, cy: (f.y - b.top + ey) / 2 + dx * 0.16 * sg, k0: (f.fs || 14) / 14, t0: t0 + 110 * k++, d: 2600};
       n.x = n.fly.sx; n.y = n.fly.sy; n.k = n.fly.k0; n.el.classList.add('fly'); });
     if (k){ svg.classList.add('intro'); N.forEach(n => { if (!n.fly) n.el.classList.add('late'); }); } }
   let drag = null, raf = 0, edit = null, dirty = false;
