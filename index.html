@@ -72,22 +72,27 @@ body:not(.home):not(.over) .hrow .tabs{animation:tin .22s ease-out}
 #nm .nmr i,#nm .nmk i{display:inline-block;width:.55em}
 #nm .nmx{position:absolute;right:8px;top:6px;z-index:2;width:40px;height:40px;font-size:24px;color:var(--gray);background:none;border:0}
 #nm .nmb{position:absolute;left:10px;top:8px;z-index:2;font-size:15px;font-weight:700;color:var(--ink);background:none;border:0;padding:6px}
-#nm .nmg{position:absolute;inset:44px 0 0 0;width:100%;height:calc(100% - 44px)}
+#nm .nmg{position:absolute;left:0;right:0;top:52px;bottom:0;width:100%;height:calc(100% - 52px);touch-action:none}
+#nm .nmg.orig .nme line{stroke-dasharray:1 0}
 #nm .nme line{stroke:var(--ink);stroke-width:1.8;stroke-linecap:round}
 #nm .nmd{cursor:grab}
 #nm .nmd ellipse{fill:var(--paper);stroke:var(--ink);stroke-width:1.8}
-#nm .nmd text{font-size:19px;fill:var(--ink);pointer-events:none}
+#nm .nmd text{font-size:14px;fill:var(--ink);pointer-events:none}
+#nm .nmd.focus ellipse{animation:nmfoc 1.1s ease-in-out 2;stroke-width:2.6}
+@keyframes nmfoc{50%{fill:#f3d9dc}}
 #nm .nmd.lk ellipse{stroke:var(--acc)}
 #nm .nmd.on ellipse{fill:#fff;stroke-width:2.6}
 #nm .nmd.ed text{opacity:0}
 #nm .nms{position:absolute;left:12px;top:38px;z-index:2;font-size:10px;color:var(--gray);pointer-events:none}
 #nm .nmr b,#nm .nmk b{font-weight:inherit}
-#nm .intro .nme,#nm .intro .nmd:not(.fly){animation:nmfade 1.1s ease-out both}
+#nm .intro .nme,#nm .intro .nmd.late{animation:nmfade 1.1s ease-out both}
 #nm .intro .nmd.fly ellipse{animation:nmfade .9s ease-out .25s both}
+#nm .nmd{will-change:transform}
 @keyframes nmfade{from{opacity:0}to{opacity:1}}
 #nm .nmt{position:absolute;right:52px;top:6px;z-index:2;display:flex;gap:6px}
 #nm .nmt button{height:32px;min-width:32px;padding:0 10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:700}
 #nm .nmt .nma{font-size:18px;padding:0}
+#nm .nmt .nmv{min-width:52px}
 #nm .nmin{display:none;position:absolute;z-index:3;transform:translate(-50%,-50%);width:min(70vw,260px);font-size:16px;padding:6px 10px;border:1.5px solid var(--ink);border-radius:18px;background:#fff;text-align:center;outline:none}
 #nm .nmin.on{display:block}
 @keyframes tin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
@@ -2954,7 +2959,7 @@ function nmLoad(key){
 }
 function nmSave(key, st){ st.at = Date.now(); store.set('nmg_' + key, JSON.stringify(st)); nmDirty[key] = st;
   clearTimeout(nmTimer); nmTimer = setTimeout(nmPush, 4000); nmStat(tok() ? '送る準備中' : 'この端末だけ（端末の接続をすると共有）'); }
-function nmStat(t){ nmMsg = t; const e = $('#nm .nms'); if (e) e.textContent = t; }
+function nmStat(t){ nmMsg = t; const e = $('#nm .nms'); if (e && !$('#nm .nmg.orig')) e.textContent = t; }
 async function nmRemote(){   // {data, sha}
   try { const r = await gh(`/contents/${NMPATH}?ref=${GBR}`); return {data: JSON.parse(b64d(r.content)), sha: r.sha}; }
   catch(e){ if (e.status === 404) return {data: {}, sha: null}; throw e; }
@@ -2981,44 +2986,66 @@ async function nmPush(){
     nmStat(`共有しました（${new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}）`);
   } catch(e){ nmStat(e.limit ? e.message : '共有できませんでした：' + e.message); nmTimer = setTimeout(nmPush, e.limit ? Math.max(5000, ghWait - Date.now() + 1000) : 30000); }
 }
-function nmGraph(key){
-  const G = NMG[key], el = $('#nm'), S = nmLoad(key);
-  el.innerHTML = `<button class="nmb" aria-label="もどる">‹ ${G.name}</button><span class="nms">${esc(nmMsg)}</span><div class="nmt"><button class="nma" aria-label="項目を足す">＋</button><button class="nmz" aria-label="初めの図に戻す">戻す</button></div><button class="nmx" aria-label="閉じる">×</button>
-    <svg class="nmg" viewBox="0 0 ${G.W} ${G.H}" preserveAspectRatio="xMidYMid meet"><g class="nme"></g><g class="nmn"></g></svg><input class="nmin" type="text" enterkeyhint="done" aria-label="項目の文字">`;
+let NMIDX = null;   // 年表の作品・年 → 図の囲み（最新の図で）。年表側のダブルタップで図へ飛ぶのに使う
+function nmIndex(){
+  if (NMIDX) return NMIDX; NMIDX = {it: {}, y: {}};
+  Object.keys(NMG).forEach(key => nmLoad(key).n.forEach(([t], i) => { const w = nmWork(t); if (!w) return;
+    if (w.it && !NMIDX.it[w.it.id]) NMIDX.it[w.it.id] = [key, i]; if (w.year && !NMIDX.y[w.year]) NMIDX.y[w.year] = [key, i]; }));
+  return NMIDX;
+}
+function nmGraph(key, opt = {}){
+  const G = NMG[key], el = $('#nm'), orig = !!opt.orig, S = orig ? nmDefault(key) : nmLoad(key);
+  el.innerHTML = `<button class="nmb" aria-label="もどる">‹ ${G.name}</button><span class="nms">${orig ? '初版（動かしても残しません）' : esc(nmMsg)}</span>
+    <div class="nmt"><button class="nmv" aria-label="初版と最新を切り替える">${orig ? '最新' : '初版'}</button>${orig ? '' : '<button class="nma" aria-label="項目を足す">＋</button>'}</div><button class="nmx" aria-label="閉じる">×</button>
+    <svg class="nmg${orig ? ' orig' : ''}"><g class="nme"></g><g class="nmn"></g></svg><input class="nmin" type="text" enterkeyhint="done" aria-label="項目の文字">`;
   const svg = el.querySelector('svg'), ge = svg.querySelector('.nme'), gn = svg.querySelector('.nmn'), inp = el.querySelector('.nmin'), NS = 'http://www.w3.org/2000/svg';
   const N = [], E = [];
-  const save = () => nmSave(key, {n: N.map(n => [n.t, Math.round(n.tx), Math.round(n.ty)]), e: E.map(e => [N.indexOf(e.a), N.indexOf(e.b)])});
+  const save = () => { if (orig) return; NMIDX = null; nmSave(key, {n: N.map(n => [n.t, Math.round(n.mx), Math.round(n.my)]), e: E.map(e => [N.indexOf(e.a), N.indexOf(e.b)])}); };
+  // 図の座標（手描きの紙の上）と画面の座標の対応：端末ごとに、囲みが左右いっぱい・上下いっぱいに収まるよう縦横を別々に伸び縮みさせる
+  let MP = {ox: 0, oy: 0, sx: 1, sy: 1};
+  const toS = (x, y) => [MP.ox + (x - MP.x0) * MP.sx, MP.oy + (y - MP.y0) * MP.sy], toM = (x, y) => [MP.x0 + (x - MP.ox) / MP.sx, MP.y0 + (y - MP.oy) / MP.sy];
+  function layout(){
+    const w = svg.clientWidth || innerWidth, h = svg.clientHeight || innerHeight - 100; svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    if (!N.length) return;
+    const xs = N.map(n => n.mx), ys = N.map(n => n.my), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const L = N.find(n => n.mx === x0).rx + 10, R = N.find(n => n.mx === x1).rx + 10, pad = 30;
+    MP = {x0, y0, ox: L, oy: pad, sx: (w - L - R) / Math.max(1, x1 - x0), sy: (h - pad * 2) / Math.max(1, y1 - y0)};
+    N.forEach(n => { if (!n.fly) [n.x, n.y] = toS(n.mx, n.my); });
+  }
   function label(n){ n.w = nmWork(n.t); n.el.classList.toggle('lk', !!n.w); const tx = n.el.querySelector('text'); tx.textContent = n.t;
-    const tw = tx.getComputedTextLength() || n.t.length * 16; n.rx = Math.max(26, tw / 2 + 18); n.ry = 24;
+    const tw = tx.getComputedTextLength() || n.t.length * 14; n.rx = Math.max(20, tw / 2 + 12); n.ry = 17;
     const e = n.el.querySelector('ellipse'); e.setAttribute('rx', n.rx); e.setAttribute('ry', n.ry); }
-  function addNode(t, x, y){ const n = {t, x, y, tx: x, ty: y}; const g = document.createElementNS(NS, 'g'); g.classList.add('nmd');
+  function addNode(t, mx, my){ const n = {t, mx, my, x: 0, y: 0}; const g = document.createElementNS(NS, 'g'); g.classList.add('nmd');
     g.innerHTML = '<ellipse/><text text-anchor="middle" dominant-baseline="central"></text>'; gn.appendChild(g); n.el = g; N.push(n); label(n); return n; }
   function addEdge(a, b, from){ const e = {a, b, from: from && from !== b ? from : null, k: from && from !== b ? 0 : 1, el: document.createElementNS(NS, 'line')}; ge.appendChild(e.el); E.push(e); return e; }
   S.n.forEach(([t, x, y]) => addNode(t, x, y)); S.e.forEach(([i, j]) => N[i] && N[j] && addEdge(N[i], N[j]));
-  // 名字・名前を押したときは、並んでいた文字（take・u・chi、竹・内、勇・真…）が、その場所から図の元の位置へ動いていく。ほかの囲みと線は、そのあいだにふっと現れる
-  const fly = NMFLY; NMFLY = [];
-  if (fly.length){ const m = svg.getScreenCTM().inverse(); let any = false;
-    fly.forEach(f => { const n = N.find(o => o.t === f.t && !o.fly); if (!n) return; const p = new DOMPoint(f.x, f.y).matrixTransform(m); n.x = p.x; n.y = p.y; n.fly = 1; n.el.classList.add('fly'); any = true; });
-    if (any) svg.classList.add('intro'); setTimeout(() => svg.classList.remove('intro'), 1400); }
-  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  layout();
+  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, out3 = t => 1 - Math.pow(1 - t, 3);
   function draw(){
-    N.forEach(n => n.el.setAttribute('transform', `translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`));
+    N.forEach(n => n.el.setAttribute('transform', `translate(${n.x.toFixed(2)} ${n.y.toFixed(2)})`));
     E.forEach(e => { let bx = e.b.x, by = e.b.y;
       if (e.from && e.k < 1){ const f = ease(e.k); bx = e.from.x + (bx - e.from.x) * f; by = e.from.y + (by - e.from.y) * f; }
-      e.el.setAttribute('x1', e.a.x); e.el.setAttribute('y1', e.a.y); e.el.setAttribute('x2', bx); e.el.setAttribute('y2', by); });
+      e.el.setAttribute('x1', e.a.x.toFixed(2)); e.el.setAttribute('y1', e.a.y.toFixed(2)); e.el.setAttribute('x2', bx.toFixed(2)); e.el.setAttribute('y2', by.toFixed(2)); });
     if (edit) place(); }
-  let drag = null, raf = 0, last = 0, edit = null;
+  // 名字・名前を押したときは、並んでいた文字が、その場所から図の位置へ動いていく（時間で決めた動き。ほかの囲みと線はそのあいだに現れる）
+  const fly = NMFLY; NMFLY = [];
+  if (fly.length){ const b = svg.getBoundingClientRect(), t0 = performance.now(); let k = 0;
+    fly.forEach(f => { const n = N.find(o => o.t === f.t && !o.fly); if (!n) return; const [ex, ey] = toS(n.mx, n.my);
+      n.fly = {sx: f.x - b.left, sy: f.y - b.top, ex, ey, t0: t0 + 60 * k++, d: 950}; n.x = n.fly.sx; n.y = n.fly.sy; n.el.classList.add('fly'); });
+    if (k){ svg.classList.add('intro'); N.forEach(n => { if (!n.fly) n.el.classList.add('late'); }); } }
+  let drag = null, raf = 0, edit = null, dirty = false;
   function tick(t){
-    const dt = Math.min(50, t - (last || t)); last = t; let busy = false;
-    N.forEach(n => { const dx = n.tx - n.x, dy = n.ty - n.y, r = n.fly ? .93 : .65; if (Math.abs(dx) + Math.abs(dy) > .3){ n.x += dx * (1 - Math.pow(r, dt / 16)); n.y += dy * (1 - Math.pow(r, dt / 16)); busy = true; } else { n.x = n.tx; n.y = n.ty; if (n.fly){ n.fly = 0; n.el.classList.remove('fly'); } } });   // 指に少し遅れて、なめらかについてくる
-    E.forEach(e => { if (e.from && e.k < 1){ e.k = Math.min(1, e.k + dt / 520); busy = true; if (e.k >= 1) e.from = null; } });
-    draw(); raf = busy || drag ? requestAnimationFrame(tick) : 0; if (!raf) last = 0;
+    let busy = false;
+    N.forEach(n => { const f = n.fly; if (!f) return; const p = Math.max(0, Math.min(1, (t - f.t0) / f.d)), q = out3(p);
+      n.x = f.sx + (f.ex - f.sx) * q; n.y = f.sy + (f.ey - f.sy) * q; if (p >= 1){ n.fly = null; n.el.classList.remove('fly'); } else busy = true; });
+    E.forEach(e => { if (e.from && e.k < 1){ e.k = Math.min(1, e.k + 16 / 520); busy = true; if (e.k >= 1) e.from = null; } });
+    draw(); dirty = false; raf = busy ? requestAnimationFrame(tick) : 0;
   }
   const run = () => { if (!raf) raf = requestAnimationFrame(tick); };
-  const pt = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; };
+  const loc = e => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   function rewire(n, d){   // 移った先の近くの囲みから、乱数（一様・非復元）で相手を選び直す。数は今の線の数のまま
     const mine = E.filter(e => e.a === n || e.b === n); d = d || Math.max(1, mine.length);
-    const near = N.filter(o => o !== n).sort((p, q) => Math.hypot(p.tx - n.tx, p.ty - n.ty) - Math.hypot(q.tx - n.tx, q.ty - n.ty)).slice(0, Math.min(N.length - 1, d + 2));
+    const near = N.filter(o => o !== n).sort((p, q) => Math.hypot(p.x - n.x, p.y - n.y) - Math.hypot(q.x - n.x, q.y - n.y)).slice(0, Math.min(N.length - 1, d + 2));
     for (let i = near.length - 1; i > 0; i--){ const j = nmRnd(i + 1); [near[i], near[j]] = [near[j], near[i]]; }   // フィッシャー–イェーツ
     const olds = mine.map(e => e.a === n ? e.b : e.a);
     mine.forEach(e => { e.el.remove(); E.splice(E.indexOf(e), 1); });
@@ -3033,35 +3060,61 @@ function nmGraph(key){
     const v = inp.value.trim();
     if (ok && !v){ E.filter(e => e.a === n || e.b === n).forEach(e => { e.el.remove(); E.splice(E.indexOf(e), 1); }); n.el.remove(); N.splice(N.indexOf(n), 1); }
     else if (ok && v !== n.t){ n.t = v; label(n); }
-    save(); run(); }
+    save(); draw(); }
   inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); endEdit(true); } else if (e.key === 'Escape') endEdit(false); });
   inp.addEventListener('blur', () => endEdit(true));
-  // 足す：画面の真ん中に新しい囲みを置き、近くの囲みと乱数で1本つなぎ、文字を打てるようにする
-  el.querySelector('.nma').addEventListener('click', e => { e.stopPropagation(); endEdit(true);
-    const vb = svg.viewBox.baseVal, x = vb.width / 2 + (nmRnd(81) - 40), y = vb.height / 2 + (nmRnd(81) - 40);
-    const n = addNode('新しい項目', x, y); n.x = x; n.y = y - 30; rewire(n, 1); startEdit(n); });
-  el.querySelector('.nmz').addEventListener('click', e => { e.stopPropagation(); const b = e.currentTarget;
-    if (b.dataset.ok){ nmSave(key, nmDefault(key)); nmGraph(key); return; } b.dataset.ok = 1; b.textContent = 'もう一度で戻す'; setTimeout(() => { b.dataset.ok = ''; b.textContent = '戻す'; }, 2500); });
+  el.querySelector('.nmv').addEventListener('click', e => { e.stopPropagation(); endEdit(true); nmGraph(key, {orig: !orig}); });   // 初版 ⇄ 最新
+  const add = el.querySelector('.nma');
+  if (add) add.addEventListener('click', e => { e.stopPropagation(); endEdit(true);   // 足す：真ん中に新しい囲みを置き、近くの囲みと乱数で1本つなぎ、文字を打てるようにする
+    const w = svg.clientWidth, h = svg.clientHeight, sx = w / 2 + nmRnd(61) - 30, sy = h / 2 + nmRnd(61) - 30, [mx, my] = toM(sx, sy);
+    const n = addNode('新しい項目', mx, my); [n.x, n.y] = [sx, sy]; rewire(n, 1); startEdit(n); });
   let tapT = 0, tapN = null;
   gn.addEventListener('pointerdown', e => { const g = e.target.closest('.nmd'); if (!g) return; e.preventDefault(); if (edit) endEdit(true);
-    const n = N.find(o => o.el === g); if (!n) return; const [x, y] = pt(e); drag = {n, ox: n.tx - x, oy: n.ty - y, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId};
-    g.setPointerCapture(e.pointerId); gn.appendChild(g); g.classList.add('on'); run(); });
-  gn.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const [x, y] = pt(e);
-    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.moved = true;
-    if (drag.moved){ drag.n.tx = Math.max(drag.n.rx, Math.min(G.W - drag.n.rx, x + drag.ox)); drag.n.ty = Math.max(drag.n.ry, Math.min(G.H - drag.n.ry, y + drag.oy)); run(); } });
+    const n = N.find(o => o.el === g); if (!n || n.fly) return; const [x, y] = loc(e); drag = {n, ox: n.x - x, oy: n.y - y, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId};
+    g.setPointerCapture(e.pointerId); gn.appendChild(g); g.classList.add('on'); });
+  // 動かしている囲みは、指の位置へそのまま置く（遅れを作らない）。描くのは1コマに1回
+  gn.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return;
+    const ev = e.getCoalescedEvents ? e.getCoalescedEvents().slice(-1)[0] || e : e, [x, y] = loc(ev);
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 5) drag.moved = true;
+    if (!drag.moved) return; const n = drag.n, w = svg.clientWidth, h = svg.clientHeight;
+    n.x = Math.max(n.rx, Math.min(w - n.rx, x + drag.ox)); n.y = Math.max(n.ry, Math.min(h - n.ry, y + drag.oy)); [n.mx, n.my] = toM(n.x, n.y);
+    if (!dirty){ dirty = true; requestAnimationFrame(() => { if (dirty){ draw(); dirty = false; } }); } });
   const up = e => { if (!drag || e.pointerId !== drag.id) return; const {n, moved} = drag; drag = null; n.el.classList.remove('on');
-    if (moved) return rewire(n);
-    const now = Date.now(); if (tapN === n && now - tapT < 350){ tapN = null; if (n.w) nmGo(n.w); else startEdit(n); return; }   // ダブルタップ：作品は年表へ、ほかは直す
-    tapN = n; tapT = now; run(); };
+    if (moved){ draw(); return rewire(n); }
+    const now = Date.now(); if (tapN === n && now - tapT < 350){ tapN = null; if (n.w) nmGo(n.w, key, N.indexOf(n)); else if (!orig) startEdit(n); return; }   // ダブルタップ：作品は年表へ、ほかは直す
+    tapN = n; tapT = now; };
   gn.addEventListener('pointerup', up); gn.addEventListener('pointercancel', up);
+  const rs = () => { if (!svg.isConnected) return removeEventListener('resize', rs); layout(); draw(); };
+  addEventListener('resize', rs);
   draw(); if (fly.length) run();
-  if (!el.dataset.pulled){ el.dataset.pulled = 1; nmPull(key).then(ch => { delete el.dataset.pulled; if (ch && !drag && !edit && $('#nm.on') && el.querySelector('svg') === svg) nmGraph(key); }); }   // 共有のほうが新しければ描き直す
+  if (opt.focus != null && N[opt.focus]){ const g = N[opt.focus].el; gn.appendChild(g); g.classList.add('focus'); setTimeout(() => g.classList.remove('focus'), 2200); }   // 年表から来たときは、その囲みを光らせる
+  if (!orig && !el.dataset.pulled){ el.dataset.pulled = 1; nmPull(key).then(ch => { delete el.dataset.pulled; if (ch && !drag && !edit && $('#nm.on') && el.querySelector('svg') === svg) nmGraph(key, {focus: opt.focus}); }); }   // 共有のほうが新しければ描き直す
 }
-function nmGo(w){
-  nmClose(); setHome(false); goTab('list');
+function nmGo(w, key, i){
+  NMBACK = [key, i]; nmClose(); setHome(false); goTab('list');
   if (w.it) goWork(w.it.y, w.it.t);
   else requestAnimationFrame(() => { const y = $('#y' + w.year); if (y){ lset(yStart(y)); railCur(); y.animate([{background:'#f3d9dc'},{background:'transparent'}], {duration:1400}); } });
 }
+let NMBACK = null;
+function nmOpenAt(key, i){   // 年表から図へ：その図を開き、その囲みを光らせる
+  if (!$('#nm')){ const d = document.createElement('div'); d.id = 'nm'; document.body.appendChild(d); d.addEventListener('click', nmClick); }
+  hide(); const el = $('#nm'); el.style.top = $('header').getBoundingClientRect().bottom + 'px'; el.classList.add('on'); nmGraph(key, {focus: i});
+}
+// 年表の文字（一覧の行・詳細の作者と作品名・年の数字）をダブルタップすると、図のその囲みへ飛ぶ（図にある作品と年だけ）
+(function(){ let lt = 0, lk = '';
+  document.addEventListener('click', e => {
+    if (e.target.closest('#nm')) return;
+    let hit = null; const ix = nmIndex();
+    const li = e.target.closest('#list .it'), dt = e.target.closest('#sheetIn .dwk, #sheetIn .dau, #side .dwk, #side .dau'), yh = e.target.closest('#list .yr > h3');
+    if (li){ const it = ITEMS[+li.dataset.i]; hit = it && ix.it[it.id]; }
+    else if (dt){ const h = dt.closest('#sheetIn, #side').querySelector('.dhead[data-nav]'), it = h && ITEMS[+h.dataset.nav]; hit = it && ix.it[it.id]; }
+    else if (yh){ hit = ix.y[+yh.closest('.yr').dataset.y]; }
+    if (!hit){ lk = ''; return; }
+    const k = hit.join(':'), now = Date.now();
+    if (k === lk && now - lt < 400){ lk = ''; e.preventDefault(); e.stopPropagation(); nmOpenAt(hit[0], hit[1]); return; }
+    lk = k; lt = now;
+  }, true);
+})();
 // くじの画面で、上の帯を上へなぞると開く（下へなぞると閉じる）。指が帯の外へ出ても分かるよう、動いている間に決める
 let nmSw = false;
 (function(){ const H = $('header'); let x0 = 0, y0 = 0, on = false;
