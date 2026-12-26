@@ -2386,7 +2386,13 @@ function openBk(no){ const n = BK && BK.nights.find(x => x.no === +no); if (n){ 
 function bkRedetail(){ const box = wide() ? $('#side') : ($('#sheet').classList.contains('on') ? $('#sheetIn') : null); if (!box || !BKCUR || !box.querySelector('.bcov.big')) return;
   const n = BK && BK.nights.find(x => x.no === BKCUR); if (!n) return; const d = box.querySelector('.dbody'), st = d ? d.scrollTop : 0; box.innerHTML = bkDetail(n); fillCovers(box); const d2 = box.querySelector('.dbody'); if (d2) d2.scrollTop = st; }
 document.addEventListener('click', ev => {
-  const c = ev.target.closest('.bcard,.bopen'); if (c && BK){ ev.preventDefault(); openBk(c.dataset.no); return; }
+  const c = ev.target.closest('.bcard,.bopen'); if (c && BK){ ev.preventDefault();
+    // 分解の本文などから開く夜は、千夜千冊のタブそのものへ移ってから開く（一覧のその夜まで送って光らせる）
+    if (OV || !$('#view-yo').classList.contains('on')){ const no = c.dataset.no; goTab('yo');
+      Promise.resolve(loadBk()).then(() => requestAnimationFrame(() => { const card = document.querySelector(`#yo .bcard[data-no="${no}"]`);
+        if (card){ card.scrollIntoView({block: 'center'}); card.animate([{background: '#f3d9dc'}, {background: ''}], {duration: 1400}); }
+        openBk(no); })); return; }
+    openBk(c.dataset.no); return; }
   const pr = ev.target.closest('.pref'); if (pr){ ev.preventDefault(); hide(); overTo('phil');
     const d = $('#note' + pr.dataset.n); if (d){ d.open = true; $('#phil').scrollTop = d.offsetTop - 34; d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } return; }
   const r = ev.target.closest('.bref'); if (r && BK){ ev.preventDefault(); hide(); overTo('bk'); if (wide()) $('#side').innerHTML = PH;
