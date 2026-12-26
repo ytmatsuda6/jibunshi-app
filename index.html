@@ -1053,6 +1053,7 @@ function detailHTML(it){
       ${ev ? `<div class="dwk" style="font-size:19px">${esc(it.t)}</div>`
            : `${it.au ? `<div class="dau">${esc(it.au)}</div>` : ''}<div class="dwk">${esc(it.wk)}${it.st ? `<span class="star"> ${it.st}</span>` : ''}</div>`}
       ${notes.map(n => `<p class="dnote">${esc(n)}</p>`).join('')}
+      ${ckHTML(it.ck)}
       ${rfHTML(it.rf)}
       ${dSelHTML(it)}
       ${dUrlHTML(it)}
@@ -1231,6 +1232,13 @@ function rfParse(s){ const [p, b] = (s || '').split('|'); const f = x => x ? x.s
 function rfMerge(L){ const p = new Set(), b = new Set(); L.forEach(r => { if (r){ r.p.forEach(n => p.add(n)); r.b.forEach(n => b.add(n)); } }); return {p: [...p].sort((x, y) => x - y), b: [...b].sort((x, y) => x - y)}; }
 function rfHTML(r, h = '決議・分解'){ if (!r || !(r.p.length || r.b.length)) return '';
   return `<div class="dsec"><h4>${h}</h4><div class="rfl">${r.p.map(n => `<a class="pref rfa" data-n="${n}">決議＊${n}</a>`).join('')}${r.b.map(n => `<a class="bref rfa" data-n="${n}">分解＊${n}</a>`).join('')}</div></div>`; }
+// 直観力で使った作品から、その回へ（年表・千夜千冊の詳細に置く）。ck は「C12・C40」の形
+function ckHTML(ck){ const cs = (ck || '').split('・').filter(Boolean); if (!cs.length) return '';
+  return `<div class="dsec"><h4>直観力（この作品を使った回）</h4><div class="rfl">${cs.map(c => `<a class="rfa ckgo" data-c="${c.slice(1)}">直観力 ${esc(c)}</a>`).join('')}</div></div>`; }
+document.addEventListener('click', e => { const a = e.target.closest('.ckgo'); if (!a) return; e.preventDefault(); const n = +a.dataset.c - 1;
+  hide(); if (OV) closeOver(false); goTab('geo');
+  const go = () => { const c = CK && CK[n]; if (!c) return; showGeo(c); c.gel && c.gel.scrollIntoView({block: 'center'}); };
+  if (HK && CK && CK[n] && CK[n].gel) go(); else Promise.resolve(loadGeo()).then(() => requestAnimationFrame(go)).catch(() => {}); });
 const wnorm = m => m.normalize('NFKC').replace(/[「」『』]/g, '').replace(/<[^>]+>/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/[\s・＝=\-‐－ー〜~、，,]/g, '');
 // 夜の本の題が年表の題と違うもの（合本・著作集など）
 const NALIAS = {1148: '一握の砂', 353: 'スペードの女王'};
@@ -2401,6 +2409,7 @@ function bkDetail(n){
     <div style="font-size:14px;margin-top:4px">${esc(n.author)}${n.translator ? `（訳：${esc(n.translator)}）` : ''}</div>
     <div style="font-size:13px;color:var(--gray);margin-top:4px">初版 ${esc(n.first || '')}${n.first_note ? `｜${esc(n.first_note)}` : ''}</div>
     <p style="margin-top:10px"><a href="${esc(n.url)}" target="_blank" rel="noopener" style="color:var(--link)">千夜千冊 ${n.no}夜を開く →</a></p>
+    ${(w => w ? ckHTML(w.ck) : '')(nightWork(n))}
     ${(() => { const w = nightWork(n), r = rfMerge([w && w.rf]), re_ = new RegExp('(^|[^0-9])' + n.no + '夜');
       ((BK.phil || {}).heads || []).forEach(([, ps]) => ps.forEach(t => { const m = t.match(/^＊(\d+)｜/); if (m && re_.test(t) && !r.b.includes(+m[1])) r.b.push(+m[1]); }));
       r.b = r.b.filter(x => x !== n.note).sort((x, y) => x - y); return rfHTML(r, 'ほかの決議・分解'); })()}
