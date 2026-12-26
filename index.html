@@ -163,6 +163,7 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 #list.tate:not(.gal) .it .star{margin:0}
 #list.tate:not(.gal) .it .new{display:inline-block;white-space:nowrap;line-height:1.6;padding:calc(3px*var(--z)) 0;margin:calc(1px*var(--z)) 0 0;vertical-align:baseline}   /* 札は途中で折り返さず、上の字との間をあける */
 #list.tate:not(.gal) .legal{writing-mode:horizontal-tb;width:min(90vw,520px)}
+#list{position:relative}   /* 年の位置を、上の帯の高さを除いて年表の中で測る */
 .cen{position:sticky;top:0;z-index:3;background:var(--ink);color:#fff;display:flex;align-items:baseline;gap:calc(10px*var(--z));
   padding:calc(7px*var(--z)) calc(14px*var(--z));font-weight:700;font-size:calc(15px*var(--z));letter-spacing:.06em}
 .cen small{font-size:calc(11px*var(--z));font-weight:400;color:#bdb8b0;letter-spacing:.06em}
@@ -751,7 +752,7 @@ function rowHTML(it){
 }
 
 // ---------- 並べ方（年の順。端末に覚える）。年の中はいつも ★→☆→よく使われた順（use_score）→年表の順、出来事はそのあとに年表の順 ----------
-const LYS = [['desc', '←', '新しい年から'], ['add', '新', '新しく追加したものから']];   // どれも選ばないときは古い年から（asc）。押すと変わり、もう一度で解除。新：年を問わず、年表に新しく入ったものから（item_dates.json。日ごとに見出し）
+const LYS = [['desc', '←', '新しい年から'], ['add', 'N', '新しく追加したものから']];   // どれも選ばないときは古い年から（asc）。押すと変わり、もう一度で解除。N（New）：年を問わず、年表に新しく入ったものから（item_dates.json。日ごとに見出し）
 let LY = store.get('jly') || 'asc'; if (!LYS.some(x => x[0] === LY)) LY = 'asc'; const byAdd = () => LY === 'add';
 function ordered(){
   if (byAdd()) return ITEMS.map((it, k) => [it, k]).sort((p, q) => (q[0].ad || '').localeCompare(p[0].ad || '') || p[0].y - q[0].y || (p[0].s === '・') - (q[0].s === '・') || p[1] - q[1]).map(p => p[0]);
@@ -881,7 +882,7 @@ $('#lgd').addEventListener('click', selOpen); $('#lgd').addEventListener('keydow
 $('#sback').addEventListener('click', () => goTab('list'));
 $('#lgd').addEventListener('click', lgdPick); $('#lgd').addEventListener('keydown', lgdPick);
 const lgdMark = () => document.querySelectorAll('#lgd [data-f]').forEach(b => b.setAttribute('aria-pressed', F.has(b.dataset.f)));
-$('#lgd').addEventListener('click', e => {   // 並べ方（記号の行の右）：もう一度押すと解除して、古い年からに戻る
+$('#lgd').addEventListener('click', e => {   // 並べ方（記号の行の右の ←・N）：もう一度押すと解除して、古い年からに戻る
   const b = e.target.closest('[data-ly]'); if (!b) return;
   LY = LY === b.dataset.ly ? 'asc' : b.dataset.ly; store.set('jly', LY);
   build(); apply();
@@ -966,7 +967,7 @@ function railCur(){
   for (const c of cs){ if (cenTop(c) <= lpos() + 4) cur = c; else break; }
   rail.querySelectorAll('span').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
   $('#tcr').querySelectorAll('button').forEach(s => s.classList.toggle('cur', !!(cur && s.dataset.c === cur.dataset.c)));
-  if (cur && cur.dataset.d !== undefined){ $('#tcl').innerHTML = `${cur.dataset.d ? esc(cur.dataset.d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>新</small>`; }
+  if (cur && cur.dataset.d !== undefined){ $('#tcl').innerHTML = `${cur.dataset.d ? esc(cur.dataset.d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')) + 'に追加' : '日付なし'}<small>N</small>`; }
   else if (cur){ const c = +cur.dataset.c; $('#tcl').innerHTML = `${c}世紀<small>${(c-1)*100}–${(c-1)*100+99}</small>`; }
   const tb = $('#tbar'); if (tb){ const m = lmax(); tb.style.left = `calc(${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 40px))`; }
   const th = rail.querySelector('.rth'); if (th){ const m = lmax(); th.style.top = `calc(22px + ${m > 0 ? Math.min(1, lpos() / m) : 0} * (100% - 44px))`; }
