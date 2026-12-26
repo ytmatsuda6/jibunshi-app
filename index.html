@@ -504,7 +504,7 @@ body.srch .search{animation:sdrop .22s ease-out}
 .lgd{margin-top:4px;border-bottom:1px solid var(--line)}
 .lgd .lgt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.08em;padding:6px 0}
 .lgd .lgb{font:inherit;letter-spacing:inherit;padding:6px 0;text-align:left;flex:none}
-.lgd .lgb.fd{font-weight:400;color:var(--gray);margin-left:auto}
+.lgd .lgb.fd{font-weight:400;font-size:15px;line-height:1;color:var(--gray);margin-left:auto;padding:8px 6px 8px 12px;letter-spacing:0}
 .lgd dl{margin:0;padding:0 0 6px;columns:300px 3;column-gap:28px;font-size:12px;line-height:1.6}
 .lgd .lge{display:grid;grid-template-columns:24px 1fr;column-gap:8px;break-inside:avoid}
 .lgd .pick{cursor:pointer;padding:3px 6px 3px 0;-webkit-tap-highlight-color:transparent}
@@ -782,7 +782,7 @@ function buildLegend(){
     return `<div class="lge pick" role="button" tabindex="0" data-f="${m[1]}" aria-label="${esc(nm)}" title="${esc(nm)}" aria-pressed="false"><dt class="${/[★☆]/.test(m[1]) ? 'st' : ''}">${m[1]}</dt><dd><b>${esc(nm)}</b>${na ? '｜' + esc(na) : ''}${
       sub.length > 1 ? sub.map(x => `<span class="sb">${ref(x)}</span>`).join('') : sub.length ? ` <span>${ref(sub[0])}</span>` : ''}</dd></div>`; }).join('');
   el.classList.toggle('fold', !LGO);
-  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例</button><button class="lgb fd" aria-expanded="${LGO}">${LGO ? '説明をたたむ ▴' : '説明 ▾'}</button></div><dl>${rows}<div class="lge pick" role="button" tabindex="0" data-go="sel" aria-label="画像添付" title="画像添付"><dt>＋</dt><dd><b>画像添付</b> <span>年表で画像が出ない作品に、端末の画像を添付</span><span class="go" id="selcnt"></span></dd></div></dl>`;
+  el.innerHTML = `<div class="lgt"><button class="lgb" aria-expanded="${LGO}">凡例</button><button class="lgb fd" aria-expanded="${LGO}" aria-label="${LGO ? '説明をたたむ' : '説明を出す'}">${LGO ? '▴' : '▾'}</button></div><dl>${rows}<div class="lge pick" role="button" tabindex="0" data-go="sel" aria-label="画像添付" title="画像添付"><dt>＋</dt><dd><b>画像添付</b> <span>年表で画像が出ない作品に、端末の画像を添付</span><span class="go" id="selcnt"></span></dd></div></dl>`;
   selCnt();
   el.querySelectorAll('.lgb').forEach(b => b.onclick = () => { LGO = !LGO; store.set('jlgd', LGO ? '1' : '0'); buildLegend(); lgdMark(); });
 }
