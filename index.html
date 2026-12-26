@@ -3102,7 +3102,7 @@ async function nmJikai(m){
   if (!tok()){ els.forEach(e => e.innerHTML = '<p class="nmjn">字解（白川静『常用字解』第二版）は、端末の接続をすると出ます</p>'); return; }
   try {
     if (!NMJK){ try { NMJK = JSON.parse(store.get('nmjk') || 'null'); } catch(x){} }
-    if (!NMJK || !NMJK._t || Date.now() - NMJK._t > 864e5){ NMJK = JSON.parse(await gh(`/contents/nm/jikai.json?ref=${GBR}`, {}, true)); NMJK._t = Date.now(); store.set('nmjk', JSON.stringify(NMJK)); }
+    if (!NMJK || !NMJK._t || Date.now() - NMJK._t > 6e4){ NMJK = JSON.parse(await gh(`/contents/nm/jikai.json?ref=${GBR}`, {}, true)); NMJK._t = Date.now(); store.set('nmjk', JSON.stringify(NMJK)); }   // 開くたびに読み直す（1分以内の開き直しは覚えた写しで）
   } catch(e){ if (!NMJK){ els.forEach(x => x.innerHTML = '<p class="nmjn">字解を読めませんでした</p>'); return; } }
   els.forEach(x => { const c = NMJK.chars && NMJK.chars[x.dataset.c]; if (!c) return;
     x.innerHTML = `<details><summary>字解　${esc(NMJK.src)}　${esc(c.page)}</summary><p class="nmjh">${esc(c.head)}</p><p><b>解説</b>　${esc(c.kaisetsu)}</p><p><b>用例</b>　${esc(c.yourei)}</p><p class="nmjn">写真からの文字起こし（自分用・非公開）</p></details>`; });
