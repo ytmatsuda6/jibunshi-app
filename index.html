@@ -72,6 +72,8 @@ body:not(.home):not(.over) .hrow .tabs{animation:tin .22s ease-out}
 #nm .nmw.only .nmrow{margin-top:24px}
 #nm .nmmi{padding:10px 0 12px;border-bottom:1px solid var(--line)}
 #nm .nmmh{display:flex;font-size:14px}
+#nm .nmm .nmqi{color:var(--link);cursor:pointer}
+#nm .nmm .nmqa{color:var(--gray);font-size:12px}
 #nm .nmmh b{flex:none;width:3.4em;font-weight:700}
 #nm .nmmi p{margin:6px 0 0 3.4em;font-size:12px;line-height:1.8;color:var(--ink);text-align:justify}
 #nm .nmmx p{margin-left:0;color:var(--gray)}
@@ -113,6 +115,9 @@ body:has(#nm.on) #nmback{display:none}
 #nm .nmr i,#nm .nmk i{display:inline-block;width:.55em}
 #nm .nmx{position:absolute;right:8px;top:6px;z-index:2;width:40px;height:40px;font-size:24px;color:var(--gray);background:none;border:0}
 #nm .nmb{position:absolute;left:10px;top:4px;z-index:2;font-size:22px;font-weight:700;color:var(--ink);background:none;border:0;padding:6px}
+#nm .nmtt{position:absolute;left:6px;top:4px;z-index:2;display:flex;gap:2px}
+#nm .nmtt .nmb{position:static;color:#bbb;padding:4px 8px}
+#nm .nmtt .nmb.on{color:var(--ink)}
 #nm .nmg{position:absolute;left:0;right:0;top:52px;bottom:0;width:100%;height:calc(100% - 52px);touch-action:none}
 #nm .nmg.orig .nme line{stroke-dasharray:1 0}
 #nm .nme line{stroke:var(--ink);stroke-width:1.8;stroke-linecap:round}
@@ -136,6 +141,12 @@ body:has(#nm.on) #nmback{display:none}
 #nm .nmt .nmv{min-width:34px;color:var(--gray)}
 #nm .nmt .nmv.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 #nm .nmg.orig .nmd{cursor:pointer}
+#nm .nmgc.top{top:56px;bottom:auto}
+#nm .nmgc .nmqi{color:var(--link);cursor:pointer}
+#nm .nmgc .nmqa{color:var(--gray);font-size:12px}
+#nm .nmgc .nmyl a{display:block;padding:3px 0;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--line)}
+#nm .nmgc .nmyb{display:inline-block;margin-bottom:6px;color:var(--link);cursor:pointer;font-weight:700}
+#nm .nmgc .dhead{display:flex;gap:10px;align-items:baseline}#nm .nmgc .dhead .yy{font-size:20px;font-weight:700}
 #nm .nmgc{position:absolute;left:10px;right:10px;bottom:12px;z-index:3;max-height:55%;overflow-y:auto;background:#fff;border:1px solid var(--ink);padding:10px 14px 12px;font-size:13px;line-height:1.7;color:var(--ink);animation:nmin .2s ease-out both;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 #nm .nmgc h4{margin:0 0 4px;font-size:16px}
 #nm .nmgc p{margin:0 0 4px}
@@ -3030,6 +3041,17 @@ const NMMX = {
   '勇 真': {x: '名前の漢字の勇と真は、名前の図には無く、名字の図の中にいる。自分の名が、家の名の図の中で、地面の下と時の向こうを受け持っている。初版の図で、勇は「暗渠」から「井戸」を通り、「耕す」「くみ取る」へつながる。見えない地下の水路を、井戸で汲み上げる位置にある。真は「死者」「永遠」「仮の世」の三角に立ち、「死者」は「太陽の塔」へ、「仮の世」は私の年（1999）へつながる。汲み上げる力（勇）が、永遠の側（真）へ向けられると、それは死者の意図を汲み取ることになる。石井桃子『ノンちゃん 雲に乗る』の夜の「水鏡」（分解＊43）で、池に映った空へ落ちて向こう側から自分を見直したように、井戸の水面には、汲む者の顔と空が映る。地層の薄い境目を読む「薄い層」（分解＊22）は、暗渠の下を読む手つきに近い。見直し（決議＊15）が残す道は、ここでは地下へ、永遠へと伸び、汲み上げたものは「見送り」（C45）の先から戻ってくる。',
     r: [['b', 43, '分解＊43 水鏡'], ['b', 22, '分解＊22 薄い層'], ['p', 15, '決議＊15 見直し'], ['c', 45, 'C45 見送り'], ['n', 1015, '1015夜 ノンちゃん 雲に乗る']]}
 };
+function nmInline(t, r, used){   // 文中の 決議＊N・分解＊N・CN・N夜 と、参照先の本の題を、その場で読める札のリンクにする。文に出てこない参照先は、文の終わりに添える
+  used = used || new Set(); r = r || []; let h = workLinks(esc(t));
+  const lk = (k, n, s) => { used.add(k + n); return `<a class="nmq nmqi" data-k="${k}" data-n="${n}">${s}</a>`; };
+  h = h.split(/(<[^>]+>)/).map((x, i) => i % 2 ? x : x.replace(/決議＊(\d+)|分解(?:の前文)?＊(\d+)|前文＊(\d+)|(?<![A-Za-z0-9])C(\d{1,3})(?!\d)|(\d{1,4})夜(?!目)/g,
+    (m, p, b, b2, c, nn) => p ? lk('p', p, m) : b ? lk('b', b, m) : b2 ? lk('b', b2, m) : c ? lk('c', c, m) : lk('n', nn, m))).join('');
+  r.forEach(([k, n, lab]) => { if (k !== 'n' || used.has('n' + n)) return; const ti = lab.replace(/^\d+夜\s*/, ''), i = h.indexOf('『' + esc(ti)); if (i < 0) return;
+    let j = h.indexOf('』', i); if (j < 0) return; j++; if (h.startsWith('</a>', j)) j += 4; h = h.slice(0, j) + `（${lk('n', n, n + '夜')}）` + h.slice(j); });
+  const rest = r.filter(([k, n]) => !used.has(k + n)); rest.forEach(([k, n]) => used.add(k + n));
+  if (rest.length) h += `<span class="nmqa">　参照：${rest.map(([k, n, lab]) => `<a class="nmq nmqi" data-k="${k}" data-n="${n}">${esc(lab)}</a>`).join('・')}</span>`;
+  return h;
+}
 function nmRefs(r){ return '<div class="nmrf">' + r.map(([k, n, lab]) => `<a class="nmq" data-k="${k}" data-n="${n}">${esc(lab)}</a>`).join('') + '</div>'; }
 // 参照先は、名の画面を離れずに、下から出る札（のぞき窓）で読む。札の中の参照もたどれ、‹ で一つ前へ戻る。
 // 全文へ・年表の作品へ飛んだときは、左下に「‹ 名」の札が残り、押すと元の画面（選んでいた語・送り・開いていた札）へ戻る。
@@ -3106,8 +3128,8 @@ function nmMean(btn){
   if (on){ W.classList.remove('only'); m.classList.remove('on'); m.innerHTML = ''; return; }
   try { loadBk(); } catch(x){}
   btn.classList.add('sel'); btn.closest('.nmc').classList.add('selc'); W.classList.add('only');
-  m.innerHTML = btn.dataset.m.split(' ').map(nmWord).filter(Boolean).map(o => `<div class="nmmi"><div class="nmmh"><b>${esc(o.w)}</b><span>${esc(o.d)}</span></div><p>${workLinks(esc(o.x))}</p>${/[竹内勇真]/.test(o.w) ? `<div class="nmjk" data-c="${o.w}"></div>` : ''}${nmRefs(o.r)}</div>`).join('')
-    + (NMMX[btn.dataset.m] ? `<div class="nmmi nmmx"><div class="nmmh"><b>入れ違い</b></div><p>${workLinks(esc(NMMX[btn.dataset.m].x))}</p>${nmRefs(NMMX[btn.dataset.m].r)}</div>` : '');
+  m.innerHTML = btn.dataset.m.split(' ').map(nmWord).filter(Boolean).map(o => `<div class="nmmi"><div class="nmmh"><b>${esc(o.w)}</b><span>${esc(o.d)}</span></div><p>${nmInline(o.x, o.r)}</p>${/[竹内勇真]/.test(o.w) ? `<div class="nmjk" data-c="${o.w}"></div>` : ''}</div>`).join('')
+    + (NMMX[btn.dataset.m] ? `<div class="nmmi nmmx"><div class="nmmh"><b>入れ違い</b></div><p>${nmInline(NMMX[btn.dataset.m].x, NMMX[btn.dataset.m].r)}</p></div>` : '');
   m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); W.scrollTop = 0; nmJikai(m);
 }
 // 字解：白川静『常用字解』第二版の文字起こし（ユーザーの写真から）。本の文なので非公開リポジトリ（nm/jikai.json）にだけ置き、接続した端末だけが読んで出す
@@ -3131,7 +3153,7 @@ function nmClick(e){
   const fg = e.target.closest('.nmpg'); if (fg){ e.preventDefault(); e.stopPropagation(); return nmGoFull(fg.dataset.k, fg.dataset.n); }
   if (e.target.closest('.nmpk.on') && !e.target.closest('.nmpb')){ return nmPeekClose(); }   // 札の外（上の薄い所）を押すと閉じる
   if (e.target.closest('.nmm a.wlink, .nmpk a.wlink, .nmgc a.wlink')){ nmLeave(); return; }   // 作品は年表へ（左下の「‹ 名」で戻る）
-  if (e.target.closest('.nmb')) return nmStep(1);
+  const tb = e.target.closest('.nmb'); if (tb){ if (!tb.dataset.k || tb.classList.contains('on')) return nmStep(1); return nmGraph(tb.dataset.k); }   // 開いている方を押すと戻る、もう片方を押すとその図へ
   const t = e.target.closest('[data-t]'); if (t){
     // 1回押す＝格納された名字・名前を出す／しまう。ダブルタップ＝図が開く
     const now = Date.now(), dbl = nmTT.k === t.dataset.t && now - nmTT.t < 350; nmTT = dbl ? {k: '', t: 0} : {k: t.dataset.t, t: now};
@@ -3191,7 +3213,8 @@ function nmIndex(){
 function nmGraph(key, opt = {}){
   // S＝初版（手描きのとおり。見るだけ）、N＝最新（いじったあとの図）。開くときは S から
   const G = NMG[key], el = $('#nm'), orig = opt.orig !== false, S = orig ? nmDefault(key) : nmLoad(key);
-  el.innerHTML = `<button class="nmb" aria-label="もどる">${key === 'sei' ? 'T' : 'Y'}</button><span class="nms">${orig ? 'S＝初版（見るだけ）' : esc(nmMsg)}</span>
+  el.dataset.key = key;
+  el.innerHTML = `<div class="nmtt"><button class="nmb${key === 'sei' ? ' on' : ''}" data-k="sei" aria-label="名字の図">T</button><button class="nmb${key === 'mei' ? ' on' : ''}" data-k="mei" aria-label="名前の図">Y</button></div>
     <div class="nmt"><button class="nmv${orig ? ' on' : ''}" data-v="s" aria-label="初版">S</button><button class="nmv${orig ? '' : ' on'}" data-v="n" aria-label="最新">N</button>${orig ? '' : '<button class="nma" aria-label="項目を足す">＋</button>'}</div>
     <svg class="nmg${orig ? ' orig' : ''}"><defs><pattern id="nmhp" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6"/></pattern><pattern id="nmhq" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5"/></pattern></defs><g class="nmf"></g><g class="nme"></g><g class="nmn"></g></svg><input class="nmin" type="text" enterkeyhint="done" aria-label="項目の文字">`;
   const svg = el.querySelector('svg'), ge = svg.querySelector('.nme'), gn = svg.querySelector('.nmn'), inp = el.querySelector('.nmin'), NS = 'http://www.w3.org/2000/svg';
@@ -3272,36 +3295,48 @@ function nmGraph(key, opt = {}){
   // 1回押す＝その語の説明を下に出す（もう一度か、図の空いた所で閉じる）
   let card = null;
   const cardOff = () => { if (card){ card.remove(); card = null; } N.forEach(o => o.el.classList.remove('on')); FC.forEach(c => c.el.classList.remove('on')); };
-  function explainFace(c){ cardOff(); card = document.createElement('div'); card.className = 'nmgc'; card.innerHTML = nmFaceExplain(c.v, orig); el.appendChild(card); card.dataset.f = c.k; c.el.classList.add('on');
-    NMBACK = [key, N.indexOf(c.v[0]), orig]; try { loadBk(); } catch(x){}
-    card.addEventListener('click', ev => { if (!ev.target.closest('a, .nmrf, button')) cardOff(); }); }
-  function explain(n){ cardOff(); card = document.createElement('div'); card.className = 'nmgc'; card.innerHTML = nmExplain(n, N, E); el.appendChild(card); card.dataset.i = N.indexOf(n); n.el.classList.add('on'); NMBACK = [key, N.indexOf(n), orig]; try { loadBk(); } catch(x){}
-    card.addEventListener('click', ev => { if (!ev.target.closest('a, .nmrf, button')) cardOff(); }); }
-  svg.addEventListener('pointerdown', e => { if (e.target.closest('.nmd')) return; const p = e.target.closest('.nmfc');
-    if (!p) return cardOff(); const c = FC.find(o => o.el === p); if (!c) return;
-    if (card && card.dataset.f === c.k) cardOff(); else explainFace(c); });
+  function explainFace(c, y){ const d = cardAt(y, nmFaceExplain(c.v, orig)); d.dataset.f = c.k; c.el.classList.add('on'); NMBACK = [key, N.indexOf(c.v[0]), orig]; }
+  // 札は、押した所と反対の側（下半分を押したら上）に出し、押せる所をふさがない
+  function cardAt(y, html){ cardOff(); card = document.createElement('div'); card.className = 'nmgc' + (y > svg.clientHeight / 2 ? ' top' : ''); card.innerHTML = html; el.appendChild(card);
+    try { loadBk(); } catch(x){}
+    card.addEventListener('click', ev => {
+      const it = ev.target.closest('.nmit'); if (it){ ev.preventDefault(); return nmCardItem(card, ITEMS[+it.dataset.i], card.dataset.y); }
+      const yb = ev.target.closest('.nmyb'); if (yb){ ev.preventDefault(); card.innerHTML = card.dataset.html; card.scrollTop = 0; return; }
+      if (!ev.target.closest('a, .nmrf, button, .dbody, figure')) cardOff(); });
+    return card; }
+  function explain(n){ const c = cardAt(n.y, nmExplain(n, N, E)); c.dataset.i = N.indexOf(n); c.dataset.html = c.innerHTML; if (n.w && n.w.year) c.dataset.y = n.w.year;
+    n.el.classList.add('on'); NMBACK = [key, N.indexOf(n), orig]; if (n.w && n.w.it) nmCardFill(n.w.it); }
+  const hitNode = (x, y) => { let b = null, bd = 1; N.forEach(n => { if (n.fly) return; const d = ((x - n.x) / (n.rx + 10)) ** 2 + ((y - n.y) / (n.ry + 12)) ** 2; if (d < bd){ bd = d; b = n; } }); return b; };
+  const inPoly = (x, y, v) => { let c = false; for (let i = 0, j = v.length - 1; i < v.length; j = i++){ const a = v[i], b = v[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+  const pArea = v => Math.abs(v.reduce((t, a, i) => { const b = v[(i + 1) % v.length]; return t + a.x * b.y - b.x * a.y; }, 0)) / 2;
+  const hitFace = (x, y) => FC.filter(c => inPoly(x, y, c.v)).sort((a, b) => pArea(a.v) - pArea(b.v))[0];
+  let downF = null;
   const add = el.querySelector('.nma');
   if (add) add.addEventListener('click', e => { e.stopPropagation(); endEdit(true);   // 足す：真ん中に新しい囲みを置き、近くの囲みと乱数で1本つなぎ、文字を打てるようにする
     const w = svg.clientWidth, h = svg.clientHeight, sx = w / 2 + nmRnd(61) - 30, sy = h / 2 + nmRnd(61) - 30, [mx, my] = toM(sx, sy);
     const n = addNode('新しい項目', mx, my); [n.x, n.y] = [sx, sy]; rewire(n, 1); startEdit(n); });
   let tapT = 0, tapN = null;
-  gn.addEventListener('pointerdown', e => { const g = e.target.closest('.nmd'); if (!g) return; e.preventDefault(); if (edit) endEdit(true);
-    const n = N.find(o => o.el === g); if (!n || n.fly) return; const [x, y] = loc(e); drag = {n, ox: n.x - x, oy: n.y - y, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId};
-    g.setPointerCapture(e.pointerId); if (!orig){ gn.appendChild(g); g.classList.add('on'); } });
+  svg.addEventListener('pointerdown', e => { e.preventDefault(); if (edit) endEdit(true); const [x, y] = loc(e), n = hitNode(x, y);
+    if (!n){ downF = {f: hitFace(x, y), x: e.clientX, y: e.clientY, sy: y}; return; }
+    downF = null; drag = {n, ox: n.x - x, oy: n.y - y, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId};
+    try { svg.setPointerCapture(e.pointerId); } catch(x){} if (!orig){ gn.appendChild(n.el); n.el.classList.add('on'); } });
   // 動かしている囲みは、指の位置へそのまま置く（遅れを作らない）。描くのは1コマに1回
-  gn.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return;
+  svg.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return;
     const ev = e.getCoalescedEvents ? e.getCoalescedEvents().slice(-1)[0] || e : e, [x, y] = loc(ev);
     if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 5) drag.moved = true;
     if (!drag.moved || orig) return; const n = drag.n, w = svg.clientWidth, h = svg.clientHeight;
     n.x = Math.max(n.rx, Math.min(w - n.rx, x + drag.ox)); n.y = Math.max(n.ry, Math.min(h - n.ry, y + drag.oy)); [n.mx, n.my] = toM(n.x, n.y);
     if (!dirty){ dirty = true; requestAnimationFrame(() => { if (dirty){ draw(); dirty = false; } }); } });
-  const up = e => { if (!drag || e.pointerId !== drag.id) return; const {n, moved} = drag; drag = null; n.el.classList.remove('on');
+  const up = e => {
+    if (!drag){ const d = downF; downF = null; if (!d || e.type === 'pointercancel' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
+      if (!d.f) return cardOff(); if (card && card.dataset.f === d.f.k) return cardOff(); return explainFace(d.f, d.sy); }   // 閉じた形を押した
+    if (e.pointerId !== drag.id) return; const {n, moved} = drag; drag = null; n.el.classList.remove('on');
     if (moved && !orig){ cardOff(); draw(); return rewire(n); }
     if (moved) return;   // S（初版）は動かせない
     const now = Date.now(); if (tapN === n && now - tapT < 350){ tapN = null; cardOff(); if (n.w) nmGo(n.w, key, N.indexOf(n), orig); else if (!orig) startEdit(n); return; }   // ダブルタップ：作品は年表へ、ほかは直す（N だけ）
     tapN = n; tapT = now;
     if (card && card.dataset.i == N.indexOf(n)) cardOff(); else explain(n); };
-  gn.addEventListener('pointerup', up); gn.addEventListener('pointercancel', up);
+  svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
   const rs = () => { if (!svg.isConnected) return removeEventListener('resize', rs); layout(); draw(); };
   addEventListener('resize', rs);
   faces(); draw(); if (fly.length) run();
@@ -3341,20 +3376,32 @@ function nmFaceExplain(v, orig){
   const g = nmFaceGeo(v), nm = ['', '', '', '三角形', '四角形', '五角形', '六角形', '七角形', '八角形', '九角形'][g.k] || g.k + '角形', F = NMF[v.map(n => n.t).sort().join('|')];
   const out = [`<h4>${v.map(n => esc(n.t)).join('・')}</h4>`,
     `<p class="nmgn">${nm}${g.cv ? '（凸）' : ''}　角：${v.map((n, i) => esc(n.t) + ' ' + g.ang[i] + '°').join('・')}　円らしさ ${g.q.toFixed(2)}（${orig ? '手描きの紙の上の値' : 'いまの図の値。下の解説は S の形で書いた'}）</p>`];
-  if (F) out.push(`<p class="nmgd">幾何</p><p>${workLinks(esc(F.g))}</p><p class="nmgd">組み合わせから生まれる思考</p><p>${workLinks(esc(F.x))}</p>${nmRefs(F.r)}`);
+  if (F){ const u = new Set(); out.push(`<p class="nmgd">幾何</p><p>${nmInline(F.g, [], u)}</p><p class="nmgd">組み合わせから生まれる思考</p><p>${nmInline(F.x, F.r, u)}</p>`); }
   else out.push('<p>N（最新）の図で新しく閉じた形。この形の解説はまだ無い。</p>');
   return out.join('');
 }
-function nmExplain(n, N, E){   // 図の囲みの説明：名の語・図の語は意味と厚みと参照、作品は年表の項目、年はその年の項目。最後につながり
-  const nb = E.filter(e => e.a === n || e.b === n).map(e => (e.a === n ? e.b : e.a).t), out = [`<h4>${esc(n.t)}</h4>`];
+function nmExplain(n, N, E){   // 図の囲みの説明：名の語・図の語は意味と厚み（参照は文の中）、作品は年表の詳細、年はその年の全部の項目。最後につながり
+  const nb = E.filter(e => e.a === n || e.b === n).map(e => (e.a === n ? e.b : e.a).t), out = [];
   const m = [...NMM.T, ...NMM.Y].find(o => o.w === n.t) || NMW[n.t];
-  if (m) out.push(`<p class="nmgd">${esc(m.d)}</p><p>${workLinks(esc(m.x))}</p>${nmRefs(m.r)}`);
-  if (n.w && n.w.it){ const it = n.w.it; out.push(`<p>${esc(it.s)} ${it.y}　${esc(it.t)}${it.st ? ' ' + esc(it.st) : ''}</p><p class="nmgn">ダブルタップで年表のこの作品へ</p>`); }
-  else if (n.w && n.w.year){ const ys = ITEMS.filter(o => o.y === n.w.year && !o.gone), ev = ys.filter(o => o.s === '・'), wk = ys.filter(o => o.s !== '・');
-    out.push(`<p>${[...ev.slice(0, 2), ...wk.slice(0, 3)].map(o => esc(o.s + ' ' + o.t)).join('<br>')}${ys.length > 5 ? `<br>ほか ${ys.length - 5} 件` : ''}</p><p class="nmgn">ダブルタップで年表の ${n.w.year} 年へ</p>`); }
+  if (n.w && n.w.it) out.push(nmDetail(n.w.it));
+  else {
+    out.push(`<h4>${esc(n.t)}</h4>`);
+    if (m) out.push(`<p class="nmgd">${esc(m.d)}</p><p>${nmInline(m.x, m.r)}</p>`);
+    if (n.w && n.w.year) out.push(nmYearList(n.w.year));
+  }
   if (nb.length) out.push(`<p class="nmgn">つながり：${nb.map(esc).join('・')}</p>`);
+  if (n.w) out.push(`<p class="nmgn">ダブルタップで年表の${n.w.it ? 'この作品' : ' ' + n.w.year + ' 年'}へ</p>`);
   return out.join('');
 }
+function nmYearList(y){ const ys = ITEMS.filter(o => o.y === y && !o.gone), wk = ys.filter(o => o.s !== '・'), ev = ys.filter(o => o.s === '・');
+  return `<p class="nmgn">${y}年の項目（${ys.length}件）</p><div class="nmyl">${[...wk, ...ev].map(o => `<a class="nmit" data-i="${o.i}">${esc(o.s)} ${esc(o.t)}${o.st ? ' ' + o.st : ''}</a>`).join('')}</div>`; }
+function nmDetail(it){   // 年表の詳細を札の中に（閉じる×・同じ年の一覧は外し、決議・直観力・分解のボタンは、その場で読める札にする）
+  return detailHTML(it).replace(/<button class="x" data-close[^>]*>×<\/button>/, '').replace(/<div class="same">[\s\S]*?<\/ul><\/div>/, '')
+    .replace(/class="pref rfa" data-n=/g, 'class="nmq rfa" data-k="p" data-n=').replace(/class="bref rfa" data-n=/g, 'class="nmq rfa" data-k="b" data-n=').replace(/class="rfa ckgo" data-c=/g, 'class="nmq rfa" data-k="c" data-n=');
+}
+function nmCardFill(it){ if (it.s !== '・'){ try { wikiOne(it).then(() => fillFig(it)); } catch(x){} } try { fillUimgs(); } catch(x){} }
+function nmCardItem(card, it, y){ if (!it) return; card.innerHTML = (y ? `<a class="nmyb">‹ ${y}年</a>` : '') + nmDetail(it); card.scrollTop = 0; nmCardFill(it); }
+
 function nmGo(w, key, i, orig){
   NMBACK = [key, i, orig]; NMRET = {t: 'graph', key, i, orig}; nmClose(); nmPill(); setHome(false); goTab('list');
   if (w.it) goWork(w.it.y, w.it.t);
