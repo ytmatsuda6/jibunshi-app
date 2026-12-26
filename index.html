@@ -1815,7 +1815,7 @@ async function flush(){
       const head = await headSha(), base = (await gh(`/git/commits/${head}`)).tree.sha;
       const remote = await readRemote(head), merged = Object.assign({}, remote, sent);
       const d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true));
-      const dels = Object.keys(sent).filter(id => sent[id].v === 'del'), used = new Set(), extra = []; let cs = null;
+      const dels = Object.keys(sent).filter(id => sent[id].v === 'del'), used = new Set(), extra = []; let cs = null, idxNew = null;
       if (dels.length) JSON.parse(await gh(`/contents/chokkan_data.json?ref=${head}`, {}, true)).entries.forEach(e => (e.works || []).forEach(w => used.add(w.year + '|' + w.text)));
       const n = await applyTo(d, merged, sent, used);
       if (n.gone.length){   // 消した作品の画像の候補も片づける
@@ -1823,6 +1823,9 @@ async function flush(){
         if (g.length){ const have = new Set((await gh(`/git/trees/${head}:images/cand`)).tree.map(x => 'images/cand/' + x.path));
           g.forEach(id => { cs[id].f.forEach(f => { if (have.has(f)) extra.push({path: f, mode: '100644', type: 'blob', sha: null}); }); delete cs[id]; });
           extra.push({path: CPATH, mode: '100644', type: 'blob', content: JSON.stringify(cs, null, 1)}); }
+        const ix = await readIdx(head), gi = n.gone.filter(id => ix[id]);   // 添付してあった画像も片づける
+        if (gi.length){ gi.forEach(id => { extra.push({path: ix[id].file, mode: '100644', type: 'blob', sha: null}); delete ix[id]; });
+          extra.push({path: IPATH, mode: '100644', type: 'blob', content: JSON.stringify(ix, null, 1)}); idxNew = ix; }
       }
       const blob = async c => (await gh('/git/blobs', {method: 'POST', body: JSON.stringify({content: c, encoding: 'utf-8'})})).sha;
       const b1 = await blob(JSON.stringify(merged, null, 1)), b2 = await blob(JSON.stringify(d, null, 1));
@@ -1833,6 +1836,7 @@ async function flush(){
       try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: c, force: false})}); }
       catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }   // ほかの端末と同時：取り直してもう一度
       if (cs){ CAND = cs; store.set('jcand', JSON.stringify(CAND)); }
+      if (idxNew){ UIMG = idxNew; store.set('jimg-idx', JSON.stringify(UIMG)); }
       REMOTE = merged; store.set('jsel-remote', JSON.stringify(REMOTE));
       Object.keys(sent).forEach(id => { if (JSON.stringify(PEND[id]) === JSON.stringify(sent[id])) delete PEND[id]; });
       store.set('jsel-pend', JSON.stringify(PEND)); Object.keys(sent).forEach(dSelSync);
@@ -1971,7 +1975,7 @@ function swHTML(it){
   const fill = delFill(it);
   if (delWait(it.id)) return `<div class="srow del"><div><div class="st"><span class="sy">${it.s}</span>${esc(it.t)}</div><div class="sm"><span class="lk">${PEND[it.id] ? `年表から削除します${tok() ? '（送信待ち）' : '（端末の接続をすると反映）'}` : '削除済み・補完待ち'}</span>${fill || !PEND[it.id] ? `<span>${esc(fill || (REMOTE[it.id] || {}).wait)}を補います</span>` : ''}</div></div>
     <div class="ibox"><button class="ipick" data-undel="${it.id}">元に戻す</button></div></div>`;
-  if (uHas(it) || uBusy[it.id] || (CP[it.id] && CP[it.id].k >= 0)) return imgRowHTML(it);
+  if (uBusy[it.id] || (CP[it.id] && CP[it.id].k >= 0)) return imgRowHTML(it);   // 添付済みの行も、左へなぞると削除できる（2026-12-26）
   const no = delWhy(it), op = swOpen === it.id;
   return `<div class="sw${no ? ' no' : ''}${op ? ' open' : ''}" data-sw="${it.id}">${no ? `<div class="sdel no">${esc(no)}</div>` : `<button class="sdel" data-sdel="${it.id}"${op ? '' : ' tabindex="-1"'}>年表から<br>削除${fill ? `<small>（あとで補完）<br>${esc(fill)}</small>` : ''}</button>`}${imgRowHTML(it)}</div>`;
 }
