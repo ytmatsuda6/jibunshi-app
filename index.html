@@ -1076,7 +1076,7 @@ function onPick(e){
 }
 list.addEventListener('click', onPick); $('#side').addEventListener('click', onPick); $('#sheet').addEventListener('click', onPick);
 $('#scrim').addEventListener('click', hide);
-// 詳細を左右になぞると前後の項目へ（左へなぞる＝次、右へなぞる＝前）。年表はいま出ている並び（絞り込み・並べ方のとおり）、くじは札の順
+// 詳細を左右になぞると前後の項目へ（右へなぞる＝次、左へなぞる＝前。上の「1433 — 2026」と同じ向き）。年表はいま出ている並び（絞り込み・並べ方のとおり）、くじは札の順
 let SWX = false;   // 横になぞっている間（シートを下へなぞって閉じる動きを止める）
 function navTo(box, d, go){   // d＝1 次・-1 前。go が無ければ、行けるかだけを返す
   if (box.id === 'view-home'){ if (d < 0 && KUJI.pos <= 0) return false; if (go) kujiShow(d); return true; }
@@ -1122,13 +1122,13 @@ function navNk(nk, d, go){
     const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
     if (!mode){ if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; if (Math.abs(mx) <= Math.abs(my) * 1.2){ x0 = null; return; } mode = 'h'; SWX = true; }
     if (e.cancelable) e.preventDefault();
-    dx = mx; put(navTo(box, dx < 0 ? 1 : -1) ? dx : dx * .25);   // 端の項目では重くする
+    dx = mx; put(navTo(box, dx > 0 ? 1 : -1) ? dx : dx * .25);   // 端の項目では重くする
   }, {passive: false, capture: true});
   const end = e => { if (x0 === null) return; const h = mode; x0 = null; mode = ''; if (!h) return; setTimeout(() => { SWX = false; }, 0);
-    const d = dx < 0 ? 1 : -1, fast = Date.now() - t0 < 260 && Math.abs(dx) > 28;
+    const d = dx > 0 ? 1 : -1, fast = Date.now() - t0 < 260 && Math.abs(dx) > 28;
     if (e.type === 'touchcancel' || !(Math.abs(dx) > 64 || fast) || !navTo(box, d)){ back(); return; }
     navTo(box, d, true); put(0);
-    parts().forEach(p => p.animate([{transform: `translateX(${d * 90}px)`, opacity: .2}, {transform: 'none', opacity: 1}], {duration: 200, easing: 'ease-out'})); };
+    parts().forEach(p => p.animate([{transform: `translateX(${-d * 90}px)`, opacity: .2}, {transform: 'none', opacity: 1}], {duration: 200, easing: 'ease-out'})); };
   box.addEventListener('touchend', end, {capture: true}); box.addEventListener('touchcancel', end, {capture: true});
 });
 // シートを下へなぞって閉じる
