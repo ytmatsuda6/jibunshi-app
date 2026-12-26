@@ -131,8 +131,12 @@ body:has(#nm.on) #nmback{display:none}
 #nm .nmd.ed text{opacity:0}
 #nm .nms{position:absolute;left:12px;top:38px;z-index:2;font-size:10px;color:var(--gray);pointer-events:none}
 #nm .nmr b,#nm .nmk b{font-weight:inherit}
-#nm .intro .nme,#nm .intro .nmd.late{animation:nmfade 1.1s ease-out both}
-#nm .intro .nmd.fly ellipse{animation:nmfade .9s ease-out .25s both}
+#nm .intro .nme,#nm .intro .nmf,#nm .intro .nmd.late{animation:nmfade 1.5s ease-out .2s both}
+#nm .nmgh{fill:var(--ink);font-weight:700;pointer-events:none;animation:nmghost 1.4s ease-in-out both}
+@keyframes nmghost{0%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+#nm .intro .nmd.fly ellipse{animation:nmfade 1.1s ease-out .55s both}
+#nm .nmp{display:inline-block;transition:transform .24s cubic-bezier(.3,1.5,.6,1)}
+#nm .nmp.nmgrow{transform:scale(1.18)}
 #nm .nmd{will-change:transform}
 @keyframes nmfade{from{opacity:0}to{opacity:1}}
 #nm .nmt{position:absolute;right:8px;top:6px;z-index:2;display:flex;gap:6px}
@@ -3144,7 +3148,7 @@ async function nmJikai(m){
   els.forEach(x => { const c = NMJK.chars && NMJK.chars[x.dataset.c]; if (!c) return;
     x.innerHTML = `<details><summary>字解　${esc(NMJK.src)}　${esc(c.page)}</summary><p class="nmjh">${esc(c.head)}</p><p><b>解説</b>　${esc(c.kaisetsu)}</p><p><b>用例</b>　${esc(c.yourei)}</p><p class="nmjn">写真からの文字起こし（自分用・非公開）</p></details>`; });
 }
-let nmTT = {k: '', t: 0};
+let nmTT = {k: '', t: 0}, nmTH = 0;
 function nmClick(e){
   if (e.target.closest('.nmx')) return nmClose();
   const q = e.target.closest('.nmq'); if (q){ e.preventDefault(); e.stopPropagation(); return nmPeek(q.dataset.k, q.dataset.n); }   // 参照先は札で読む
@@ -3157,10 +3161,14 @@ function nmClick(e){
   const t = e.target.closest('[data-t]'); if (t){
     // 1回押す＝格納された名字・名前を出す／しまう。ダブルタップ＝図が開く
     const now = Date.now(), dbl = nmTT.k === t.dataset.t && now - nmTT.t < 350; nmTT = dbl ? {k: '', t: 0} : {k: t.dataset.t, t: now};
-    if (!dbl){ t.closest('.nmc').classList.toggle('open'); return; }
-    t.closest('.nmc').classList.add('open');   // T＝名字の図、Y＝名前の図。並んでいた文字は、その図にある語なら囲みへ飛んでいく（名字の図へは勇・真も、名前の図へは竹・内も）
-    NMFLY = [...$('#nm').querySelectorAll('.nmp')].map(p => { const r = p.getBoundingClientRect(); return r.width ? {t: p.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2} : null; }).filter(Boolean);
-    return nmStep(2, t.dataset.t); }
+    const col = t.closest('.nmc');
+    if (!dbl){ clearTimeout(nmTH); if (col.classList.contains('open')) nmTH = setTimeout(() => col.classList.remove('open'), 360); else col.classList.add('open'); return; }   // しまうのは、2回目が来ないと分かってから
+    clearTimeout(nmTH); col.classList.add('open');   // T＝名字の図、Y＝名前の図。並んでいた文字は、少し大きくなってから、その図にある語なら囲みへ粘るように動いていく
+    const ps = [...$('#nm').querySelectorAll('.nmp')]; ps.forEach(p => p.classList.add('nmgrow'));
+    setTimeout(() => { if (!$('#nm.on .nmw')) return;
+      NMFLY = ps.map(p => { const r = p.getBoundingClientRect(); return r.width ? {t: p.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2, fs: parseFloat(getComputedStyle(p).fontSize) * 1.18} : null; }).filter(Boolean);
+      nmStep(2, t.dataset.t); }, 240);
+    return; }
   const g = e.target.closest('[data-m]'); if (g) return nmMean(g);   // 名字・名前のローマ字か漢字を押す＝それだけを残して意味を出す（もう一度で戻る）
 }
 // 名の図は、すべての端末で共通のデータベース（非公開リポジトリの nm/graphs.json）に置く。{sei: {n, e, at}, mei: …}
@@ -3243,7 +3251,7 @@ function nmGraph(key, opt = {}){
   layout();
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, out3 = t => 1 - Math.pow(1 - t, 3);
   function draw(){
-    N.forEach(n => n.el.setAttribute('transform', `translate(${n.x.toFixed(2)} ${n.y.toFixed(2)})`));
+    N.forEach(n => n.el.setAttribute('transform', `translate(${n.x.toFixed(2)} ${n.y.toFixed(2)})${n.k && n.k !== 1 ? ' scale(' + n.k.toFixed(3) + ')' : ''}`));
     E.forEach(e => { let bx = e.b.x, by = e.b.y;
       if (e.from && e.k < 1){ const f = ease(e.k); bx = e.from.x + (bx - e.from.x) * f; by = e.from.y + (by - e.from.y) * f; }
       e.el.setAttribute('x1', e.a.x.toFixed(2)); e.el.setAttribute('y1', e.a.y.toFixed(2)); e.el.setAttribute('x2', bx.toFixed(2)); e.el.setAttribute('y2', by.toFixed(2)); });
@@ -3258,14 +3266,23 @@ function nmGraph(key, opt = {}){
   // 名字・名前を押したときは、並んでいた文字が、その場所から図の位置へ動いていく（時間で決めた動き。ほかの囲みと線はそのあいだに現れる）
   const fly = NMFLY; NMFLY = [];
   if (fly.length){ const b = svg.getBoundingClientRect(), t0 = performance.now(); let k = 0;
-    fly.forEach(f => { const n = N.find(o => o.t === f.t && !o.fly); if (!n) return; const [ex, ey] = toS(n.mx, n.my);
-      n.fly = {sx: f.x - b.left, sy: f.y - b.top, ex, ey, t0: t0 + 60 * k++, d: 950}; n.x = n.fly.sx; n.y = n.fly.sy; n.el.classList.add('fly'); });
+    fly.forEach(f => { const n = N.find(o => o.t === f.t && !o.fly);
+      if (!n){ const g = document.createElementNS(NS, 'text'); g.textContent = f.t; g.setAttribute('class', 'nmgh'); g.setAttribute('x', f.x - b.left); g.setAttribute('y', f.y - b.top);   // 図に無い字は、その場で大きさを保ったまま、ゆっくり薄れる
+        g.setAttribute('text-anchor', 'middle'); g.setAttribute('dominant-baseline', 'central'); g.style.fontSize = (f.fs || 14) + 'px'; svg.appendChild(g); setTimeout(() => g.remove(), 1500); return; }
+      const [ex, ey] = toS(n.mx, n.my);
+      // 粘る動き：少し弧を描きながら、ゆっくり出てゆっくり着く。大きさは並んでいた文字の大きさから、少し遅れて図の大きさへ縮む
+      const dx = ex - (f.x - b.left), dy = ey - (f.y - b.top), sg = k % 2 ? 1 : -1;
+      n.fly = {sx: f.x - b.left, sy: f.y - b.top, ex, ey, cx: (f.x - b.left + ex) / 2 - dy * 0.16 * sg, cy: (f.y - b.top + ey) / 2 + dx * 0.16 * sg, k0: (f.fs || 14) / 14, t0: t0 + 70 * k++, d: 1450};
+      n.x = n.fly.sx; n.y = n.fly.sy; n.k = n.fly.k0; n.el.classList.add('fly'); });
     if (k){ svg.classList.add('intro'); N.forEach(n => { if (!n.fly) n.el.classList.add('late'); }); } }
   let drag = null, raf = 0, edit = null, dirty = false;
   function tick(t){
     let busy = false;
-    N.forEach(n => { const f = n.fly; if (!f) return; const p = Math.max(0, Math.min(1, (t - f.t0) / f.d)), q = out3(p);
-      n.x = f.sx + (f.ex - f.sx) * q; n.y = f.sy + (f.ey - f.sy) * q; if (p >= 1){ n.fly = null; n.el.classList.remove('fly'); } else busy = true; });
+    const sm = u => u * u * u * (u * (u * 6 - 15) + 10);   // ゆっくり出て、ゆっくり着く
+    N.forEach(n => { const f = n.fly; if (!f) return; const p = Math.max(0, Math.min(1, (t - f.t0) / f.d)), q = sm(p), w = 1 - q;
+      n.x = w * w * f.sx + 2 * w * q * f.cx + q * q * f.ex; n.y = w * w * f.sy + 2 * w * q * f.cy + q * q * f.ey;
+      n.k = f.k0 + (1 - f.k0) * sm(Math.max(0, Math.min(1, p * 1.25 - 0.25)));
+      if (p >= 1){ n.fly = null; n.k = 1; n.el.classList.remove('fly'); } else busy = true; });
     E.forEach(e => { if (e.from && e.k < 1){ e.k = Math.min(1, e.k + 16 / 520); busy = true; if (e.k >= 1) e.from = null; } });
     draw(); dirty = false; raf = busy ? requestAnimationFrame(tick) : 0;
   }
