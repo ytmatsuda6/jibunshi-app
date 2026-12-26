@@ -216,7 +216,10 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 .tlk{position:absolute;right:10px;top:0;height:44px;display:flex;align-items:center;gap:2px;font-size:12px;color:#8a857d;letter-spacing:.02em}
 .tlk b{font-weight:700;padding:5px 5px;border:1px solid transparent;cursor:pointer}
 .tlk b[aria-pressed=true]{color:var(--ink);background:#fff}
-.tlk i{font-style:normal;color:#5a5650}
+.tlk i{font-style:normal;color:#8a857d;display:flex;align-items:center}
+.arw{width:14px;height:7px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.rfh{display:flex;align-items:center;gap:3px}.rfh .arw{width:13px}
+.rfl .rfs{display:flex;align-items:center}
 .tcen[data-f]:not([data-f=""])::after{content:attr(data-f);position:absolute;left:50%;top:12px;font-size:11px;color:#bdb8b0;font-variant-numeric:tabular-nums}
 .bubble.at{padding:2px 4px;line-height:1;--a:22%;background:color-mix(in srgb,var(--acc) var(--a),#fff);color:var(--acc);transition:opacity .15s,background-color 1s ease,color 1s ease;text-align:left;white-space:nowrap;width:auto;height:auto}
 .bubble.at[data-lv="1"]{--a:42%}
@@ -673,7 +676,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <main>
   <section id="view-home"><div class="scroll" id="home"></div></section>
   <section class="view on" id="view-list">
-    <div class="tcen" id="tcen"><div class="tcl" id="tcl"></div><div class="tlk" id="tlk" aria-label="決議・直観力・分解で絞り込む"><b data-k="p" role="button" aria-pressed="false">決議</b><i>→</i><b data-k="c" role="button" aria-pressed="false">直観力</b><i>↔︎</i><b data-k="b" role="button" aria-pressed="false">分解</b></div><div class="tcr" id="tcr"></div><div class="tsb"><i id="tbar"></i></div></div>
+    <div class="tcen" id="tcen"><div class="tcl" id="tcl"></div><div class="tlk" id="tlk" aria-label="決議・直観力・分解で絞り込む"><b data-k="p" role="button" aria-pressed="false">決議</b><i aria-label="→"><svg class="arw" viewBox="0 0 16 8" aria-hidden="true"><path d="M1 4h14M11.5 1 15 4l-3.5 3"/></svg></i><b data-k="c" role="button" aria-pressed="false">直観力</b><i aria-label="↔"><svg class="arw" viewBox="0 0 16 8" aria-hidden="true"><path d="M1 4h14M4.5 1 1 4l3.5 3M11.5 1 15 4l-3.5 3"/></svg></i><b data-k="b" role="button" aria-pressed="false">分解</b></div><div class="tcr" id="tcr"></div><div class="tsb"><i id="tbar"></i></div></div>
     <div class="scroll" id="list"></div>
     <div class="empty" id="empty">当てはまる項目がありません<br><button class="chip" id="reset" style="margin-top:12px">絞り込みと検索を解除</button></div>
     <div class="rail" id="rail" aria-label="世紀へ移動"></div>
@@ -1244,11 +1247,13 @@ function rfParse(s){ const [p, b] = (s || '').split('|'); const f = x => x ? x.s
 function rfMerge(L){ const p = new Set(), b = new Set(); L.forEach(r => { if (r){ r.p.forEach(n => p.add(n)); r.b.forEach(n => b.add(n)); } }); return {p: [...p].sort((x, y) => x - y), b: [...b].sort((x, y) => x - y)}; }
 function rfHTML(r, h = '決議・分解'){ if (!r || !(r.p.length || r.b.length)) return '';
   return `<div class="dsec"><h4>${h}</h4><div class="rfl">${r.p.map(n => `<a class="pref rfa" data-n="${n}">決議＊${n}</a>`).join('')}${r.b.map(n => `<a class="bref rfa" data-n="${n}">分解＊${n}</a>`).join('')}</div></div>`; }
+// 矢印は文字（→ ↔︎）だと字体によって下へずれるので、線で描く
+const ARW_R = '<svg class="arw" viewBox="0 0 16 8" aria-hidden="true"><path d="M1 4h14M11.5 1 15 4l-3.5 3"/></svg>', ARW_LR = '<svg class="arw" viewBox="0 0 16 8" aria-hidden="true"><path d="M1 4h14M4.5 1 1 4l3.5 3M11.5 1 15 4l-3.5 3"/></svg>';
 // 決議・直観力・分解へのボタンを1つの帯にまとめる（決議→直観力↔︎分解の順）。ck は「C12・C40」の形
 function linkBand(r, ck){ r = r || {p: [], b: []}; const cs = (ck || '').split('・').filter(Boolean);
   const g = [r.p.map(n => `<a class="pref rfa" data-n="${n}">決議＊${n}</a>`), cs.map(c => `<a class="rfa ckgo" data-c="${c.slice(1)}">直観力 ${esc(c)}</a>`), r.b.map(n => `<a class="bref rfa" data-n="${n}">分解＊${n}</a>`)];
-  let h = '', prev = -1; g.forEach((x, k) => { if (!x.length) return; if (prev >= 0) h += `<span class="rfs">${k === 2 && prev === 1 ? '↔︎' : '→'}</span>`; h += x.join(''); prev = k; });
-  return h ? `<div class="dsec"><h4>決議→直観力↔︎分解</h4><div class="rfl">${h}</div></div>` : ''; }
+  let h = '', prev = -1; g.forEach((x, k) => { if (!x.length) return; if (prev >= 0) h += `<span class="rfs">${k === 2 && prev === 1 ? ARW_LR : ARW_R}</span>`; h += x.join(''); prev = k; });
+  return h ? `<div class="dsec"><h4 class="rfh">決議${ARW_R}直観力${ARW_LR}分解</h4><div class="rfl">${h}</div></div>` : ''; }
 // 直観力で使った作品から、その回へ（年表・千夜千冊の詳細に置く）。ck は「C12・C40」の形
 function ckHTML(ck){ const cs = (ck || '').split('・').filter(Boolean); if (!cs.length) return '';
   return `<div class="dsec"><h4>直観力（この作品を使った回）</h4><div class="rfl">${cs.map(c => `<a class="rfa ckgo" data-c="${c.slice(1)}">直観力 ${esc(c)}</a>`).join('')}</div></div>`; }
