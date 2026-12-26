@@ -881,7 +881,13 @@ const lgdMark = () => document.querySelectorAll('#lgd [data-f]').forEach(b => b.
 $('#lsort').addEventListener('click', e => {
   const b = e.target.closest('[data-ly],[data-lw]'); if (!b) return;
   if (b.dataset.ly){ LY = b.dataset.ly; store.set('jly', LY); } else { LW = b.dataset.lw; store.set('jlw', LW); }
-  build(); apply(); requestAnimationFrame(() => { const y = $('#list .yr:not(.hid)'); lset(y ? yStart(y) : 0); railCur(); });   // 並べ替えたら、いちばん先の年の頭へ
+  const y0 = b.dataset.lw ? railYearEl() : null, p0 = lpos(), off = y0 ? p0 - yTop(y0) : 0;
+  build(); apply();
+  if (b.dataset.lw){   // 年の中の並べ替えは年の並びが変わらないので、見ていた年の位置のまま
+    const back = () => { const y = y0 && $('#y' + y0.dataset.y); lset(y ? yTop(y) + off : p0); railCur(); };
+    back(); requestAnimationFrame(back); return;
+  }
+  requestAnimationFrame(() => { const y = $('#list .yr:not(.hid)'); lset(y ? yStart(y) : 0); railCur(); });   // 年の順を変えたら、いちばん先の年の頭へ
 });
 let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 120); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
