@@ -561,6 +561,7 @@ body.srch .search{animation:sdrop .22s ease-out}
 .wlink{color:var(--img);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
 .bref,.bopen,.pref{color:var(--link);text-decoration:none;cursor:pointer}
 .rfl{display:flex;flex-wrap:wrap;gap:6px}
+.rfl{align-items:center}.rfl .rfs{color:var(--gray);font-size:13px;padding:0 1px}
 .rfl .rfa{font-size:13px;border:1px solid var(--line);background:#fff;padding:5px 10px;color:var(--link)}
 
 /* ---------- つまみ（スマホ・iPad で長いページを上下にドラッグ） ---------- */
@@ -1053,8 +1054,7 @@ function detailHTML(it){
       ${ev ? `<div class="dwk" style="font-size:19px">${esc(it.t)}</div>`
            : `${it.au ? `<div class="dau">${esc(it.au)}</div>` : ''}<div class="dwk">${esc(it.wk)}${it.st ? `<span class="star"> ${it.st}</span>` : ''}</div>`}
       ${notes.map(n => `<p class="dnote">${esc(n)}</p>`).join('')}
-      ${ckHTML(it.ck)}
-      ${rfHTML(it.rf)}
+      ${linkBand(it.rf, it.ck)}
       ${dSelHTML(it)}
       ${dUrlHTML(it)}
       ${!ev && uHas(it) ? `<figure class="wimg uimg" data-uid="${it.id}" data-for="${it.id}"><figcaption>添付画像を読み込んでいます…</figcaption></figure>` : ''}
@@ -1232,6 +1232,11 @@ function rfParse(s){ const [p, b] = (s || '').split('|'); const f = x => x ? x.s
 function rfMerge(L){ const p = new Set(), b = new Set(); L.forEach(r => { if (r){ r.p.forEach(n => p.add(n)); r.b.forEach(n => b.add(n)); } }); return {p: [...p].sort((x, y) => x - y), b: [...b].sort((x, y) => x - y)}; }
 function rfHTML(r, h = '決議・分解'){ if (!r || !(r.p.length || r.b.length)) return '';
   return `<div class="dsec"><h4>${h}</h4><div class="rfl">${r.p.map(n => `<a class="pref rfa" data-n="${n}">決議＊${n}</a>`).join('')}${r.b.map(n => `<a class="bref rfa" data-n="${n}">分解＊${n}</a>`).join('')}</div></div>`; }
+// 決議・直観力・分解へのボタンを1つの帯にまとめる（決議→直観力↔︎分解の順）。ck は「C12・C40」の形
+function linkBand(r, ck){ r = r || {p: [], b: []}; const cs = (ck || '').split('・').filter(Boolean);
+  const g = [r.p.map(n => `<a class="pref rfa" data-n="${n}">決議＊${n}</a>`), cs.map(c => `<a class="rfa ckgo" data-c="${c.slice(1)}">直観力 ${esc(c)}</a>`), r.b.map(n => `<a class="bref rfa" data-n="${n}">分解＊${n}</a>`)];
+  let h = '', prev = -1; g.forEach((x, k) => { if (!x.length) return; if (prev >= 0) h += `<span class="rfs">${k === 2 && prev === 1 ? '↔︎' : '→'}</span>`; h += x.join(''); prev = k; });
+  return h ? `<div class="dsec"><h4>決議→直観力↔︎分解</h4><div class="rfl">${h}</div></div>` : ''; }
 // 直観力で使った作品から、その回へ（年表・千夜千冊の詳細に置く）。ck は「C12・C40」の形
 function ckHTML(ck){ const cs = (ck || '').split('・').filter(Boolean); if (!cs.length) return '';
   return `<div class="dsec"><h4>直観力（この作品を使った回）</h4><div class="rfl">${cs.map(c => `<a class="rfa ckgo" data-c="${c.slice(1)}">直観力 ${esc(c)}</a>`).join('')}</div></div>`; }
@@ -1602,7 +1607,7 @@ function chokDetail(e){
       ${e.geo ? `<div class="dsec"><h4>幾何学</h4><div class="geo"><img src="kikagaku/c${String(e.c).padStart(3, '0')}.svg" alt="C${e.c} の幾何学" loading="lazy">${e.geo[0].map(f => `<p class="fm${f.startsWith('赤') ? ' r' : ''}">${esc(f)}</p>`).join('')}<div class="why">${esc(e.geo[1])}</div></div></div>` : ''}
       ${QUOTES.filter(q => q.w === 'C' + e.c).map(quoteHTML).join('')}
       ${e.rel.length ? `<div class="dsec"><h4>連関</h4><div class="kchips">${e.rel.map(k => `<span class="kchip" data-k="${esc(k)}">${esc(k)}${kws.has(k) ? '' : '（未記録）'}</span>`).join('')}</div></div>` : ''}
-      ${rfHTML(rfMerge(e.works.map(w => (ITEMS.find(it => it.y === w[1] && it.t === w[2]) || {}).rf)), '決議・分解（選んだ作品が出てくる注）')}
+      ${linkBand(rfMerge(e.works.map(w => (ITEMS.find(it => it.y === w[1] && it.t === w[2]) || {}).rf)))}
       <div class="dsec"><h4>選んだ作品</h4>${e.works.map(w => `<div class="wrow" data-y="${w[1]}" data-t="${esc(w[2])}"><span class="s">${w[0]}</span><span class="y">${w[1]}</span><span>${esc(w[2])}</span></div>`).join('')}</div>
       ${e.tl.length ? `<div class="dsec"><h4>軸にした年表の出来事</h4>${e.tl.map(t => `<div class="wrow" data-y="${t[0]}" data-t="${esc(t[1])}"><span class="s">・</span><span class="y">${t[0]}</span><span>${esc(t[1])}</span></div>`).join('')}</div>` : ''}
       ${e.news.length || e.sum ? `<div class="dsec"><h4>時事</h4>${e.sum ? `<p><b>${esc(e.sum)}</b></p>` : ''}${e.news.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
@@ -2409,10 +2414,9 @@ function bkDetail(n){
     <div style="font-size:14px;margin-top:4px">${esc(n.author)}${n.translator ? `（訳：${esc(n.translator)}）` : ''}</div>
     <div style="font-size:13px;color:var(--gray);margin-top:4px">初版 ${esc(n.first || '')}${n.first_note ? `｜${esc(n.first_note)}` : ''}</div>
     <p style="margin-top:10px"><a href="${esc(n.url)}" target="_blank" rel="noopener" style="color:var(--link)">千夜千冊 ${n.no}夜を開く →</a></p>
-    ${(w => w ? ckHTML(w.ck) : '')(nightWork(n))}
     ${(() => { const w = nightWork(n), r = rfMerge([w && w.rf]), re_ = new RegExp('(^|[^0-9])' + n.no + '夜');
       ((BK.phil || {}).heads || []).forEach(([, ps]) => ps.forEach(t => { const m = t.match(/^＊(\d+)｜/); if (m && re_.test(t) && !r.b.includes(+m[1])) r.b.push(+m[1]); }));
-      r.b = r.b.filter(x => x !== n.note).sort((x, y) => x - y); return rfHTML(r, 'ほかの決議・分解'); })()}
+      r.b = r.b.filter(x => x !== n.note).sort((x, y) => x - y); return linkBand(r, w && w.ck); })()}
     <div class="dsec"><h4>要旨（自分の言葉で）</h4><p>${workLinks(esc(n.summary))}</p></div>
     <div class="dsec"><h4>分解の思考 ${nt}</h4><p>${workLinks(esc(n.thought))}</p></div>
     <div class="dsec"><h4>格言と擬きの出所</h4><ul class="bml">${mx}</ul></div>
