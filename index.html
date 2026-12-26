@@ -888,7 +888,7 @@ let SELB = null;
 function selCnt(){ const rs = sRows('img'), n = rs.filter(it => sDone('img', it)).length, a = $('#selcnt'), b = $('#scnt');
   if (a) a.textContent = rs.length - n ? `未添付 ${rs.length - n}件 ›` : '開く ›'; if (b) b.textContent = `${n}/${rs.length}`;
   // 未添付の作品が無いときは、凡例の「＋ 画像添付」を押せなくする（☆と同じ。端末の接続はこの中なので、未接続の端末では開ける）
-  document.querySelectorAll('#lgd [data-go="sel"]').forEach(e => { const off = !(rs.length - n) && !!tok();   // 端末の接続がまだなら、接続のために開けるまま e.classList.toggle('off', off); e.setAttribute('aria-disabled', off); if (e.tagName === 'BUTTON') e.disabled = off; }); }
+  document.querySelectorAll('#lgd [data-go="sel"]').forEach(e => { const off = !(rs.length - n) && !!tok();   /* 端末の接続がまだなら、接続のために開けるまま */ e.classList.toggle('off', off); e.setAttribute('aria-disabled', off); if (e.tagName === 'BUTTON') e.disabled = off; }); }
 const selOpen = e => { if (!e.target.closest('[data-go="sel"]') || e.target.closest('.off') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); goTab('sel'); };
 $('#lgd').addEventListener('click', selOpen); $('#lgd').addEventListener('keydown', selOpen);
 $('#sback').addEventListener('click', () => goTab('list'));
