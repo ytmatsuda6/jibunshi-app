@@ -2551,10 +2551,14 @@ function showSugg(inp){
   sgFor = inp;
   sgBox.innerHTML = `<div class="sgh">候補（くじ）<button class="sgr" data-sgr aria-label="引き直す">↻ 引き直す</button></div>` +
     words.map(w => `<button class="sgw" data-sgw="${esc(w)}">${esc(w)}</button>`).join('');
-  const r = (inp.closest('.search') || inp).getBoundingClientRect();
-  sgBox.style.left = r.left + 'px'; sgBox.style.top = (r.bottom + 4) + 'px'; sgBox.style.width = r.width + 'px';
+  sgPlace(); sgAt = Date.now();
   sgBox.classList.add('on');
 }
+let sgAt = 0;
+function sgPlace(){ if (!sgBox || !sgFor) return; const r = (sgFor.closest('.search') || sgFor).getBoundingClientRect();
+  sgBox.style.left = r.left + 'px'; sgBox.style.top = (r.bottom + 4) + 'px'; sgBox.style.width = r.width + 'px'; }
+// 検索欄を出した直後は、欄が出た分の送り・キーボードが開くことによる大きさの変化で消さず、位置だけ合わせる
+const sgMove = () => { if (!sgBox || !sgBox.classList.contains('on')) return; if (Date.now() - sgAt < 900 || document.activeElement === sgFor) sgPlace(); else hideSugg(); };
 function hideSugg(){ if (sgBox) sgBox.classList.remove('on'); sgFor = null; }
 document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input[type=search]')) showSugg(e.target); });
 document.addEventListener('input', e => { if (e.target === sgFor) { if (e.target.value.trim()) hideSugg(); } else if (e.target.matches && e.target.matches('input[type=search]') && !e.target.value.trim() && document.activeElement === e.target) showSugg(e.target); });
@@ -2568,8 +2572,9 @@ document.addEventListener('click', e => {
   if (r && sgFor){ showSugg(sgFor); return; }
   if (w && sgFor){ const inp = sgFor; inp.value = w.dataset.sgw; hideSugg(); inp.dispatchEvent(new Event('input', {bubbles: true})); inp.blur(); }
 });
-window.addEventListener('resize', hideSugg);
-document.addEventListener('scroll', hideSugg, true);
+window.addEventListener('resize', sgMove);
+if (window.visualViewport) visualViewport.addEventListener('resize', sgMove);
+document.addEventListener('scroll', e => { if (sgFor && e.target && e.target.contains && e.target.contains(sgFor) && Date.now() - sgAt > 900) return hideSugg(); sgMove(); }, true);
 
 
 // ---------- 検索欄の「×」：入れた文字を消す（年表の欄はもとからある） ----------
