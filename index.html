@@ -113,7 +113,8 @@ body.home #view-home{display:flex}
 .tab{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;font-size:14px;padding:8px 0 9px;color:#9c978f;border-bottom:3px solid transparent;font-weight:600;transition:color .2s}
 .tab[aria-selected=true]{color:#fff}
 .tab.near{color:#fff}
-.tabind{position:absolute;bottom:0;left:0;height:3px;background:#fff;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
+/* 選んだタブの白い下線は、下の紙面の白とつながって太さが違って見えないように、ヘッダーの下端から5px上げ、どのタブでも黒地で囲む */
+.tabind{position:absolute;bottom:5px;left:0;height:3px;background:#fff;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
 .tabs.drag .tabind{transition:none}
 .view.on{animation:vin .22s ease-out}
 @keyframes vin{from{opacity:.35}to{opacity:1}}
