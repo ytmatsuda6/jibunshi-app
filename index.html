@@ -212,7 +212,12 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 #list:not(.gal):not(.tate) .yr>h3{top:0}
 .tsb{position:absolute;left:0;right:0;bottom:0;height:2px;background:#3a3733}
 .tsb i{position:absolute;top:0;width:40px;height:2px;background:#e6e1d8}
-.tcen[data-f]:not([data-f=""])::after{content:attr(data-f);position:absolute;right:12px;top:12px;font-size:11px;color:#bdb8b0;font-variant-numeric:tabular-nums}
+/* 世紀の帯の右端：決議→直観力↔︎分解。押すとその語から呼ばれた作品だけに絞る（いくつも選ぶと、すべてに呼ばれた作品） */
+.tlk{position:absolute;right:10px;top:0;height:44px;display:flex;align-items:center;gap:2px;font-size:12px;color:#8a857d;letter-spacing:.02em}
+.tlk b{font-weight:700;padding:5px 5px;border:1px solid transparent;cursor:pointer}
+.tlk b[aria-pressed=true]{color:var(--ink);background:#fff}
+.tlk i{font-style:normal;color:#5a5650}
+.tcen[data-f]:not([data-f=""])::after{content:attr(data-f);position:absolute;left:50%;top:12px;font-size:11px;color:#bdb8b0;font-variant-numeric:tabular-nums}
 .bubble.at{padding:2px 4px;line-height:1;--a:22%;background:color-mix(in srgb,var(--acc) var(--a),#fff);color:var(--acc);transition:opacity .15s,background-color 1s ease,color 1s ease;text-align:left;white-space:nowrap;width:auto;height:auto}
 .bubble.at[data-lv="1"]{--a:42%}
 .bubble.at[data-lv="2"]{--a:62%;color:#fff}
@@ -668,7 +673,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <main>
   <section id="view-home"><div class="scroll" id="home"></div></section>
   <section class="view on" id="view-list">
-    <div class="tcen" id="tcen"><div class="tcl" id="tcl"></div><div class="tcr" id="tcr"></div><div class="tsb"><i id="tbar"></i></div></div>
+    <div class="tcen" id="tcen"><div class="tcl" id="tcl"></div><div class="tlk" id="tlk" aria-label="決議・直観力・分解で絞り込む"><b data-k="p" role="button" aria-pressed="false">決議</b><i>→</i><b data-k="c" role="button" aria-pressed="false">直観力</b><i>↔︎</i><b data-k="b" role="button" aria-pressed="false">分解</b></div><div class="tcr" id="tcr"></div><div class="tsb"><i id="tbar"></i></div></div>
     <div class="scroll" id="list"></div>
     <div class="empty" id="empty">当てはまる項目がありません<br><button class="chip" id="reset" style="margin-top:12px">絞り込みと検索を解除</button></div>
     <div class="rail" id="rail" aria-label="世紀へ移動"></div>
@@ -843,7 +848,13 @@ function makeRep(){
   ITEMS.forEach(it => { if (it.gone) return; if (it.s === '・'){ if (!REPE[it.y]) REPE[it.y] = it; return; } const r = REP[it.y];
     if (!r || it.sc > r.sc || (it.sc === r.sc && it.st === '★' && r.st !== '★')) REP[it.y] = it; });
 }
+// 世紀の帯の右端の「決議→直観力↔︎分解」：押した語から呼ばれた作品だけを出す。いくつも選ぶと、そのすべてに呼ばれた作品。端末に覚える
+const RFF = new Set((store.get('jrff') || '').split('').filter(k => 'pcb'.includes(k)));
+function rffMark(){ document.querySelectorAll('#tlk b').forEach(b => b.setAttribute('aria-pressed', RFF.has(b.dataset.k))); }
+function rffToggle(k){ RFF.has(k) ? RFF.delete(k) : RFF.add(k); store.set('jrff', [...RFF].join('')); rffMark(); apply();
+  requestAnimationFrame(() => { const y = $('#list .yr:not(.hid)'); lset(y ? yStart(y) : 0); railCur(); }); }
 function apply(){
+  rffMark();
   if (F.has('画') && F.has('・')) F.delete('・');
   lgdMark();
   if (DIG) makeRep();
@@ -854,6 +865,7 @@ function apply(){
     let ok = (!syms.length || syms.includes(it.s)) && (!stars.length || stars.includes(it.st));
     if (ok && q) ok = it.key.includes(q);
     if (ok && F.has('画')) ok = it.s !== '・' && (!!wimg(it) || uHas(it));   // 画像：Wikipedia の画像か添付画像がある作品だけ
+    if (ok && RFF.size) ok = [...RFF].every(k => k === 'c' ? !!it.ck : !!(it.rf && it.rf[k].length));   // 世紀の帯の右端：決議・直観力・分解
     if (it.gone) ok = false;
     // いちばん縮めたとき：1年1作品（代表作）。「・歴史」を選んでいるときだけ、出来事も1年1件（その年の最初の出来事）
     if (ok && DIG && REP[it.y] !== it && !(F.has('・') && REPE[it.y] === it)) ok = false;
@@ -958,7 +970,7 @@ function tapBand(){
     pos = Math.max(0, Math.min(max, pos + (isTate() ? -1 : 1) * (e.clientX - lx) * f * max / Math.max(1, track))); lx = e.clientX; lset(pos);   // 横書きは右へなぞると下（先の年）へ、縦書きは左へなぞると先へ
     clearTimeout(bubT); bubbleAtYear(); bubble.dataset.lv = f >= 1 ? 0 : f >= 1/4 ? 1 : f >= 1/16 ? 2 : f >= 1/64 ? 3 : 4; $('#tcen').dataset.f = f < 1 ? '1/' + Math.round(1 / f) : '';   // 大きさは変えず、ゆっくりになるほど赤が濃くなる
   });
-  const end = e => { if (!mode){ const t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest('#tcr button'); if (b){ const el = $('#c' + b.dataset.c); if (el) lset(isTate() ? cStart(el) : cenTop(el)); } else tapBand(); }
+  const end = e => { if (!mode){ const t = document.elementFromPoint(e.clientX, e.clientY), k = t && t.closest('#tlk b'), b = t && t.closest('#tcr button'); if (k){ rffToggle(k.dataset.k); } else if (b){ const el = $('#c' + b.dataset.c); if (el) lset(isTate() ? cStart(el) : cenTop(el)); } else tapBand(); }
     mode = ''; T.dataset.f = ''; bubbleOff(); };
   T.addEventListener('pointerup', end); T.addEventListener('pointercancel', () => { mode = ''; T.dataset.f = ''; bubbleOff(); });
 })();
