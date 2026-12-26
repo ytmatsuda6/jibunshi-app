@@ -1969,12 +1969,12 @@ document.addEventListener('click', e => {
 });
 function imgRowHTML(it){
   const busy = uBusy[it.id], has = UIMG[it.id];
-  if (CAND[it.id] && !uHas(it)){   // 画像検索の冒頭の2枚から選ぶ
+  if (CAND[it.id] && !uHas(it)){   // 画像検索の冒頭の2〜3枚から選ぶ
     const c = CAND[it.id], pk = CP[it.id] ? CP[it.id].k : null;
     return `<div class="srow cand"><div><div class="st"><span class="sy">${it.s}</span>${it.au ? `<span class="au">${esc(it.au)}</span>` : ''}<a class="ti" href="${esc(imgUrl(it.t))}" target="_blank" rel="noopener">${esc(it.wk)}</a></div>
-      <div class="sm">${pk !== null ? '<span class="lk">送信待ち</span><span>・</span>もう一度押すと取り消し' : '画像検索の冒頭の2枚。年表に使うほうを選ぶ（選ばなかったほうは消す）'}</div></div>
-      <div class="cands">${c.f.map((f, k) => `<figure><div class="cim" data-cf="${esc(f)}"></div><button data-cpick="${it.id}" data-k="${k}" aria-pressed="${pk === k}">${k ? '右' : '左'}にする</button></figure>`).join('')}</div>
-      <button class="cnone" data-cpick="${it.id}" data-k="-1" aria-pressed="${pk === -1}">どちらも使わない（2枚とも消す）</button></div>`;
+      <div class="sm">${pk !== null ? '<span class="lk">送信待ち</span><span>・</span>もう一度押すと取り消し' : `画像検索の冒頭の${c.f.length}枚。年表に使う1枚を選ぶ（選ばなかったものは消す）`}</div></div>
+      <div class="cands">${c.f.map((f, k) => `<figure><div class="cim" data-cf="${esc(f)}"></div><button data-cpick="${it.id}" data-k="${k}" aria-pressed="${pk === k}">${c.f.length === 3 ? ['左', '中', '右'][k] : k ? '右' : '左'}にする</button></figure>`).join('')}</div>
+      <button class="cnone" data-cpick="${it.id}" data-k="-1" aria-pressed="${pk === -1}">${c.f.length > 2 ? 'どれも使わない（すべて消す）' : 'どちらも使わない（2枚とも消す）'}</button></div>`;
   }
   const body = (it.au ? `<a class="au" href="${esc(wikiUrl(it.u, it.au))}" target="_blank" rel="noopener">${esc(it.au)}</a>` : '') +
     `<a class="ti" href="${esc(imgUrl(it.t))}" target="_blank" rel="noopener">${esc(it.wk)}</a>`;
