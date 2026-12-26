@@ -76,7 +76,10 @@ body:not(.home):not(.over) .hrow .tabs{animation:tin .22s ease-out}
 #nm .nmmi p{margin:6px 0 0 3.4em;font-size:12px;line-height:1.8;color:var(--ink);text-align:justify}
 #nm .nmmx p{margin-left:0;color:var(--gray)}
 #nm .nmmx .nmmh b{width:auto}
-#nm .nmw:not(.only) .nmrow{margin:auto 0}
+#nm .nmw:not(.only) .nmrow{margin:calc(50dvh - 140px) 0 auto}
+#nm .nmw:not(.only) .nmc{width:min(40vw,240px)}
+#nm .nmw:not(.only) .nmrow{gap:min(6vw,40px)}
+#nm .nmc:not(.open) .nmr,#nm .nmc:not(.open) .nmk{display:none}
 #nm .nmrf{margin:6px 0 0 3.4em;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px}
 #nm .nmmx .nmrf{margin-left:0}
 #nm .nmrf a{color:var(--link);cursor:pointer;white-space:nowrap}
@@ -2973,9 +2976,8 @@ function nmOpen(){
 function nmClose(){ const el = $('#nm'); if (el) el.classList.remove('on'); NM = null; NMPK = []; const pk = el && el.querySelector('.nmpk'); if (pk) pk.remove(); }
 function nmStep(s, which){
   const el = $('#nm'); NM = null;
-  if (s === 0) el.innerHTML = `<div class="nmw"><div class="nmrow"><div class="nmc"><button class="nmi" data-t="sei">T</button></div><div class="nmc"><button class="nmi" data-t="mei">Y</button></div></div></div><button class="nmx" aria-label="閉じる">×</button>`;   // くじから開いたときは T・Y だけ
-  if (s === 1) el.innerHTML = `<div class="nmw"><div class="nmrow"><div class="nmc"><button class="nmi" data-t="sei">T</button><button class="nmr" data-m="take u chi"><b class="nmp">take</b><i></i><b class="nmp">u</b><i></i><b class="nmp">chi</b></button><button class="nmk" data-m="竹 内"><b class="nmp">竹</b><i></i><b class="nmp">内</b></button></div>
-    <div class="nmc"><button class="nmi" data-t="mei">Y</button><button class="nmr" data-m="yum a"><b class="nmp">yum</b><i></i><b class="nmp">a</b></button><button class="nmk" data-m="勇 真"><b class="nmp">勇</b><i></i><b class="nmp">真</b></button></div></div><div class="nmm"></div></div><button class="nmx" aria-label="閉じる">×</button>`;
+  if (s === 0 || s === 1) el.innerHTML = `<div class="nmw"><div class="nmrow"><div class="nmc${s ? ' open' : ''}"><button class="nmi" data-t="sei">T</button><button class="nmr" data-m="take u chi"><b class="nmp">take</b><i></i><b class="nmp">u</b><i></i><b class="nmp">chi</b></button><button class="nmk" data-m="竹 内"><b class="nmp">竹</b><i></i><b class="nmp">内</b></button></div>
+    <div class="nmc${s ? ' open' : ''}"><button class="nmi" data-t="mei">Y</button><button class="nmr" data-m="yum a"><b class="nmp">yum</b><i></i><b class="nmp">a</b></button><button class="nmk" data-m="勇 真"><b class="nmp">勇</b><i></i><b class="nmp">真</b></button></div></div><div class="nmm"></div></div><button class="nmx" aria-label="閉じる">×</button>`;
   if (s === 2) nmGraph(which);
 }
 // 名字・名前のローマ字（take u chi・yum a）か漢字（竹内・勇真）を押すと、それだけを残して、その語の意味が下に出る（もう一度押すと元に戻る）。T・Y を押すと図が開く
@@ -3117,7 +3119,8 @@ function nmClick(e){
   if (e.target.closest('.nmpk.on') && !e.target.closest('.nmpb')){ return nmPeekClose(); }   // 札の外（上の薄い所）を押すと閉じる
   if (e.target.closest('.nmm a.wlink, .nmpk a.wlink')){ nmLeave(); return; }   // 作品は年表へ（左下の「‹ 名」で戻る）
   if (e.target.closest('.nmb')) return nmStep(1);
-  const t = e.target.closest('[data-t]'); if (t){   // T＝名字の図、Y＝名前の図。並んでいた文字は、その図にある語なら囲みへ飛んでいく（名字の図へは勇・真も、名前の図へは竹・内も）
+  const t = e.target.closest('[data-t]'); if (t){
+    const col = t.closest('.nmc'); if (!col.classList.contains('open')){ col.classList.add('open'); return; }   // 1回目：格納された名字・名前が出る。2回目：図が開く   // T＝名字の図、Y＝名前の図。並んでいた文字は、その図にある語なら囲みへ飛んでいく（名字の図へは勇・真も、名前の図へは竹・内も）
     NMFLY = [...$('#nm').querySelectorAll('.nmp')].map(p => { const r = p.getBoundingClientRect(); return r.width ? {t: p.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2} : null; }).filter(Boolean);
     return nmStep(2, t.dataset.t); }
   const g = e.target.closest('[data-m]'); if (g) return nmMean(g);   // 名字・名前のローマ字か漢字を押す＝それだけを残して意味を出す（もう一度で戻る）
