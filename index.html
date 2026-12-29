@@ -648,6 +648,16 @@ body.srch .search{animation:sdrop .22s ease-out}
 .bcard .ba{font-size:calc(11px * var(--yz,1));color:var(--gray)}
 .bfig{margin:0 0 10px;float:right;width:96px;margin-left:12px}
 .bfig.big{float:none;width:140px;margin:0 0 12px}
+/* 夜の詳細：書影の横のダイアグラム（要旨→分解の思考） */
+.bktop{display:flex;flex-wrap:wrap;gap:0 14px;align-items:flex-start}
+.bktop .bfig.big{flex:none}
+.bkdg{flex:1 1 0;min-width:0;max-width:300px;margin:0 0 12px;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.bkdg svg{display:block;width:100%;height:auto;overflow:visible}
+.bkdg .rd{display:none}
+.bkdg.on{flex:1 0 100%;max-width:520px;cursor:zoom-out}
+.bkdg.on .rd{display:block;font-size:13px;line-height:1.7;margin-top:8px}
+.bkdg .rd b{display:inline-block;min-width:4.6em;font-size:11px;color:var(--gray)}
+@media (max-width:359px){.bktop .bfig.big,.bktop .bfig.big .cvadd{width:112px!important}}
 .bfig img{width:100%;display:block;background:var(--lg)}
 .bfig.none{display:none}
 .mxq{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
@@ -2510,6 +2520,69 @@ function bkCovFig(n){
   if (!hasCov(n) || busy) return `<figure class="bfig bcov big empty">${add}${er ? `<figcaption>${er}</figcaption>` : ''}</figure>`;
   return `<figure class="bfig bcov big${mine ? ' mine' : ''}" data-cvk="${k}">${coverImg(n, '')}${add}<figcaption>【引用】${esc(n.author)}『${esc(n.title)}』<span class="csrc">${cvSrc(n)}</span>${mine ? '<span class="csrc">押すと差し替え</span>' : ''}${er}${UIMG[k] && tok() ? `<button class="cvrm" data-irm="${k}">外す</button>` : ''}</figcaption></figure>`;
 }
+// 夜の詳細のダイアグラム：書影の横に、上＝要旨の構造、下＝分解の思考を描く。赤はその夜のかなめだけ。押すと大きくなり、図の読みが出る。
+// 中身は bunkai/nights.json の dg：{a: 要旨, b: 思考}。それぞれ f＝形、t＝語（/ で改行）、h＝赤くする語の番号（-1 なら無し）、c＝図の読み。形と語の長さの決まりは tools/export_app.py の DGF
+const DG = (() => {
+  const K = 'var(--ink)', R = 'var(--acc)', G = '#a8a39b', L = '#e9e7e3';
+  const T = (x, y, s, c = K, o = '') => { const a = String(s).split('/'), y0 = y - (a.length - 1) * 6 + 4;
+    return `<text text-anchor="middle" fill="${c}" ${o}>${a.map((w, i) => `<tspan x="${x}" y="${y0 + i * 12.5}">${esc(w)}</tspan>`).join('')}</text>`; };
+  const ln = (x1, y1, x2, y2, c = K, w = 1.2, o = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${o}/>`;
+  const ci = (x, y, r, f = '#fff', c = K, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${c}" stroke-width="1.2" ${o}/>`;
+  const re = (x, y, w, h, f = '#fff', c = K, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${c}" stroke-width="1.2" ${o}/>`;
+  const pa = (d, c = K, w = 1.2, o = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${o}/>`;
+  const hd = (x, y, a, c = K) => `<path d="M0 0L-7 -3.6L-7 3.6Z" fill="${c}" transform="translate(${x} ${y}) rotate(${a})"/>`;
+  const ar = (x1, y1, x2, y2, c = K) => { const a = Math.atan2(y2 - y1, x2 - x1); return ln(x1, y1, x2 - 5 * Math.cos(a), y2 - 5 * Math.sin(a), c) + hd(x2, y2, a * 180 / Math.PI, c); };
+  const DS = 'stroke-dasharray="3 3"', HALO = 'stroke="#fff" stroke-width="5" paint-order="stroke" stroke-linejoin="round"';
+  const pill = (x, y, s, hot) => { const w = s.length * 11 + 16; return re(x - w / 2, y - 10, w, 20, hot ? R : K, hot ? R : K) + T(x, y, s, '#fff'); };
+  const disc = (x, y, r, s, hot, solid) => ci(x, y, r, hot ? R : solid ? K : '#fff', hot ? R : K) + T(x, y, s, hot || solid ? '#fff' : K);
+  const sine = (y, a, ph, x0 = 6, x1 = 194) => { let d = ''; for (let x = x0; x <= x1; x += 2) d += (d ? 'L' : 'M') + x + ' ' + (y + a * Math.sin((x - 6) / 188 * 4 * Math.PI + ph)).toFixed(1); return d; };
+  return {   // どれも 幅200・高さ108 の中に描く
+    seq: (t, h) => { const n = t.length, w = 192 / n; let s = '';   // 流れ：段を下りていく
+      t.forEach((x, i) => { const y = 34 + i * 62 / (n - 1), x0 = 4 + i * w, hot = i === h, y2 = 34 + (i + 1) * 62 / (n - 1);
+        s += ln(x0, y, x0 + w, y, hot ? R : K, hot ? 3 : 1.4) + (i < n - 1 ? ar(x0 + w, y, x0 + w, y2 - 1) : '') + T(x0 + w / 2 + (n > 3 ? 2 : 0), y - 12 - (x.includes('/') ? 3 : 0), x, hot ? R : K, n > 3 ? 'font-size="10"' : ''); }); return s; },
+    split: (t, h) => { const c = t.slice(1), w = 200 / c.length;   // 分かれる
+      return c.map((x, i) => { const cx = w * (i + .5), hot = h === i + 1; return ln(100, 22, cx, 66, hot ? R : K, hot ? 2 : 1.2) + ci(cx, 66, 4, hot ? R : '#fff', hot ? R : K) + T(cx, 84 + (x.includes('/') ? 3 : 0), x, hot ? R : K); }).join('') + pill(100, 14, t[0], h === 0); },
+    join: (t, h) => { const c = t.slice(0, -1), w = 200 / c.length, m = t.length - 1;   // 集まる
+      return c.map((x, i) => { const cx = w * (i + .5), hot = h === i; return ln(cx, 38, 100, 84, hot ? R : K, hot ? 2 : 1.2) + ci(cx, 38, 4, hot ? R : '#fff', hot ? R : K) + T(cx, 18 - (x.includes('/') ? 2 : 0), x, hot ? R : K); }).join('') + pill(100, 92, t[m], h === m); },
+    pair: (t, h) => ln(80, 46, 120, 46) + hd(86 - 2, 46, 180) + hd(116, 46, 0) + disc(46, 46, 36, t[0], h === 0, h !== 0) + disc(154, 46, 36, t[1], h === 1) + (t[2] ? T(100, 97, t[2], h === 2 ? R : K) : ''),   // 対
+    swap: (t, h) => pa('M52 20C75 2 122 2 143 16', R, 1.6) + hd(147, 19, 38, R) + pa('M148 80C125 98 78 98 57 84', R, 1.6) + hd(53, 81, 218, R) + disc(40, 50, 29, t[0], h === 0, h !== 0) + disc(160, 50, 29, t[1], h === 1) + (t[2] ? T(100, 103, t[2]) : ''),   // 入れ替わる
+    over: (t, h) => ci(74, 53, 48, 'none') + ci(126, 53, 48, 'none') + `<path d="M100 12.7A48 48 0 0 1 100 93.3A48 48 0 0 1 100 12.7Z" fill="${h === 2 ? R : L}"/>` + T(51, 53, t[0], h === 0 ? R : K) + T(149, 53, t[1], h === 1 ? R : K) + T(100, 53, t[2], h === 2 ? '#fff' : K),   // 重なる
+    nest: (t, h) => re(5, 3, 190, 102, h === 0 ? R : '#fff') + T(100, 15, t[0], h === 0 ? '#fff' : K) + (t[2] ? re(28, 26, 144, 73, L, G) + T(100, 37, t[2], h === 2 ? R : K) + `<ellipse cx="100" cy="72" rx="38" ry="23" fill="${h === 1 ? R : K}"/>` + T(100, 72, t[1], '#fff') : disc(100, 62, 34, t[1], h === 1, 1)),   // 入れ子
+    out: (t, h, o) => re(4, 4, 104, 100, '#fff', K, 'style="stroke-width:2.4"') + T(56, 18 + (t[0].includes('/') ? 5 : 0), t[0], h === 0 ? R : K) + disc(56, 68, 27, t[1], h === 1, h !== 1) + ci(168, 68, 27, '#fff', h === 2 ? R : K, DS) + T(168, 68, t[2], h === 2 ? R : K) + (o.d === 'i' ? ar(139, 68, 86, 68, R) : ar(86, 68, 139, 68, R)),   // 枠と、その外
+    hub: (t, h) => { const P = [[36, 14], [164, 14], [36, 94], [164, 94]]; return t.slice(1).map((x, i) => { const [a, b] = P[i], hot = h === i + 1; return ln(100, 54, a + (a < 100 ? 16 : -16), b + (b < 54 ? 11 : -11), hot ? R : K) + T(a, b, x, hot ? R : K); }).join('') + disc(100, 54, 27, t[0], h === 0, 1); },   // 中心と周り
+    ring: (t, h, o) => { const n = t.length, P = n === 3 ? [[-90], [30], [150]] : [[-90], [0], [90], [180]]; const rx = n === 3 ? 68 : 66, cy = n === 3 ? 56 : 54, ry = n === 3 ? 44 : 42, q = a => [100 + rx * Math.cos(a * Math.PI / 180), cy + ry * Math.sin(a * Math.PI / 180)];   // めぐる
+      let s = `<ellipse cx="100" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${K}" stroke-width="1.2"/>`;
+      t.forEach((x, i) => { const a = P[i][0] + 180 / n, [x1, y1] = q(a), [x2, y2] = q(a + 2); s += hd(x1, y1, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI); });
+      t.forEach((x, i) => { const [a, b] = q(P[i][0]), w = Math.max(...x.split('/').map(v => v.length)) * 11 + 12, hot = i === h; s += re(a - w / 2, b - 10, w, 20, hot ? R : '#fff', hot ? R : K) + T(a, b, x, hot ? '#fff' : K); });
+      return s + (o.x ? T(100, cy, o.x, '#7a7a7a') : ''); },
+    layers: (t, h, o) => { const n = t.length, thin = o.k === 'thin', H = i => thin ? (i === h ? 18 : (102 - 18) / (n - 1)) : 102 / n; let y = 3, s = '';   // 層
+      t.forEach((x, i) => { const hot = i === h, z = H(i); s += re(6, y, 188, z, hot ? R : i % 2 ? '#fff' : L, K) + T(100, y + z / 2, x, hot ? '#fff' : K); y += z; }); return s; },
+    line: (t, h, o) => { const p = 4 + 192 * (o.p || .5); return re(4, 6, p - 4, 74, h === 0 ? R : L, 'none') + re(p, 6, 196 - p, 74, h === 1 ? R : '#fff', 'none') + re(4, 6, 192, 74, 'none') + T((4 + p) / 2, 43, t[0], h === 0 ? '#fff' : K) + T((p + 196) / 2, 43, t[1], h === 1 ? '#fff' : K) + ln(p, 0, p, 86, h === 2 ? R : K, 3) + T(100, 98, t[2], h === 2 ? R : K); },   // 境の線
+    sift: (t, h, o) => { let s = ''; for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) s += `<circle cx="${12 + i * 12}" cy="${10 + j * 12}" r="2.6" fill="${G}"/>`;   // 間引く
+      const m = o.m || 3, cl = Math.ceil(Math.sqrt(m)), rw = Math.ceil(m / cl), r = m === 1 ? 26 : 25 / Math.max(cl, rw); for (let k = 0; k < m; k++){ const c = k % cl, q = k / cl | 0; s += `<circle cx="${158 + (c - (cl - 1) / 2) * r * 2.5}" cy="${40 + (q - (rw - 1) / 2) * r * 2.5}" r="${r}" fill="${R}"/>`; }
+      return s + ar(96, 40, 122, 40) + T(48, 92, t[0], h === 0 ? R : K) + T(156, 92, t[1], h === 1 ? R : K); },
+    wave: (t, h, o) => { const n = o.n || 1; let s = ''; for (let i = 1; i <= n; i++){ const x = 200 * i / (n + 1); s += ln(x, 22, x, 80, h === 2 ? R : K, n > 1 ? 1.6 : 4); }   // 区切りをまたいで続く
+      return s + (o.b ? pa(sine(51, 20, 0, 6, 98), K, 2) + pa(sine(51, 20, 0, 104, 194), G, 1.6, DS) : pa(sine(51, 20, 0), h === 2 ? K : R, 2)) + T(100, 10, t[2], h === 2 ? R : K) + T(48, 96, t[0], h === 0 ? R : K) + T(152, 96, t[1], h === 1 ? R : K); },
+    helix: (t, h) => { let s = ''; for (let x = 14; x < 194; x += 12){ const v = 26 * Math.sin((x - 6) / 188 * 4 * Math.PI); s += ln(x, 54 + v, x, 54 - v, G, 1); }   // 二つの筋が撚り合う
+      return s + pa(sine(54, 26, 0), h === 0 ? R : K, 2.4) + pa(sine(54, 26, Math.PI), h === 1 ? R : K, 2.4) + T(100, 12, t[0], h === 0 ? R : K) + T(100, 98, t[1], h === 1 ? R : K); },
+    mirror: (t, h) => `<path d="M12 50L48 8L84 50Z" fill="${h === 0 ? R : K}"/><path d="M12 58L48 100L84 58Z" fill="${h === 1 ? R : '#fff'}" stroke="${h === 1 ? R : K}" stroke-width="1.2" ${h === 1 ? '' : DS}/>` + ln(4, 54, 196, 54) + T(142, 28, t[0], h === 0 ? R : K) + T(142, 82, t[1], h === 1 ? R : K) + T(162, 54, t[2], '#7a7a7a', HALO),   // 映る・裏返る
+    cells: (t, h, o) => { const n = o.n || 8, w = 190 / n, k = o.i ?? n - 1; let s = '';   // 並びの中の一つ
+      for (let i = 0; i < n; i++){ const x = 5 + i * w, hot = i === k; s += re(x + 1, hot ? 14 : 24, w - 2, hot ? 50 : 40, hot ? (o.e ? '#fff' : R) : i % 2 ? '#fff' : L, hot ? R : K, hot && o.e ? DS : ''); }
+      const hx = 5 + (k + .5) * w, tx = Math.min(200 - t[1].length * 5.5 - 2, Math.max(t[1].length * 5.5 + 2, hx)); return s + ln(hx, 66, hx, 74, R) + T(tx, 82, t[1], R) + T(o.i === undefined ? 58 : 100, 100, t[0]); },
+    cut: (t, h) => { const n = t.length, w = 190 / n; return t.map((x, i) => { const hot = i === h, cx = 5 + w * (i + .5), a = [...x], y0 = 54 - (a.length - 1) * 6.5 + 4;   // 切れ目（語は縦書き）
+      return re(5 + w * i + 3, 6 + i * 3, w - 6, 90 - i * 3 + 6, hot ? R : i % 2 ? '#fff' : L, hot ? R : K) + `<text text-anchor="middle" fill="${hot ? '#fff' : K}">${a.map((c, j) => `<tspan x="${cx}" y="${y0 + i * 1.5 + j * 13}">${esc(c)}</tspan>`).join('')}</text>`; }).join(''); }
+  };
+})();
+function bkDiagram(n){
+  const g = n.dg; if (!g || !DG[g.a.f] || !DG[g.b.f]) return '';
+  const one = (d, y) => `<g transform="translate(0 ${y})">${DG[d.f](d.t, d.h ?? -1, d)}</g>`;
+  const tag = (y, s) => `<text x="0" y="${y}" style="font-size:9px;font-weight:700;letter-spacing:.08em" fill="var(--gray)">${s}</text>`;
+  return `<button class="bkdg" data-dg aria-expanded="false" aria-label="ダイアグラム　要旨：${esc(g.a.c)}。分解の思考：${esc(g.b.c)}">
+    <svg viewBox="0 0 200 262" font-size="11" font-weight="600" aria-hidden="true">${tag(8, '要旨')}${one(g.a, 14)}
+      <line x1="0" y1="133" x2="200" y2="133" stroke="var(--line)"/><path d="M93 129.5h14l-7 8z" fill="var(--ink)"/>${tag(147, '分解の思考')}${one(g.b, 152)}</svg>
+    <span class="rd"><b>要旨</b>${esc(g.a.c)}<br><b>分解の思考</b>${esc(g.b.c)}</span></button>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (!b) return; b.setAttribute('aria-expanded', b.classList.toggle('on')); if (b.classList.contains('on')) b.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
 let BKCUR = null;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-iadd]'); if (!b) return;
@@ -2534,7 +2607,7 @@ function bkDetail(n){
     return `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.text)}</a>${has ? ` <a class="bopen" data-no="${r.no}">分解済み →</a>` : ''}<br><span class="ms">${workLinks(esc(r.author) + '『' + esc(NALIAS[r.no] || r.title) + '』')}</span></li>`; }).join('');   // 年表にある本は、題を押すと年表へ
   return `<div class="dhead" data-nk="b:${n.no}"><span class="yy">${n.no}夜</span><span class="g">${esc(n.hen || '')}・${esc(n.date || '')}</span><span style="flex:1"></span><button class="x" data-close aria-label="閉じる">×</button></div>
   <div class="dbody">
-    ${bkCovFig(n)}
+    <div class="bktop">${bkCovFig(n)}${bkDiagram(n)}</div>
     <div class="dtitle" style="font-size:20px;font-weight:700;line-height:1.4">${(w => w ? `<a class="wlink" data-y="${w.y}" data-t="${esc(w.t)}">${esc(n.title)}</a>` : esc(n.title))(nightWork(n))}</div>
     <div style="font-size:14px;margin-top:4px">${esc(n.author)}${n.translator ? `（訳：${esc(n.translator)}）` : ''}</div>
     <div style="font-size:13px;color:var(--gray);margin-top:4px">初版 ${esc(n.first || '')}${n.first_note ? `｜${esc(n.first_note)}` : ''}</div>
