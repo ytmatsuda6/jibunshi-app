@@ -361,7 +361,7 @@ main{flex:1;display:flex;min-height:0;position:relative;background:var(--paper)}
 .ph details{border-bottom:1px solid var(--line);background:#fff}
 .ph summary{list-style:none;padding:13px 18px;font-size:15px;display:flex;gap:10px;align-items:baseline;cursor:pointer}
 .ph summary::-webkit-details-marker{display:none}
-.ph summary .n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc);flex:none;width:2.4em}
+.ph summary .n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc);flex:none;width:3em;white-space:nowrap}
 .ph summary .k{font-weight:700;flex:1}
 .ph summary .dt{font-size:11px;color:var(--gray);flex:none}
 .ph summary::after{content:"＋";color:var(--gray);flex:none}
@@ -667,9 +667,30 @@ body.srch .search{animation:sdrop .22s ease-out}
 .bcard .ba{font-size:calc(11px * var(--yz,1));color:var(--gray)}
 .bfig{margin:0 0 10px;float:right;width:96px;margin-left:12px}
 .bfig.big{float:none;width:140px;margin:0 0 12px}
+/* 直観力の詳細：キーワードと波形を横に並べ、下に問いを1行で（22字まで。狭い画面では字を縮めて1行に収める） */
+.kwv{display:flex;align-items:center;gap:14px}
+.kwv .dkw{flex:none}
+.wv{flex:1 1 0;min-width:0;height:66px;display:block;padding:0;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.wv svg{display:block;width:100%;height:100%;overflow:visible}
+.kwq{margin:8px 0 0;font-size:min(14px,calc((100vw - 36px)/22.6));line-height:1.6;white-space:nowrap;color:var(--ink)}
+.dstar{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;padding:7px 12px;border:1px solid var(--line);background:#fff;font-size:13px;line-height:1.2;font-weight:700}
+.dstar b{color:var(--acc);font-size:15px}
+.dstar[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}.dstar[aria-pressed=true] b{color:#fff}
+.dstn{font-size:11px;color:var(--gray);margin-left:8px}
+.addb{display:block;width:100%;margin:12px 0 0;padding:11px;border:1.5px dashed #bdb8b0;background:var(--paper);font-size:13px;font-weight:700;text-align:center}
+.addf{padding:4px 0 20px}
+.addf label{display:block;margin:12px 0 4px;font-size:12px;color:var(--gray)}
+.addf input{width:100%;font-size:16px;border:1px solid var(--line);padding:10px;background:#fff;color:var(--ink);border-radius:0}
+.addf .sy4{display:flex;gap:6px}.addf .sy4 button{flex:1;height:44px;border:1px solid var(--line);background:#fff;font-size:17px;line-height:1}
+.addf .sy4 button small{display:block;font-size:10px;margin-top:3px;color:inherit}
+.addf .sy4 button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.addf .pv{margin:14px 0 0;padding:10px 12px;border-left:3px solid var(--ink);background:var(--paper);font-size:14px;line-height:1.6;min-height:44px}
+.addf .go{width:100%;margin-top:12px;height:48px;background:var(--ink);color:#fff;font-weight:700;font-size:15px}
+.addf .go:disabled{opacity:.35}
+.addf .er{color:var(--acc);font-size:12.5px;line-height:1.6;margin:8px 0 0}
 /* 夜の詳細：左＝書影、右＝ダイアグラム（ほぼ同じ高さ）、その下に書影の出所を横いっぱいに1〜2行 */
 .bktop{display:grid;grid-template-columns:140px minmax(0,1fr);column-gap:14px;align-items:start;margin:0 0 10px}
-.bktop .bfig.big{display:contents}
+.bktop .bfig.big,.bktop .bfig.big.none,.bktop .bfig.big.empty{display:contents}
 .bktop .bfig.big>img,.bktop .bfig.big>.cvadd{grid-column:1;grid-row:1;width:100%!important;margin:0;box-sizing:border-box;transform:none!important;animation:none!important}
 .bktop .bfig.big>img{max-height:212px;object-fit:contain;object-position:left top;background:none}
 .bktop .bfig.big>figcaption{grid-column:1/-1;grid-row:2;margin-top:6px}
@@ -855,7 +876,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
   </section>
   <section class="view" id="view-sel"><div class="col">
     <button class="shead" id="sback" aria-label="年表へ戻る"><span class="bk">‹ 年表</span><span class="lt">画像添付</span><span id="scnt"></span></button>
-    <div class="vtools">
+    <div class="vtools"><button class="addb" data-addw="" style="margin:0 0 8px">＋ 年表に作品を追加</button>
       <div class="search"><span aria-hidden="true">⌕</span>
         <input id="sq" type="search" placeholder="作者・作品・年" autocomplete="off" enterkeyhint="search"></div>
       <div class="sbund" id="sbund" role="tablist"></div>
@@ -1156,6 +1177,20 @@ document.fonts && document.fonts.addEventListener && document.fonts.addEventList
 
 // ---------- 詳細 ----------
 // 年表の詳細から、その場で選別する（追加作品＝要／不要、☆→★＝★／外す）。どちらも選別タブには出さない
+// ★：どの作品にも、詳細からいつでも付け外しできる。記録（decisions.json）の s＝1 付ける・0 外す、p＝付ける前の印（外すと戻る）
+function dStarHTML(it){
+  const on = it.st === '★', pd = PEND[it.id] && PEND[it.id].s !== undefined && PEND[it.id].s !== (REMOTE[it.id] || {}).s;
+  return `<div class="dstw" data-stw="${it.id}"><button class="dstar" data-star="${it.id}" aria-pressed="${on}"><b>★</b>${on ? 'お気に入り（押すと外す）' : 'お気に入りに追加'}</button>${pd ? `<span class="dstn">${tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（「端末の接続」をすると年表へ）'}</span>` : ''}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-star]'); if (!b) return;
+  const it = ITEMS.find(x => x.id === b.dataset.star); if (!it) return;
+  const on = it.st === '★', d = decOf(it.id) || {};
+  decide(it.id, {v: d.v || '', url: d.url || '', s: on ? 0 : 1, p: d.p !== undefined ? d.p : it.st === '★' ? '' : it.st});
+  overlay();
+  document.querySelectorAll(`[data-stw="${it.id}"]`).forEach(x => { const w = x.closest('.dbody').querySelector('.dwk'); x.outerHTML = dStarHTML(it);
+    if (w){ const s = w.querySelector('.star'); s && s.remove(); if (it.st) w.insertAdjacentHTML('beforeend', `<span class="star"> ${it.st}</span>`); } });
+});
 function dSelHTML(it){
   const ts = SBUND.filter(t => (t.k === 'added' && it.a0) || (t.k === 'star' && it.st0 === '☆')); if (!ts.length) return '';
   const d = decOf(it.id) || {}, lk = ts.length && ts.every(t => locked(it.id, t));
@@ -1208,12 +1243,14 @@ function detailHTML(it){
            : `${it.au ? `<div class="dau">${esc(it.au)}</div>` : ''}<div class="dwk">${esc(it.wk)}${it.st ? `<span class="star"> ${it.st}</span>` : ''}</div>`}
       ${notes.map(n => `<p class="dnote">${esc(n)}</p>`).join('')}
       ${linkBand(it.rf, it.ck)}
+      ${ev ? '' : dStarHTML(it)}
       ${dSelHTML(it)}
       ${dUrlHTML(it)}
       ${!ev && uHas(it) ? `<figure class="wimg uimg" data-uid="${it.id}" data-for="${it.id}"><figcaption>添付画像を読み込んでいます…</figcaption></figure>` : ''}
       ${ev || uHas(it) ? '' : `<figure class="wimg wait" data-k="${esc(wkey(it))}" data-for="${it.id}">${wimg(it) ? figHTML(wimg(it)) : '作品の記事と画像を探しています…'}</figure>`}
       <div class="acts">${acts}</div>
       ${same.length ? `<div class="same"><h4>${it.y}年のほかの項目</h4><ul style="list-style:none;margin:0;padding:0">${same.map(rowHTML).join('')}</ul></div>` : ''}
+      <button class="addb" data-addw="${it.y}">＋ ${it.y}年に作品を追加</button>
     </div>`;
 }
 function show(it, scroll){
@@ -1728,7 +1765,7 @@ function hikInline(a){
 
 // 本文の中の P6・M8・K14 などを比較法へのリンクにする
 const xref = s => esc(s).replace(/(?<![A-Za-z0-9])([PMK])(\d{1,3})(?!\d)/g, (m, a, n) => `<a class="xref" data-r="${a}${n}">${m}</a>`);
-const question = e => { const q = e.proc.find(p => p.startsWith('問い')); return q ? q.replace(/^問い[^：]*：/, '') : ''; };
+const question = e => { const q = e.proc.find(p => p.startsWith('問い')); return q ? (q.replace(/^問い[^：]*：/, '').match(/^.*?。/) || [q.replace(/^問い[^：]*：/, '')])[0] : ''; };
 let CKP = null, HKP = null;   // 読み込み中の約束（同じデータを2回取りに行かない）
 function loadChok(){
   if (CK) return Promise.resolve(); if (CKP) return CKP;
@@ -1752,13 +1789,50 @@ function chokApply(){
   $('#ccount').textContent = q ? `${n}回 / ${CK.length}回` : `${CK.length}回（C1 ${CK[0].date} 〜 C${CK.length} ${CK[CK.length-1].date}）`;
 }
 let cqt; $('#cq').addEventListener('input', () => { clearTimeout(cqt); cqt = setTimeout(chokApply, 120); });
+// ---------- 直観力の詳細：キーワードの横の波形（連関の波形.pdf と同じブロブ・波・作品の記号。app/wave.json） ----------
+// 開いたときに一度ゆっくり、そのあとは押すたびに、波が打ち、ブロブがうねる。形は動き終わると元に戻る
+let WV = null, WVP = null;
+const loadWv = () => WVP || (WVP = fetch('wave.json', {cache: 'no-cache'}).then(r => r.json()).then(d => { WV = d; }).catch(() => { WVP = null; }));
+const wvHTML = c => `<button class="wv" data-wv="${c}" aria-label="波形（押すと波打つ）"></button>`;
+function wvPath(P){   // 点の列を、中点を通るなめらかな閉じた曲線に
+  const n = P.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], f = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+  let d = 'M' + f(m(P[n - 1], P[0])); for (let i = 0; i < n; i++) d += 'Q' + f(P[i]) + ' ' + f(m(P[i], P[(i + 1) % n])); return d + 'Z';
+}
+function wvDraw(svg, w, t, k){   // t＝経った秒、k＝動きの大きさ（0 で元の形）
+  const B = w.b, n = B.length, L = w.w, x0 = L[0][0], span = Math.max(1, L[L.length - 1][0] - x0);
+  const amp = Math.max(9, Math.min(20, w.h * .13));
+  const dy = x => k * amp * Math.sin((x - x0) / Math.max(90, span * .5) * 2 * Math.PI - t * 3.4);   // 波：左から右へ進む
+  svg._b.setAttribute('d', wvPath(!k ? B : B.map((p, i) => { const a = B[(i + n - 1) % n], b = B[(i + 1) % n], nx = b[1] - a[1], ny = a[0] - b[0], l = Math.hypot(nx, ny) || 1, s = i / n * 2 * Math.PI;
+    const o = k * amp * (.5 * Math.sin(3 * s + t * 2.6) + .36 * Math.sin(5 * s - t * 3.3 + 1) + .22 * Math.sin(8 * s + t * 4.1)); return [p[0] + nx / l * o, p[1] + ny / l * o + dy(p[0]) * .55]; })));
+  svg._w.setAttribute('d', 'M' + L.map(p => p[0].toFixed(1) + ' ' + (p[1] + dy(p[0])).toFixed(1)).join('L'));
+  svg._m.forEach((g, i) => { const p = w.m[i]; g.setAttribute('transform', `translate(${p[0]} ${(p[1] + dy(p[0])).toFixed(1)}) scale(${svg._s})`); });
+}
+function wvRun(btn, sec){
+  const svg = btn.querySelector('svg'), w = WV && WV[btn.dataset.wv]; if (!svg || !w) return;
+  cancelAnimationFrame(btn._r || 0); const t0 = performance.now();
+  const tick = now => { if (!btn.isConnected) return; const u = Math.min(1, (now - t0) / 1000 / sec);
+    wvDraw(svg, w, (now - t0) / 1000 * (sec > 4 ? .62 : 1), u < 1 ? Math.sin(Math.PI * u) ** 1.4 : 0); if (u < 1) btn._r = requestAnimationFrame(tick); };
+  btn._r = requestAnimationFrame(tick);
+}
+function wvFill(){
+  document.querySelectorAll('.wv:empty').forEach(btn => loadWv().then(() => { const w = WV && WV[btn.dataset.wv]; if (!w || !btn.isConnected || btn.firstChild) return;
+    const pad = 22, sc = Math.max(w.h + pad * 2, (w.x1 - w.x0 + pad * 2) * .3) / 62;   // 紙面で 62px の高さ
+    const SY = {'◆': 'M0-6L6 0L0 6L-6 0Z', '■': 'M-4.6-4.6H4.6V4.6H-4.6Z', '●': 'M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0Z', '▼': 'M-5.6-4.4H5.6L0 5.4Z'};
+    btn.innerHTML = `<svg viewBox="${w.x0 - pad} ${w.y0 - pad} ${w.x1 - w.x0 + pad * 2} ${w.h + pad * 2}" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><path class="wb" fill="${w.c}"/><path class="wl" fill="none" stroke="#fff" stroke-width="${1.5 * sc}" stroke-linejoin="round"/>${w.m.map(m => `<path class="wm" d="${SY[m[2]] || SY['●']}" fill="#fff" stroke="${w.c}" stroke-width="1.2"/>`).join('')}</svg>`;
+    const s = btn.firstChild; s._b = s.querySelector('.wb'); s._w = s.querySelector('.wl'); s._m = [...s.querySelectorAll('.wm')]; s._s = Math.min(3.2, sc).toFixed(2);
+    wvDraw(s, w, 0, 0); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) wvRun(btn, 5.2); }));
+}
+document.addEventListener('click', e => { const b = e.target.closest('.wv'); if (b){ e.preventDefault(); wvRun(b, 3); } });
+new MutationObserver(() => wvFill()).observe($('#side'), {childList: true});
+new MutationObserver(() => wvFill()).observe($('#sheetIn'), {childList: true});
+
 function chokDetail(e){
   const cr = e.cr || {};
   const kws = new Set(CK.map(x => x.kw));
   return `<div class="dhead" data-nk="c:${e.c}"><div class="yy">C${e.c}</div><div class="g">${esc(e.date)}${e.st ? '　' + esc(e.st) : ''}</div><div class="sp"></div><button class="x" data-close aria-label="閉じる">×</button></div>
     <div class="dbody">
-      <div class="dsym">キーワード</div><div class="dkw">${esc(e.kw)}</div>
-      ${question(e) ? `<p class="dnote" style="font-size:14px;color:var(--ink)">問い：${esc(question(e))}</p>` : ''}
+      <div class="dsym">キーワード</div><div class="kwv"><div class="dkw">${esc(e.kw)}</div>${wvHTML(e.c)}</div>
+      ${question(e) ? `<p class="kwq">${esc(question(e))}</p>` : ''}
       ${e.geo ? `<div class="dsec"><h4>幾何学</h4><div class="geo"><img src="kikagaku/c${String(e.c).padStart(3, '0')}.svg" alt="C${e.c} の幾何学" loading="lazy">${e.geo[0].map(f => `<p class="fm${f.startsWith('赤') ? ' r' : ''}">${esc(f)}</p>`).join('')}<div class="why">${esc(e.geo[1])}</div></div></div>` : ''}
       ${QUOTES.filter(q => q.w === 'C' + e.c).map(quoteHTML).join('')}
       ${e.rel.length ? `<div class="dsec"><h4>連関</h4><div class="kchips">${e.rel.map(k => `<span class="kchip" data-k="${esc(k)}">${esc(k)}${kws.has(k) ? '' : '（未記録）'}</span>`).join('')}</div></div>` : ''}
@@ -1875,6 +1949,7 @@ function overlay(){
     it.u = /^https?:\/\//.test(d.url || '') ? d.url : it.u0;
     it.a = it.a0 && d.v !== 'keep'; it.gone = (it.a0 && d.v === 'drop') || d.v === 'del';
     it.st = it.st0 === '☆' && d.v === 'star' ? '★' : it.st0 === '☆' && d.v === 'unstar' ? '' : it.st0;
+    if (d.s === 1) it.st = '★'; else if (d.s === 0 && it.st === '★') it.st = d.p || '';
   });
 }
 let sRe = null;
@@ -1955,9 +2030,9 @@ function syncLine(){
 
 function decide(id, body){
   if (body.v !== (REMOTE[id] || {}).v && locked(id, vGrp(body.v) || null)) return;
-  const r = REMOTE[id] || {};
-  if ((body.v || '') === (r.v || '') && (body.url || '') === (r.url || '')) delete PEND[id];
-  else PEND[id] = {v: body.v || '', url: body.url || '', at: new Date().toISOString()};
+  const r = REMOTE[id] || {}, c = decOf(id) || {}, s = body.s !== undefined ? body.s : c.s, p = body.p !== undefined ? body.p : c.p;
+  if ((body.v || '') === (r.v || '') && (body.url || '') === (r.url || '') && s === r.s) delete PEND[id];
+  else PEND[id] = Object.assign({v: body.v || '', url: body.url || '', at: new Date().toISOString()}, s !== undefined ? {s, p: p || ''} : {});
   store.set('jsel-pend', JSON.stringify(PEND)); sErr = ''; sKeep.add(id);
   buildSel(); refreshList(); dSelSync(id);
   clearTimeout(sTimer); if (tok()) sTimer = setTimeout(flush, 4000);
@@ -1999,7 +2074,7 @@ async function sha1(s){
 // tools/apply_selection.py と同じ決まり（＋年に「・」があるのに作品が無くなる不要は見送る：ルール2）
 // del（画像添付の行の「年表から削除」）は、いま送る分（sent）だけに当てる。used＝直感力で使っている作品（年|本文）
 async function applyTo(d, dec, sent = {}, used = new Set()){
-  const n = {keep:0, drop:0, star:0, unstar:0, url:0, skip:0, del:0, kept:0, wait:0, gone:[], names:[]}, ids = [];
+  const n = {keep:0, drop:0, star:0, soff:0, unstar:0, url:0, skip:0, del:0, kept:0, wait:0, gone:[], names:[]}, ids = [];
   for (const it of d.items) ids.push(await sha1(`${it.sym}|${it.year}|${it.text}`));
   const works = {}, evs = {};
   d.items.forEach((it, k) => { if (it.sym === '・') evs[it.year] = 1;
@@ -2021,6 +2096,8 @@ async function applyTo(d, dec, sent = {}, used = new Set()){
     if (it.added && v === 'keep'){ delete it.added; n.keep++; }
     if (it.star === '☆' && v === 'star'){ it.star = '★'; n.star++; }
     if (it.star === '☆' && v === 'unstar'){ it.star = ''; n.unstar++; }
+    if (x.s === 1 && it.star !== '★'){ it.star = '★'; n.star++; }
+    if (x.s === 0 && it.star === '★'){ it.star = x.p || ''; n.soff++; }
     out.push(it);
   });
   d.items = out; return n;
@@ -2052,7 +2129,7 @@ async function flush(){
       const b1 = await blob(JSON.stringify(merged, null, 1)), b2 = await blob(JSON.stringify(d, null, 1));
       const tree = (await gh('/git/trees', {method: 'POST', body: JSON.stringify({base_tree: base, tree: [
         {path: DPATH, mode: '100644', type: 'blob', sha: b1}, {path: 'jibunshi_data.json', mode: '100644', type: 'blob', sha: b2}, ...extra]})})).sha;
-      const msg = (n.wait ? `年表から削除・補完待ち（アプリ）：${n.wait}件\n\n` : '') + (n.del ? `年表から削除（アプリ）：${n.del}件\n\n${n.names.join('\n')}\n\n` : '') + `選別を反映（アプリ）：要 ${n.keep}・不要 ${n.drop}・★ ${n.star}・☆外し ${n.unstar}・URL ${n.url}` + (n.skip ? `・見送り ${n.skip}` : '');
+      const msg = (n.wait ? `年表から削除・補完待ち（アプリ）：${n.wait}件\n\n` : '') + (n.del ? `年表から削除（アプリ）：${n.del}件\n\n${n.names.join('\n')}\n\n` : '') + `選別を反映（アプリ）：要 ${n.keep}・不要 ${n.drop}・★ ${n.star}${n.soff ? `・★外し ${n.soff}` : ''}・☆外し ${n.unstar}・URL ${n.url}` + (n.skip ? `・見送り ${n.skip}` : '');
       const c = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: msg, tree, parents: [head]})})).sha;
       try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: c, force: false})}); }
       catch(e){ if (e.status === 422 && tryN < 3) continue; throw e; }   // ほかの端末と同時：取り直してもう一度
@@ -2398,13 +2475,77 @@ function fillCovers(root){
 }
 const confirmRm = id => { const b = document.querySelector(`[data-irm="${id}"]`); if (b.dataset.sure){ return true; } b.dataset.sure = 1; b.textContent = 'もう一度押すと外す'; setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = '外す'; } }, 3000); return false; };
 
+// ---------- 年表に作品を追加：詳細の下の「＋ ○年に作品を追加」か、＋（画像添付）の画面の上から ----------
+// 1つの commit で jibunshi_data.json の末尾に足し、selection/added.json（公開のデータが作り直されるまで、どの端末でも出すための写し）にも書く
+const APATH = 'selection/added.json';
+let ADDW = loadJ('jaddw', []);
+const nrm = t => t.replace(/[（(].*?[）)]/g, '').normalize('NFKC').toLowerCase().replace(/[\s・･=＝\-ー—–'’"“”「」『』]/g, '');
+function addMerge(L){   // 足した作品を、いまの年表に重ねる（公開のデータに入っていれば何もしない）
+  let k = 0; (L || []).forEach(r => { if (ITEMS.some(it => it.id === r.id)) return; const [au, wk] = splitWork(r.text);
+    ITEMS.push({i: ITEMS.length, y: r.year, s: r.sym, d: '', t: r.text, st: r.star || '', u: r.url || '', a: false, au, wk, key: (r.year + ' ' + r.text).toLowerCase(),
+      id: r.id, uc: false, ug: false, sc: 0, ck: '', fx: false, ad: (r.at || '').slice(0, 16).replace('T', ' '), rf: rfParse(''), st0: r.star || '', u0: r.url || '', a0: false}); k++; });
+  return k;
+}
+function addForm(y){
+  const box = `<div class="dhead"><div class="yy">追加</div><div class="g">年表に作品を足す</div><div class="sp"></div><button class="x" data-close aria-label="閉じる">×</button></div>
+    <div class="dbody"><div class="addf" data-sym="">
+      <label>種類</label><div class="sy4">${['◆', '■', '●', '▼'].map(s => `<button data-asym="${s}" aria-pressed="false">${s}<small>${SYM[s].split('｜')[0]}</small></button>`).join('')}</div>
+      <label for="aY">年（1433〜${new Date().getFullYear()}）</label><input id="aY" inputmode="numeric" maxlength="4" value="${esc(y || '')}" placeholder="1997">
+      <label for="aA">作者</label><input id="aA" autocomplete="off" placeholder="分からないときは 作者不詳">
+      <label for="aT">作品名（「」『』は付けない）</label><input id="aT" autocomplete="off">
+      <label for="aU">Wikipedia などの URL（無くてもよい）</label><input id="aU" type="url" inputmode="url" placeholder="https://ja.wikipedia.org/wiki/…">
+      <div class="pv" id="aP">ここに、年表に入る形が出ます</div><p class="er" id="aE"></p>
+      <button class="go" id="aGo" disabled>年表に追加</button></div></div>`;
+  openDetail(box);
+}
+function addRead(){
+  const f = document.querySelector('.addf'); if (!f) return null; const g = q => f.querySelector(q).value.trim();
+  const sym = f.dataset.sym, year = +g('#aY').normalize('NFKC'), au = g('#aA'), ti = g('#aT').replace(/^[「『]+|[」』]+$/g, ''), url = g('#aU'), now = new Date().getFullYear();
+  const text = ti ? au + (sym === '▼' ? `『${ti}』` : `「${ti}」`) : '';
+  let er = !sym ? '種類を選んでください' : !(year >= 1433 && year <= now) ? `年は1433〜${now}で入れてください` : !au ? '作者を入れてください（分からないときは 作者不詳）' : /[「」『』]/.test(au) ? '作者に「」『』は入れません' : !ti ? '作品名を入れてください' : url && !/^https?:\/\//.test(url) ? 'URL は https:// から貼ってください' : '';
+  if (!er){ const k = nrm(ti), a = nrm(au), h = ITEMS.find(it => it.s !== '・' && !it.gone && nrm(it.wk) === k && (nrm(it.au) === a || nrm(it.au).includes(a) || a.includes(nrm(it.au)))); if (h) er = `同じ作品が ${h.y}年にあります：${h.t}`; }
+  return {sym, year, text, url, er};
+}
+function addPrev(){ const r = addRead(); if (!r) return; $('#aP').textContent = r.text ? `${r.sym || '○'} ${r.year || '年'} ${r.text}` : 'ここに、年表に入る形が出ます'; $('#aE').textContent = r.text ? r.er : ''; $('#aGo').disabled = !!r.er; }
+async function addCommit(w){
+  for (let k = 0; ; k++){
+    const head = await headSha(), base = (await gh(`/git/commits/${head}`)).tree.sha;
+    const d = JSON.parse(await gh(`/contents/jibunshi_data.json?ref=${head}`, {}, true)), dec = await readRemote(head);
+    let L = []; try { L = JSON.parse(await gh(`/contents/${APATH}?ref=${head}`, {}, true)); } catch(e){ if (e.status !== 404) throw e; }
+    if (d.items.some(it => it.sym !== '・' && it.text === w.text)) throw new Error('同じ作品が、すでに年表にあります');
+    d.items.push({sym: w.sym, year: w.year, date: '', text: w.text, star: '', url: w.url});
+    L.push(w); delete dec[w.id];   // 前に消した記録があれば外す
+    const T = [['jibunshi_data.json', d], [APATH, L], [DPATH, dec]].map(([path, o]) => ({path, mode: '100644', type: 'blob', content: JSON.stringify(o, null, 1)}));
+    const tree = (await gh('/git/trees', {method: 'POST', body: JSON.stringify({base_tree: base, tree: T})})).sha;
+    const c = (await gh('/git/commits', {method: 'POST', body: JSON.stringify({message: `年表に作品を追加（アプリ）：${w.year} ${w.sym} ${w.text}`, tree, parents: [head]})})).sha;
+    try { await gh(`/git/refs/heads/${GBR}`, {method: 'PATCH', body: JSON.stringify({sha: c, force: false})}); }
+    catch(e){ if (e.status === 422 && k < 3) continue; throw e; }
+    REMOTE = dec; store.set('jsel-remote', JSON.stringify(REMOTE)); delete PEND[w.id]; store.set('jsel-pend', JSON.stringify(PEND)); ADDW = L; store.set('jaddw', JSON.stringify(ADDW)); return;
+  }
+}
+document.addEventListener('input', e => { if (e.target.closest('.addf')) addPrev(); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-addw]'); if (b){ e.preventDefault(); addForm(b.dataset.addw); return; }
+  const s = e.target.closest('[data-asym]'); if (s){ const f = s.closest('.addf'); f.dataset.sym = s.dataset.asym; f.querySelectorAll('[data-asym]').forEach(x => x.setAttribute('aria-pressed', x === s)); addPrev(); return; }
+  const go = e.target.closest('#aGo'); if (!go || go.disabled) return;
+  const r = addRead(); if (!r || r.er) return;
+  if (!tok()){ $('#aE').textContent = '年表に足すには、＋（画像添付）の画面の下の「端末の接続」をしてください'; return; }
+  go.disabled = true; go.textContent = '年表へ送っています…'; $('#aE').textContent = '';
+  try {
+    const w = {id: await sha1(`${r.sym}|${r.year}|${r.text}`), sym: r.sym, year: r.year, text: r.text, url: r.url, at: new Date(Date.now() + 324e5).toISOString().slice(0, 16)};
+    await addCommit(w); addMerge([w]); overlay(); build(); apply(); if (!$('#view-list').classList.contains('on')) goTab('list');
+    const it = ITEMS.find(x => x.id === w.id); show(it, true);
+  } catch(x){ go.disabled = false; go.textContent = '年表に追加'; $('#aE').textContent = '追加できませんでした：' + x.message; }
+});
+
 async function pullRemote(){
   if (!tok()) return;
+  gh(`/contents/${APATH}?ref=${GBR}`, {}, true).then(t => { ADDW = JSON.parse(t); store.set('jaddw', JSON.stringify(ADDW)); if (addMerge(ADDW)) refreshList(); }).catch(() => {});
   try { const hd = await headSha(); REMOTE = await readRemote(hd); store.set('jsel-remote', JSON.stringify(REMOTE));
     try { const kv = o => Object.keys(o).filter(k => k.startsWith('夜')).map(k => k + o[k].at).sort().join() + (BK ? BK.nights.map(tlCov).join() : '');
       const was = kv(UIMG); UIMG = await readIdx(hd); store.set('jimg-idx', JSON.stringify(UIMG));
       if (BK && kv(UIMG) !== was) buildBk(); } catch(x){}
-    Object.keys(PEND).forEach(id => { const r = REMOTE[id]; if (r && r.v === PEND[id].v && (r.url || '') === (PEND[id].url || '')) delete PEND[id]; });
+    Object.keys(PEND).forEach(id => { const r = REMOTE[id]; if (r && r.v === PEND[id].v && (r.url || '') === (PEND[id].url || '') && r.s === PEND[id].s) delete PEND[id]; });
     store.set('jsel-pend', JSON.stringify(PEND)); sErr = '';
   } catch(e){ sErr = e.limit && Object.keys(PEND).length + Object.keys(CP).length ? failMsg(e) : e.message; if (e.limit){ clearTimeout(sTimer); sTimer = setTimeout(pullRemote, ghWait - Date.now() + 1000); } }
   if ($('#view-sel').classList.contains('on')) buildSel();
@@ -3029,6 +3170,7 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
   // 探して見つからなかった作品は、その日付で「無し」とし、30日たったら端末で探し直す
   if (d.wdate) ITEMS.forEach(it => { if (it.s !== '・' && !WI[wkey(it)]) WI[wkey(it)] = {none: d.wdate}; });
   $('#last').textContent = ITEMS[ITEMS.length - 1].y;
+  addMerge(ADDW);
   $('#ver').textContent = '更新 ' + d.built;
   overlay(); build(); buildLegend(); buildPhil();
   try { JSON.parse(store.get('jf') || '[]').forEach(f => F.add(f)); } catch(e){}
