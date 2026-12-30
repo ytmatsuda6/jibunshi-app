@@ -1901,7 +1901,7 @@ function gTools(){
   const el = $('#gtools'); if (!el) return; const st = el.scrollTop;
   const row = GBTN.map(b => b[0] === '|' ? '<i class="sep"></i>' : `<button class="lk${b[0] === 'red' ? ' rd' : ''}" data-g${b[1]}="${b[0]}" title="${esc(b[2])}" aria-label="${esc(b[2])}" aria-pressed="${gOn(b)}">${gLab(b[0])}</button>`).join('');
   let pn = '';
-  if (GP === 'lgd') pn = `<div class="gp">${GBTN.filter(b => b[0] !== '|').map(b => `<button class="lge" data-g${b[1]}="${b[0]}" aria-pressed="${gOn(b)}"><i class="${b[0] === 'red' ? 'rd' : ''}">${gLab(b[0])}</i><span>${esc(b[2])}</span></button>`).join('')}
+  if (GP === 'lgd') pn = `<div class="gp">${GBTN.filter(b => b[0] !== '|' && b[1] !== 's').map(b => `<button class="lge" data-g${b[1]}="${b[0]}" aria-pressed="${gOn(b)}"><i class="${b[0] === 'red' ? 'rd' : ''}">${gLab(b[0])}</i><span>${esc(b[2])}</span></button>`).join('')}
     <p style="font-size:11.5px;color:var(--gray);margin:6px 0 10px">分野（◆■●▼）はいくつも選べ、選んだ分野のどれかを使った回が残る。赤い点は、見えている図を詳細と同じように動かす（絞り込みではない）。M・T は見せ方で、どれか一つ。A・Z・R・Y は並べ方で、どれか一つ（もう一度押すと番号順＝C1 からに戻る）。R はランダムに10回を選び、その10回に通ずる見出しを出す（押すたびに引き直す。一巡するまで同じ回は出ない）。</p></div>`;
   if (GP === 'rule') pn = `<div class="gp grules" id="grules">${GRHTML || '<div class="placeholder">読み込み中…</div>'}</div>`;
   el.innerHTML = `<div class="lgr">${row}</div>${pn}<div class="count verr" id="gverr" role="button" tabindex="0" aria-expanded="${!!GP}" aria-label="押すと直観力とは・選び方の決まり・描き方の決まり、上へなぞると凡例の説明、下へなぞるとしまう"><span>更新 ${esc(GBUILT || D.built)}</span><span id="gcnt2"></span></div>`;
