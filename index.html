@@ -2083,11 +2083,37 @@ function wvRun(btn, sec){
     wvDraw(svg, w, (now - t0) / 1000 * (sec > 4 ? .62 : 1), u < 1 ? Math.sin(Math.PI * u) ** 1.4 : 0); if (u < 1) btn._r = requestAnimationFrame(tick); };
   btn._r = requestAnimationFrame(tick);
 }
+// 帯の2色と模様（連関の波形.pdf と同じ。tools/fe_colors.py の draw_pattern を SVG に写したもの）。升目＝縦は50年ごと、横は 0 と ±振幅の物差し
+function wvPat(w, X0, X1, Y0, Y1){
+  const xs = [X0, ...Array.from({length: 12}, (_, i) => 1450 + i * 50).filter(x => x > X0 && x < X1), X1];
+  const ys = [Y0, ...[-w.u, 0, w.u].filter(y => w.u && y > Y0 && y < Y1), Y1].sort((a, b) => a - b);
+  const B = w.B, f = (d, o = '') => `<path d="${d}" fill="${B}"${o}/>`, R = (x, y, ww, hh, o) => f(`M${x.toFixed(1)} ${y.toFixed(1)}h${ww.toFixed(1)}v${hh.toFixed(1)}h${(-ww).toFixed(1)}Z`, o);
+  let s = `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="${w.A}"/>`;
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++){
+    const x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1], W = x1 - x0, H = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, P = w.p;
+    if (P === '市松' && (i + j) % 2 || P === '縦縞' && i % 2 || P === '横縞' && j % 2 || P === '斜め縞' && (i + j) % 3 === 0 || P === '段違い市松' && (i + j + (j >> 1)) % 2) s += R(x0, y0, W, H);
+    else if (P === '弁慶格子' && (i % 2 || j % 2)) s += R(x0, y0, W, H, (i % 2 && j % 2) ? '' : ' opacity=".5"');
+    else if (P === '鱗') s += f((i + j) % 2 ? `M${x0} ${y0}H${x1}L${cx} ${y1}Z` : `M${x0} ${y1}H${x1}L${cx} ${y0}Z`);
+    else if (P === '菱') s += f(`M${cx} ${y0}L${x1} ${cy}L${cx} ${y1}L${x0} ${cy}Z`);
+    else if (P === '馬目地' && i % 2 === 0) s += R(x0 + (j % 2 ? W / 2 : 0), y0 + H * .12, W * .88, H * .76);
+    else if (P === '千鳥格子'){ const m = [[1, 1, 0, 0], [1, 1, 1, 0], [0, 0, 1, 1], [0, 1, 1, 1]]; for (let u = 0; u < 4; u++) for (let v = 0; v < 4; v++) if (m[v][u]) s += R(x0 + W * u / 4, y0 + H * v / 4, W / 4, H / 4); }
+    else if (P === '水玉') s += `<circle cx="${cx}" cy="${cy}" r="${(Math.min(W, H) * .28).toFixed(1)}" fill="${B}"/>`;
+    else if (P === '枡') s += R(x0 + W * .2, y0 + H * .2, W * .6, H * .6);
+    else if (P === '網代') for (let k = 0; k < 3; k++) s += (i + j) % 2 ? R(x0 + W * (k + .2) / 3, y0, W * .2, H) : R(x0, y0 + H * (k + .2) / 3, W, H * .2);
+    else if (P === '青海波') [1, .66, .33].forEach(k => { const r = Math.min(W / 2, H) * k; s += `<path d="M${cx - r} ${y1}A${r} ${r} 0 0 1 ${cx + r} ${y1}" fill="none" stroke="${B}" stroke-width="${Math.max(.6, Math.min(W, H) * .07).toFixed(1)}"/>`; });
+    else if (P === '矢絣' && i % 2 === 0){ const d = (j % 2 ? 1 : -1) * H * .35, m = y0 + H / 2; s += f(`M${x0} ${m - d}L${cx} ${m + d}L${x1} ${m - d}L${x1} ${m - d - H * .3}L${cx} ${m + d - H * .3}L${x0} ${m - d - H * .3}Z`); }
+    else if (P === '格子'){ const tt = Math.min(W, H) * .16; s += R(x0, y0, W, tt) + R(x0, y0, tt, H); }
+  }
+  const gl = xs.slice(1, -1).map(x => `M${x} ${Y0}V${Y1}`).join('') + ys.slice(1, -1).map(y => `M${X0} ${y}H${X1}`).join('');
+  return s + `<path d="${gl}" stroke="#fff" stroke-opacity=".14" stroke-width=".6" fill="none"/>`;
+}
+let WVID = 0;
 function wvFill(){
   document.querySelectorAll('.wv:empty').forEach(btn => loadWv().then(() => { const w = WV && WV[btn.dataset.wv]; if (!w || !btn.isConnected || btn.firstChild) return;
     const pad = 22, sc = Math.max(w.h + pad * 2, (w.x1 - w.x0 + pad * 2) * .3) / 62;   // 紙面で 62px の高さ
     const SY = {'◆': 'M0-6L6 0L0 6L-6 0Z', '■': 'M-4.6-4.6H4.6V4.6H-4.6Z', '●': 'M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0Z', '▼': 'M-5.6-4.4H5.6L0 5.4Z'};
-    btn.innerHTML = `<svg viewBox="${w.x0 - pad} ${w.y0 - pad} ${w.x1 - w.x0 + pad * 2} ${w.h + pad * 2}" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><path class="wb" fill="${w.c}"/><path class="wl" fill="none" stroke="#fff" stroke-width="${1.5 * sc}" stroke-linejoin="round"/>${w.m.map(m => `<path class="wm" d="${SY[m[2]] || SY['●']}" fill="#fff" stroke="${w.c}" stroke-width="1.2"/>`).join('')}</svg>`;
+    const id = 'wvc' + (++WVID), X0 = w.x0 - pad * 3, X1 = w.x1 + pad * 3, Y0 = w.y0 - pad * 3, Y1 = w.y0 + w.h + pad * 3;
+    btn.innerHTML = `<svg viewBox="${w.x0 - pad} ${w.y0 - pad} ${w.x1 - w.x0 + pad * 2} ${w.h + pad * 2}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${w.A ? `<defs><clipPath id="${id}"><path class="wb"/></clipPath></defs><g clip-path="url(#${id})">${wvPat(w, X0, X1, Y0, Y1)}</g>` : '<path class="wb" fill="' + w.c + '"/>'}<path class="wl" fill="none" stroke="#fff" stroke-width="${1.5 * sc}" stroke-linejoin="round"/>${w.m.map(m => `<path class="wm" d="${SY[m[2]] || SY['●']}" fill="#fff" stroke="${w.A || w.c}" stroke-width="1.2"/>`).join('')}</svg>`;
     const s = btn.firstChild; s._b = s.querySelector('.wb'); s._w = s.querySelector('.wl'); s._m = [...s.querySelectorAll('.wm')]; s._s = Math.min(3.2, sc).toFixed(2);
     wvDraw(s, w, 0, 0); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) wvRun(btn, 5.2); }));
 }
