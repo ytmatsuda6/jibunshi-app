@@ -636,11 +636,27 @@ body.gopen #gtools{animation:sdrop .22s ease-out}
 .wrow .pth{flex:none;width:30px;height:30px;margin:0 2px 0 0}
 /* P・M・K の一覧とポンチ絵 */
 .pmk{font-size:12.5px}
-.pmk .pr{display:grid;grid-template-columns:64px 34px 1fr auto;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
-.pmk .pr svg{width:64px;height:40px;display:block}
-.pmk .pr .u{font-size:11px;color:var(--gray);white-space:nowrap}
+.pmk .pbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px;padding:4px 0}
+.pmk .pbar button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 11px;color:inherit}
+.pmk .pbar button.on{background:#222;color:#fff;border-color:#222}
+.pmk .pbar .cnt{margin-left:auto;font-size:11px;color:var(--gray)}
+.pmk .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pmk .pr{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.pmk .pr svg{width:100%;height:auto;display:block;cursor:zoom-in}
+.pmk .pr .pt{padding:4px 6px 6px;font-size:11.5px;line-height:1.35}
+.pmk .pr .ph{display:flex;justify-content:space-between;gap:4px;font-size:11px}
+.pmk .pr .pt>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pmk .pr .u{color:var(--gray);white-space:nowrap}
 .pmk .pr .u.no{color:var(--acc);font-weight:700}
-.pmk .sum{margin:6px 0;font-weight:700}
+.pmk .pr.hid{display:none}
+.hkin .hh .pz svg{cursor:zoom-in}
+#pzbig{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:none;align-items:center;justify-content:center;padding:14px}
+#pzbig.on{display:flex}
+#pzbig .in{background:#fff;border-radius:8px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:10px 12px 14px}
+#pzbig svg{width:100%;height:auto;display:block}
+#pzbig h4{margin:8px 0 4px;font-size:14px}
+#pzbig p{margin:0;font-size:12.5px;line-height:1.6}
+#pzbig .x{float:right;border:0;background:none;font-size:20px;line-height:1;cursor:pointer}
 .hkin .hh .pz{display:inline-block;vertical-align:middle;margin-left:6px}
 .hkin .hh .pz svg{width:84px;height:52px;display:block}
 .kchipw{display:inline-flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px}
@@ -1925,7 +1941,7 @@ function pzShape(S, X, Y, r, fill, op = 1, extra = ''){
   if (S === 'pill') return `<rect x="${X - r * 1.3}" y="${Y - r * .7}" width="${r * 2.6}" height="${r * 1.4}" rx="${r * .7}" ${o}/>`;
   return `<rect x="${X - r}" y="${Y - r * .8}" width="${r * 2}" height="${r * 1.6}" rx="3" ${o}/>`;
 }
-function ponchi(id, t, x){
+function ponchiGen(id, t, x){
   const P = PAL && PAL.pairs && PAL.pairs[id], ca = P ? P[0] : '#4a6a8a', cb = P ? P[1] : '#e8380d', ink = '#222';
   const T = (PAL && PAL.types && PAL.types[id]) || [(PZT.find(([, r]) => r.test(t)) || PZT.find(([, r]) => r.test(x)) || ['hub'])[0], 'row', 'rect', 3];
   const [ty, L, S, n0, F] = T, n = ty === 'mirror' ? (n0 % 2 ? n0 + 1 : n0) : ty === 'hub' ? Math.max(3, n0) : n0;
@@ -1965,18 +1981,127 @@ function ponchi(id, t, x){
   const bottom = [lab ? '' : W0, W1, W2].filter(Boolean).slice(0, 2).join('・');
   return `<svg viewBox="0 0 160 82" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(id + ' ' + t)}"><rect width="160" height="82" fill="#fff"/>${g}${ov}${lab}${bottom ? `<text x="4" y="79" font-size="9" fill="${ink}" font-weight="700">${esc(bottom.length > 14 ? bottom.slice(0, 14) + '…' : bottom)}</text>` : ''}<text x="157" y="79" font-size="8" text-anchor="end" fill="#999">${esc(id)}</text></svg>`;
 }
+// ポンチ絵（2026-12-30 ユーザー指示：掛け合わせではなく、指針の中身から1つずつ描く）。設計は ponchi_spec.txt
+// （指針｜図の型｜語）。図の型は下の PZM。設計の無い指針だけ、前の掛け合わせ（ponchiGen）で描く
+const PZM = (() => {
+  const k = '#222', g = '#c9c9c9';
+  const f1 = v => (+v).toFixed(1);
+  const T = (s, x, y, o = {}) => { if (!s) return ''; const w = o.w || 60, sz = Math.min(o.s || 10.5, w / Math.max(1, [...s].length) * 1.05);
+    return `<text x="${f1(x)}" y="${f1(y + sz * .36)}" font-size="${f1(sz)}" text-anchor="${o.a || 'middle'}" fill="${o.c || k}" font-weight="700">${esc(s)}</text>`; };
+  const R = (x, y, w, h, f, o = '') => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${o.includes('sq') ? 0 : 3}" fill="${f}" ${o.replace('sq', '')}/>`;
+  const C = (x, y, r, f, o = '') => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${f}" ${o}/>`;
+  const P = (d, c = k, w = 2, o = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}/>`;
+  const F = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`;
+  const A = (x1, y1, x2, y2, c = k, both, dash) => { const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    const h = (x, y, u, v) => `M${f1(x - u * 5 - v * 3.6)} ${f1(y - v * 5 + u * 3.6)}L${f1(x)} ${f1(y)}L${f1(x - u * 5 + v * 3.6)} ${f1(y - v * 5 - u * 3.6)}`;
+    return P(`M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}${h(x2, y2, ux, uy)}${both ? h(x1, y1, -ux, -uy) : ''}`, c, 1.8, dash ? 'stroke-dasharray="3 3"' : ''); };
+  const X = (x, y, s, c) => P(`M${x - s} ${y - s}L${x + s} ${y + s}M${x + s} ${y - s}L${x - s} ${y + s}`, c, 3);
+  const page = (x, y, w, h, a, lines = 3, hi = -1, b) => R(x, y, w, h, '#fff', `stroke="${a}" stroke-width="2"`) + Array.from({length: lines}, (_, i) => P(`M${x + 6} ${y + 9 + i * (h - 14) / Math.max(1, lines - 1)}h${w - 12}`, i === hi ? b : g, i === hi ? 3 : 2)).join('');
+  const fig = (x, y, s, c) => C(x, y - s * 1.55, s * .42, c) + P(`M${x} ${y - s * 1.1}V${y - s * .1}M${x - s * .55} ${y - s * .75}L${x} ${y - s * .45}L${x + s * .55} ${y - s * .75}M${x} ${y - s * .1}L${x - s * .45} ${y + s * .7}M${x} ${y - s * .1}L${x + s * .45} ${y + s * .7}`, c, 2.2);
+  const lab = (W, a, b) => T(W[0], 40, 72) + T(W[1], 120, 72, {c: b}) ;
+  return {
+    branch: (W, a, b) => P('M10 40H58', a, 4) + P('M58 40C78 40 82 16 104 16M58 40H104M58 40C78 40 82 64 104 64', a, 3) + C(110, 16, 6, a) + C(110, 40, 8, b) + C(110, 64, 6, a) + T(W[0], 32, 30, {w: 46}) + T(W[1], 140, 40, {c: b, w: 34}) + T(W[2] || '', 140, 64, {w: 34}),
+    critique: (W, a, b) => page(14, 12, 44, 54, a, 4) + P('M20 30q8 -6 14 2t14 -2', b, 3) + A(66, 39, 94, 39, a) + page(102, 12, 44, 54, b, 4, 1, b) + T(W[0], 36, 76, {c: b}) + T(W[1], 124, 76),
+    refer: (W, a, b) => R(12, 14, 40, 22, a) + R(16, 44, 40, 22, b) + T(W[0], 32, 25, {c: '#fff', w: 36}) + T(W[1], 36, 55, {c: '#fff', w: 36}) + A(60, 26, 102, 38, a) + A(60, 54, 102, 44, b) + F('M108 41q16 -14 32 0q-16 14 -32 0z', '#fff', `stroke="${k}" stroke-width="2"`) + C(124, 41, 5, k),
+    tally: (W, a, b) => [0, 1, 2].map(i => R(18 + i * 30, 18, 20, 46, i === 1 ? b : a) + T('PMK'[i], 28 + i * 30, 72)).join('') + P('M10 18H112', b, 1.6, 'stroke-dasharray="4 3"') + T(W[1], 138, 18, {c: b, w: 40}) + T(W[0], 138, 44, {w: 40}),
+    dice: (W, a, b) => R(16, 16, 42, 42, a) + [[26, 26], [37, 37], [48, 48]].map(([x, y]) => C(x, y, 3.6, '#fff')).join('') + P('M66 26q22 -18 40 4', k, 1.8) + A(100, 24, 106, 32) + R(104, 32, 36, 36, b) + C(122, 50, 4, '#fff') + T(W[0], 37, 72, {w: 50}) + T(W[1], 124, 76, {c: b, w: 54}),
+    note: (W, a, b) => page(46, 6, 68, 64, a, 5, 0, b) + T(W[0], 80, 76, {c: b, w: 100}) + T(W[1] || '', 140, 16, {w: 36}),
+    stamp: (W, a, b) => page(20, 8, 64, 62, a, 4) + `<g transform="rotate(-12 112 40)">` + C(112, 40, 24, 'none', `stroke="${b}" stroke-width="3"`) + T(W[0], 112, 40, {c: b, w: 38, s: 12}) + '</g>',
+    steps: (W, a, b) => { const n = W.filter(Boolean).length || 1, w = 140 / n; return W.filter(Boolean).map((s, i) => R(10 + i * w, 26, w - 16, 30, i === n - 1 ? b : a) + T(s, 10 + i * w + (w - 16) / 2, 41, {c: '#fff', w: w - 20}) + (i < n - 1 ? A(10 + i * w + w - 14, 41, 10 + (i + 1) * w - 2, 41) : '')).join(''); },
+    trio: (W, a, b) => R(12, 14, 36, 48, a) + R(62, 14, 36, 48, a) + R(112, 14, 36, 48, 'none', `stroke="${b}" stroke-width="2" stroke-dasharray="4 3"`) + A(118, 76, 140, 76, b) + T(W[0], 55, 74, {w: 70}) + T(W[1] || '', 130, 38, {c: b, w: 32}),
+    skip: (W, a, b) => R(14, 16, 44, 44, a, 'opacity=".35"') + X(36, 38, 14, k) + A(66, 38, 96, 38) + R(104, 16, 44, 44, b) + T(W[0], 36, 72, {w: 60}) + T(W[1], 126, 72, {c: b, w: 60}),
+    lens: (W, a, b) => R(18, 20, 58, 36, a) + T(W[0], 47, 38, {c: '#fff', w: 52}) + C(104, 34, 18, 'none', `stroke="${b}" stroke-width="4"`) + P('M117 47L136 66', b, 6) + T(W[1], 104, 34, {c: b, w: 30, s: 9}),
+    date: (W, a, b) => R(36, 10, 88, 60, '#fff', `stroke="${a}" stroke-width="2"`) + R(36, 10, 88, 16, a) + P('M54 6v10M106 6v10', k, 2.5) + T(W[0], 80, 44, {c: b, w: 80, s: 13}) + T(W[1] || '', 80, 62, {w: 80}),
+    equal: (W, a, b) => R(12, 22, 54, 34, a) + R(94, 22, 54, 34, b) + P('M72 33H88M72 45H88', k, 3) + T(W[0], 39, 39, {c: '#fff', w: 50}) + T(W[1], 121, 39, {c: '#fff', w: 50}),
+    star: (W, a, b) => { const s = (x, y, r, f, st) => F(Array.from({length: 10}, (_, i) => { const q = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? r * .45 : r; return (i ? 'L' : 'M') + f1(x + rr * Math.cos(q)) + ' ' + f1(y + rr * Math.sin(q)); }).join('') + 'Z', f, st);
+      return s(42, 38, 24, '#fff', `stroke="${a}" stroke-width="2.5"`) + A(72, 38, 92, 38) + s(120, 38, 24, b) + T('自分', 42, 72, {w: 40}) + T('ユーザー', 120, 72, {c: b, w: 50}); },
+    flat: (W, a, b) => P('M10 40q8 -26 16 0t16 0t16 0t16 0', a, 3) + A(80, 40, 96, 40) + P('M104 40H150', b, 4) + T(W[0], 42, 68, {w: 70}) + T(W[1], 127, 60, {c: b, w: 50}),
+    widen: (W, a, b) => [36, 26, 16].map((r, i) => C(80, 38, r, 'none', `stroke="${i ? a : b}" stroke-width="${i ? 2 : 2.5}" ${i ? '' : 'stroke-dasharray="4 3"'}`)).join('') + C(80, 38, 7, a) + T(W[0], 80, 38, {c: '#fff', w: 12, s: 6}) + T(W[0], 22, 20, {w: 36}) + T(W[1], 138, 66, {c: b, w: 40}),
+    patch: (W, a, b) => P('M8 40H62M98 40H152', a, 4) + P('M62 40H98', b, 4, 'stroke-dasharray="5 3"') + [20, 44, 116, 140].map(x => C(x, 40, 4, a)).join('') + C(80, 40, 6, b) + T(W[0], 34, 60, {w: 50}) + T(W[1], 80, 22, {c: b, w: 50}),
+    flip: (W, a, b) => R(28, 12, 64, 44, a) + R(68, 26, 64, 44, b, 'opacity=".85"') + T(W[0], 50, 26, {c: '#fff', w: 40}) + T(W[1], 110, 56, {c: '#fff', w: 40}) + P('M140 20q10 10 0 22', k, 1.6) + A(142, 36, 140, 42),
+    scale: (W, a, b) => P('M80 14V64M58 66H102M30 26H130', k, 2.5) + P('M30 26l-12 20h24zM130 26l-12 20h24z', k, 1.6) + F('M16 46a14 8 0 0 0 28 0z', a) + F('M116 46a14 8 0 0 0 28 0z', b) + T(W[0], 30, 64, {w: 46}) + T(W[1], 130, 64, {c: b, w: 46}),
+    size: (W, a, b) => R(14, 46, 18, 18, a) + R(52, 34, 30, 30, a) + R(100, 14, 50, 50, b) + T(W[0], 23, 74, {w: 30, s: 9}) + T(W[1], 67, 74, {w: 40, s: 9}) + T(W[2] || W[1], 125, 39, {c: '#fff', w: 46}),
+    dur: (W, a, b) => R(14, 18, 18, 14, a) + R(14, 46, 132, 14, b) + T(W[0], 70, 25, {w: 70}) + T(W[1] || '', 80, 53, {c: '#fff', w: 120}),
+    pair: (W, a, b) => R(10, 22, 56, 34, a) + R(94, 22, 56, 34, b) + A(70, 39, 90, 39, k, true) + T(W[0], 38, 39, {c: '#fff', w: 50}) + T(W[1], 122, 39, {c: '#fff', w: 50}),
+    cycle: (W, a, b) => P('M80 10a28 28 0 1 1 -27 20', a, 4) + A(54, 32, 53, 29, a) + C(80, 10, 7, b) + T(W[0], 80, 38, {w: 44}) + T(W[1] || '', 140, 70, {c: b, w: 38}),
+    layers: (W, a, b) => R(30, 32, 80, 34, a) + R(44, 22, 80, 34, a, 'opacity=".7"') + R(58, 12, 80, 34, b) + T(W[0], 98, 29, {c: '#fff', w: 70}) + T(W[1] || '', 60, 58, {c: '#fff', w: 54}),
+    erase: (W, a, b) => P('M8 40H80', a, 5) + P('M80 40H152', a, 5, 'opacity=".2"') + C(80, 40, 5, b) + R(108, 22, 30, 16, b, 'transform="rotate(-20 123 30)"') + T(W[0], 44, 58, {w: 70}) + T(W[1] || '', 120, 60, {w: 60, c: '#999'}),
+    swap: (W, a, b) => C(34, 38, 22, a) + A(62, 38, 96, 38) + R(102, 16, 44, 44, b) + T(W[0], 34, 38, {c: '#fff', w: 38}) + T(W[1], 124, 38, {c: '#fff', w: 40}),
+    ask: (W, a, b) => F('M24 10h112a8 8 0 0 1 8 8v30a8 8 0 0 1 -8 8h-80l-14 14v-14h-18a8 8 0 0 1 -8 -8v-30a8 8 0 0 1 8 -8z', a) + C(124, 33, 13, b) + T('?', 124, 33, {c: '#fff', s: 18, w: 20}) + T(W[0], 64, 25, {c: '#fff', w: 76}) + T(W[1] || '', 64, 43, {c: '#fff', w: 76}),
+    eye: (W, a, b) => R(112, 6, 36, 62, a) + F('M14 52q14 -12 28 0q-14 12 -28 0z', '#fff', `stroke="${k}" stroke-width="2"`) + C(28, 52, 4, k) + A(44, 48, 106, 18, b, false, true) + T(W[0], 70, 66, {c: b, w: 70}),
+    door: (W, a, b) => R(58, 8, 44, 62, a) + R(64, 14, 32, 56, '#fff') + fig(80, 52, 11, b) + A(20, 62, 52, 62) + A(108, 62, 140, 62, k, false, true) + T(W[0], 30, 20, {c: b, w: 50}) + T(W[1] || '', 130, 20, {w: 50}),
+    hand: (W, a, b) => R(100, 22, 46, 34, b) + `<g fill="${a}">` + R(30, 30, 30, 28, a, 'rx="7"') + [0, 1, 2, 3].map(i => R(56, 30 + i * 7, 34 - Math.abs(i - 1.2) * 4, 6, a, 'rx="3"')).join('') + R(38, 20, 8, 16, a, 'rx="4" transform="rotate(-30 42 28)"') + '</g>' + P('M10 44H30', a, 8) + T(W[0], 123, 39, {c: '#fff', w: 42}) + T(W[1] || '', 44, 72, {w: 70}),
+    bridge: (W, a, b) => R(6, 44, 34, 30, a, 'sq') + R(120, 44, 34, 30, a, 'sq') + P('M40 46q40 -46 80 0', b, 4) + P('M40 46H120', b, 2) + T(W[0], 23, 59, {c: '#fff', w: 30}) + T(W[1], 137, 59, {c: '#fff', w: 30}) + T(W[2], 80, 14, {c: b, w: 70}),
+    path: (W, a, b) => C(20, 52, 8, a) + C(140, 22, 8, b) + P('M28 52C60 70 50 10 80 30S110 40 132 24', k, 2, 'stroke-dasharray="3 4"') + T(W[0], 24, 72, {w: 44}) + T(W[1], 128, 46, {c: b, w: 50}),
+    cut: (W, a, b) => R(14, 22, 80, 40, a) + R(96, 22, 16, 40, b) + P('M94 10V74', k, 2, 'stroke-dasharray="3 3"') + F('M120 18l20 -8l4 10z', '#888') + T(W[0], 54, 42, {c: '#fff', w: 64}) + T(W[1] || '断面', 128, 54, {c: b, w: 34}),
+    hub: (W, a, b) => [0, 1, 2, 3, 4, 5].map(i => { const q = Math.PI / 3 * i, x = 80 + 52 * Math.cos(q), y = 38 + 26 * Math.sin(q); return P(`M80 38L${f1(x)} ${f1(y)}`, a, 2) + C(x, y, 6, a); }).join('') + C(80, 38, 16, b) + T(W[0], 80, 38, {c: '#fff', w: 28}) + T(W[1] || '', 140, 74, {w: 40}),
+    frame: (W, a, b) => R(12, 10, 92, 60, 'none', `stroke="${a}" stroke-width="3"`) + [[34, 30], [58, 48], [80, 28]].map(([x, y]) => C(x, y, 7, a)).join('') + C(132, 40, 9, b) + T(W[0], 58, 62, {w: 84}) + T(W[1] || '', 132, 62, {c: b, w: 40}),
+    voice: (W, a, b) => F('M10 10h70a6 6 0 0 1 6 6v20a6 6 0 0 1 -6 6h-50l-10 10v-10h-10a6 6 0 0 1 -6 -6v-20a6 6 0 0 1 6 -6z', a) + F('M80 38h70a6 6 0 0 1 6 6v20a6 6 0 0 1 -6 6h-10v10l-10 -10h-50a6 6 0 0 1 -6 -6v-20a6 6 0 0 1 6 -6z', b) + T(W[0], 46, 26, {c: '#fff', w: 66}) + T(W[1] || '', 116, 54, {c: '#fff', w: 66}),
+    seed: (W, a, b) => F('M80 70q-14 -4 -10 -16q4 -8 10 -6q6 -2 10 6q4 12 -10 16z', a) + P('M80 50C80 30 50 30 40 14M80 50C82 30 110 26 122 12', b, 3) + C(40, 14, 5, b) + C(122, 12, 5, b) + T(W[0], 30, 32, {w: 40}) + T(W[1] || '', 134, 32, {c: b, w: 40}),
+    body: (W, a, b) => fig(56, 54, 22, a) + C(56, 46, 6, b) + T(W[0], 120, 30, {c: b, w: 70}) + T(W[1] || '', 120, 54, {w: 70}),
+    sort: (W, a, b) => R(8, 26, 40, 30, a) + T(W[0], 28, 41, {c: '#fff', w: 36}) + [10, 32, 54].map((y, i) => A(52, 41, 96, y + 6) + R(100, y, 50, 14, i === 1 ? b : a)).join('') + T(W[1], 125, 72, {c: b, w: 50}),
+    count: (W, a, b) => [0, 1, 2, 3].map(i => P(`M${16 + i * 10} 18V50`, a, 3)).join('') + P('M12 44L54 22', a, 3) + A(64, 34, 92, 34) + R(100, 16, 48, 34, b) + T(W[1] || W[0], 124, 33, {c: '#fff', w: 44}) + T(W[0], 34, 68, {w: 60}),
+    sun: (W, a, b) => C(80, 30, 12, b) + Array.from({length: 8}, (_, i) => { const q = Math.PI / 4 * i; return P(`M${f1(80 + 18 * Math.cos(q))} ${f1(30 + 18 * Math.sin(q))}L${f1(80 + 26 * Math.cos(q))} ${f1(30 + 26 * Math.sin(q))}`, b, 2.5); }).join('') + R(8, 58, 144, 16, a) + T(W[0], 80, 66, {c: '#fff', w: 130}) + T(W[1] || '', 138, 22, {w: 40}),
+    venn: (W, a, b) => C(60, 38, 28, a, 'opacity=".8"') + C(100, 38, 28, b, 'opacity=".8"') + T(W[0], 44, 38, {c: '#fff', w: 30}) + T(W[1], 116, 38, {c: '#fff', w: 30}) + T(W[2] || '', 80, 76, {w: 90}),
+    kinds: (W, a, b) => R(12, 18, 34, 34, a) + C(80, 35, 18, b) + F('M114 52l17 -34l17 34z', a) + T(W[0], 29, 64, {w: 34}) + T(W[1], 80, 64, {c: b, w: 40}) + T(W[2], 131, 64, {w: 34}),
+    crowd: (W, a, b) => fig(26, 50, 16, b) + [0, 1, 2, 3, 4, 5].map(i => fig(80 + (i % 3) * 26, 36 + Math.floor(i / 3) * 24, 9, a)).join('') + T(W[0], 26, 74, {c: b, w: 44}) + T(W[1], 106, 76, {w: 60}),
+    join: (W, a, b) => F('M10 22h50v8a7 7 0 0 1 0 14v8h-50z', a) + F('M150 22h-50v8a7 7 0 0 0 0 14v8h50z', b) + A(66, 66, 76, 66) + A(94, 66, 84, 66) + T(W[0], 32, 37, {c: '#fff', w: 40}) + T(W[1], 128, 37, {c: '#fff', w: 40}),
+    ghost: (W, a, b) => R(16, 14, 50, 50, a) + C(112, 38, 24, 'none', `stroke="${b}" stroke-width="2.5" stroke-dasharray="4 4"`) + T(W[0], 41, 39, {c: '#fff', w: 46}) + T(W[1] || '', 112, 38, {c: b, w: 42}),
+    plan: (W, a, b) => R(20, 10, 120, 58, 'none', `stroke="${a}" stroke-width="2" stroke-dasharray="5 4"`) + [[40, 24], [80, 50], [120, 26]].map(([x, y]) => C(x, y, 5, b)).join('') + P('M40 24L80 50L120 26', b, 1.6) + T(W[0], 50, 76, {c: b, w: 40}) + T(W[1] || '', 112, 76, {w: 50}),
+    reorder: (W, a, b) => [0, 1, 2].map(i => R(14 + i * 30, 14, 24, 18, i === 1 ? b : a)).join('') + [2, 0, 1].map((j, i) => R(14 + i * 30, 46, 24, 18, j === 1 ? b : a)).join('') + T(W[0], 128, 23, {w: 50}) + T(W[1], 128, 55, {c: b, w: 50}),
+    thread: (W, a, b) => C(48, 40, 22, a) + P('M32 28q16 10 30 -2M30 44q18 8 34 -6M36 56q12 -6 24 2', '#fff', 1.4) + P('M68 46C90 60 100 30 134 40', b, 3) + C(136, 40, 4, b) + T(W[0], 128, 58, {c: b, w: 40}),
+    notch: (W, a, b) => P('M8 40H152', a, 4) + [40, 80, 120].map(x => P(`M${x} 26V54`, b, 4)).join('') + T(W[0], 80, 68, {c: b, w: 80}),
+    bend: (W, a, b) => P('M10 20C50 20 60 40 78 40', a, 5) + P('M150 60C110 60 100 40 82 40', b, 5) + C(80, 40, 5, k) + T(W[0], 30, 34, {w: 44}) + T(W[1], 130, 46, {c: b, w: 44}),
+    brim: (W, a, b) => F('M50 30H110L102 70H58Z', a) + F('M50 30q8 -14 16 -4t16 -6t16 4t12 6', b) + F('M110 30q8 6 6 20', 'none') + P('M110 30q10 8 8 26', b, 3) + T(W[0], 130, 16, {c: b, w: 50}) + T(W[1] || '', 80, 54, {c: '#fff', w: 40}),
+    block: (W, a, b) => A(14, 40, 92, 40, a) + R(100, 14, 12, 52, b) + T(W[0], 50, 28, {w: 70}) + T(W[1], 136, 40, {c: b, w: 40}),
+    feet: (W, a, b) => [0, 1, 2, 3].map(i => { const x = 22 + i * 36, y = i % 2 ? 44 : 26, c = i === 3 ? b : a; return `<g transform="rotate(80 ${x} ${y})">` + `<ellipse cx="${x}" cy="${y}" rx="9" ry="5.5" fill="${c}"/>` + [-4, 0, 4].map(d => C(x + 12, y + d, 2.2, c)).join('') + '</g>'; }).join('') + T(W[0], 80, 70, {c: b, w: 120}),
+    flag: (W, a, b) => P('M14 66C40 66 50 50 80 50', k, 2, 'stroke-dasharray="3 4"') + P('M84 70V14', a, 3) + F('M84 14h40l-8 10l8 10h-40z', b) + C(84, 70, 4, a) + T(W[0], 104, 48, {c: b, w: 50}),
+    odd: (W, a, b) => [0, 1, 2, 3, 4].map(i => (i === 3 ? C(18 + i * 31, 36, 13, b) : R(6 + i * 31, 24, 24, 24, a))).join('') + T(W[0], 50, 68, {w: 80}) + T(W[1], 111, 68, {c: b, w: 40}),
+    skewer: (W, a, b) => P('M8 40H152', b, 3) + [34, 80, 126].map((x, i) => (i === 1 ? R(x - 13, 27, 26, 26, a) : i ? F(`M${x} 25l14 26h-28z`, a) : C(x, 40, 14, a))).join('') + T(W[0], 40, 70, {w: 60}) + T(W[1] || '', 120, 70, {c: b, w: 60}),
+    morph: (W, a, b) => C(22, 38, 14, a) + R(52, 24, 28, 28, a, 'rx="9"') + R(96, 24, 28, 28, a, 'sq') + F('M140 24l12 28h-24z', b) + T(W[0], 50, 70, {w: 60}) + T(W[1], 120, 70, {c: b, w: 50}),
+    web: (W, a, b) => { const N = [[24, 20], [70, 12], [128, 20], [40, 60], [92, 66], [140, 56], [84, 38]], E = [[0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [2, 5]];
+      return E.map(([i, j]) => P(`M${N[i][0]} ${N[i][1]}L${N[j][0]} ${N[j][1]}`, a, 1.6)).join('') + N.map(([x, y], i) => C(x, y, i === 6 ? 11 : 6, i === 6 ? b : a)).join('') + T(W[0], 84, 38, {c: '#fff', w: 20, s: 7}) + T(W[0], 140, 76, {c: b, w: 40}); },
+    crack: (W, a, b) => F('M20 16H76L70 30L80 44L72 64H20Z', a) + F('M140 16H86L94 30L84 44L92 64H140Z', a) + F('M76 16L86 16L94 30L84 44L92 64L72 64L80 44L70 30Z', b, 'opacity=".55"') + T(W[0], 44, 40, {c: '#fff', w: 40}) + T(W[1], 118, 40, {c: '#fff', w: 40}),
+    funnel: (W, a, b) => F('M28 10H132L92 46V70H68V46Z', a) + C(80, 76, 4, b) + T(W[0], 80, 22, {c: '#fff', w: 90}) + T(W[1], 130, 62, {c: b, w: 50}),
+  };
+})();
+function ponchi(id, t, x){
+  const S = PAL && PAL.spec && PAL.spec[id], fn = S && PZM[S[0]];
+  if (!fn) return ponchiGen(id, t, x);
+  const P = PAL.pairs && PAL.pairs[id], a = P ? P[0] : '#4a6a8a', b = P ? P[1] : '#e8380d';
+  return `<svg viewBox="0 0 160 82" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(id + ' ' + t)}"><rect width="160" height="82" fill="#fff"/>${fn(S.slice(1), a, b)}<text x="157" y="80" font-size="7" text-anchor="end" fill="#aaa">${esc(id)}</text></svg>`;
+}
 // P・M・K の一覧：使った回の数と、まだ使っていない指針（未使用は赤）。ポンチ絵つき
 function pmkUsed(){ const used = {}; (CK || []).forEach(e => { const txt = [e.method, ...e.proc].join(' ');
   for (const m of txt.matchAll(/(?<![A-Za-z0-9])([PMK]\d{1,3})(?!\d)/g)) (used[m[1]] = used[m[1]] || new Set()).add(e.c); }); return used; }
 function pmkList(host){
   if (!host || host.dataset.done) return; host.dataset.done = 1;
   Promise.all([loadHik(), loadPal()]).then(() => { const U = pmkUsed(); let h = '', all = 0, un = 0;
-    HK.sec.forEach(sc => { let n0 = 0; const rows = sc.items.map(([no, dt, t, tx]) => { const id = sc.id + no, u = U[id] ? U[id].size : 0; all++; if (!u){ un++; n0++; }
-      return `<div class="pr">${ponchi(id, t, tx)}<a class="xref" data-r="${id}">${id}</a><span>${esc(t)}</span><span class="u${u ? '' : ' no'}">${u ? u + '回' : '未使用'}</span></div>`; }).join('');
-      h += `<p class="sum">${sc.id}｜${esc(sc.title)}　${sc.items.length}件（未使用 ${n0}件）</p>${rows}`; });
+    HK.sec.forEach(sc => { sc.items.forEach(([no, dt, t, tx]) => { const id = sc.id + no, u = U[id] ? U[id].size : 0; all++; if (!u) un++;
+      h += `<div class="pr" data-s="${sc.id}" data-u="${u}" data-id="${id}">${ponchi(id, t, tx)}<div class="pt"><div class="ph"><a class="xref" data-r="${id}">${id}</a><span class="u${u ? '' : ' no'}">${u ? u + '回' : '未使用'}</span></div><span>${esc(t.replace(/（試案）$/, ''))}</span></div></div>`; }); });
+    h = `<div class="pbar">${HK.sec.map(sc => `<button data-ps="${sc.id}" title="${esc(sc.title)}">${sc.id}｜${esc(sc.title.replace(/の指針$/, ''))}</button>`).join('')}<button data-ps="un">未使用だけ</button><span class="cnt"></span></div><div class="pg">${h}</div>`;
     host.innerHTML = `<p style="margin:0 0 6px">指針が直感力の回の過程に出てきた回数。未使用（赤）が極力なくなるよう、くじと比べ方を選ぶ段で未使用の指針を先に試す（P・M・K を足すたびに、ここで確かめる）。全${all}件・未使用${un}件。</p>
-      <details style="margin:0 0 8px"><summary style="font-size:12px;color:var(--link)">ポンチ絵の描き方の決まり</summary><p style="margin:4px 0">①語：本文の「」の語（8字まで）から、無ければ題を区切って、2〜3語を抜いて書き込む。②型：題（無ければ本文）の動きの語で決める。比べる→両端を⇄、置き換え→最後の一つの形を替えて→、問い→？、枠・型→全体を囲む枠、くじ・選ぶ→一つだけ濃く、消す・外す→×、重ねる→寄せて重ねる、順・繰り返し→→の鎖、反転・裏→点線の軸で色を分ける、どれでもない→中心と周り。③種類：型に、並べ方（横・縦・斜め・弧・升目）×形（四角・円・三角・六角・丸長）×数（2〜5）×向き（左右）を掛け合わせた2000通りから、まだ使っていない組を指針ごとに一つ選ぶ。どの指針も、ほかの指針と同じ種類にならない（毎回違う種類）。一度決めた絵は、指針が増えても替えない。④色：JPMA の600色を名前順に並べ、指針ごとに2色を割り振る。同じ2色の組は二度使わず、2色の差（ΔE）を30以上とる。白い文字を載せるので、どちらも暗めの色（L* 62 以下）から選ぶ。幾何学と違い、小さく出しても中身が分かることを第一にし、文字を入れる。</p></details>${h}`; });
+      <details style="margin:0 0 8px"><summary style="font-size:12px;color:var(--link)">ポンチ絵の描き方の決まり</summary><p style="margin:4px 0">①中身から描く：指針の本文を読み、何をする指針かを、物の形（枝分かれ・秤・虫めがね・戸口・足跡・器からあふれる水など、約60の図の型）に置き換えて、1つずつ描く。掛け合わせで機械的に決めない。②語：絵の中に、本文の要になる語を2〜3つ（6字ほどまで）書き込む。③設計は ponchi_spec.txt に「指針｜図の型｜語」の1行で残し、指針を足すたびに1行足す。一度描いた指針の絵は替えない。④色：JPMA の600色を名前順に並べ、指針ごとに2色を割り振る（同じ2色の組は二度使わず、ΔE 30以上、どちらも L* 62 以下）。⑤押すと大きく開き、本文も読める。幾何学と違い、小さく出しても中身が分かることを第一にし、文字を入れる。</p></details>${h}`; pmkFilter(host); });
 }
+let PMKF = (() => { try { return JSON.parse(localStorage.getItem('pmkf') || '{}'); } catch (e) { return {}; } })();
+function pmkFilter(host){
+  const s = PMKF.s || 'P', un = !!PMKF.un; let n = 0;
+  host.querySelectorAll('.pbar button').forEach(b => b.classList.toggle('on', b.dataset.ps === 'un' ? un : b.dataset.ps === s));
+  host.querySelectorAll('.pg .pr').forEach(r => { const v = r.dataset.s === s && (!un || r.dataset.u === '0'); r.classList.toggle('hid', !v); if (v) n++; });
+  const c = host.querySelector('.pbar .cnt'); if (c) c.textContent = n + '件';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.pmk .pbar button'); if (b){ const host = b.closest('.pmk'); if (b.dataset.ps === 'un') PMKF.un = !PMKF.un; else PMKF.s = b.dataset.ps;
+    try { localStorage.setItem('pmkf', JSON.stringify(PMKF)); } catch (x) {} pmkFilter(host); return; }
+  const z = e.target.closest('.pmk .pr svg, .hkin .hh .pz svg'); if (!z) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = (z.closest('[data-id]') || {}).dataset?.id || (z.getAttribute('aria-label') || '').split(' ')[0];
+  let it = null; (HK && HK.sec || []).forEach(sc => sc.items.forEach(x => { if (sc.id + x[0] === id) it = x; }));
+  let o = $('#pzbig'); if (!o){ o = document.createElement('div'); o.id = 'pzbig'; document.body.appendChild(o); o.addEventListener('click', ev => { if (ev.target === o || ev.target.closest('.x')) o.classList.remove('on'); }); }
+  o.innerHTML = `<div class="in"><button class="x" aria-label="閉じる">×</button>${z.outerHTML}${it ? `<h4>${esc(id)}｜${esc(it[2])}</h4><p>${esc(it[3])}</p>` : ''}</div>`;
+  o.classList.add('on');
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const o = $('#pzbig'); if (o && o.classList.contains('on')){ o.classList.remove('on'); e.stopPropagation(); } } }, true);
 // 広げて、まとめた画像では粗くなる大きさになったら、画面に見えている図だけを元の細かい図（SVG）に替える。ピンチの最中は替えず、指が止まってから
 let ghT = 0;
 function geoHi(){
