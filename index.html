@@ -472,6 +472,21 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .krules td:first-child{font-weight:700;white-space:nowrap;width:3.2em}
 .krules td .xref{font-weight:600;font-size:12px}
 .krules .acc{color:var(--acc)}
+/* 描き方の決まり：節ごとの見出し・左に項目名・右に中身の表で読みやすく（2026-12-30 ユーザー指示） */
+.kdraw .body{font-size:13px;line-height:1.75}
+.kdraw .dnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px;position:sticky;top:0;background:#fff;padding:6px 0;z-index:1}
+.kdraw .dnav a{font-size:11.5px;border:1px solid var(--line);border-radius:12px;padding:2px 10px;color:var(--ink);cursor:pointer}
+.kdraw h5{font-size:14px;margin:18px 0 6px;padding:0 0 4px;border-bottom:2px solid var(--ink)}
+.kdraw h5:first-of-type{margin-top:6px}
+.kdraw h6{font-size:12px;color:var(--gray);margin:12px 0 4px;font-weight:700;letter-spacing:.04em}
+.kdraw .dl{margin:0 0 8px;color:#3b3833}
+.kdraw .dt{border-collapse:collapse;width:100%;margin:2px 0 6px;table-layout:fixed}
+.kdraw .dt col,.kdraw .dt th{width:5.6em}
+.kdraw .dt th{text-align:left;vertical-align:top;font-weight:700;padding:7px 8px 7px 0;border-top:1px solid var(--lg);font-size:12.5px;line-height:1.5}
+.kdraw .dt td{padding:7px 0;border-top:1px solid var(--lg);word-break:break-word}
+.kdraw .dt tr:first-child th,.kdraw .dt tr:first-child td{border-top:none}
+.kdraw .dol,.kdraw .dul{margin:0 0 6px;padding-left:1.4em}
+.kdraw .dol li,.kdraw .dul li{margin:0 0 5px}
 .kpages{padding:14px;font-size:13px;line-height:2}
 .kpages a{color:var(--link);margin-right:12px;white-space:nowrap}
 .kbig{display:block;width:100%;max-width:420px;aspect-ratio:1;margin:0 auto 10px;background:#fff}
@@ -603,7 +618,7 @@ body.gopen #gtools{animation:sdrop .22s ease-out}
 #gtools{padding:0;max-height:72vh;overflow-y:auto;overscroll-behavior:contain}
 #gtools .lgr{position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 14px 8px;gap:4px}
 #gtools .lgr .lk{flex:1 1 0;max-width:40px;font-size:14px}
-#gtools .lgr .lk.rd{color:var(--acc)}
+#gtools .lgr .lk.rd{color:var(--acc);font-size:9px}
 #gtools .lgr .lk.rd[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 #gtools .lgr .sep{flex:none;width:1px;background:var(--line);margin:4px 1px}
 #gtools .gp{padding:0 14px}
@@ -624,6 +639,14 @@ body.gopen #gtools{animation:sdrop .22s ease-out}
 #geo.m-red .kc .rsv svg{width:100%;height:100%;display:block}
 #geo.m-txt .kall{grid-template-columns:1fr;background:none}
 #geo.s-az .ksec{display:none !important}
+#geo.s-r .ksec:not(#grhd){display:none !important}
+#geo.s-r .kc.rhid{display:none}
+#grhd{grid-column:1/-1;position:sticky;top:0;display:block !important}
+#grhd .rr{position:absolute;right:10px;top:8px;background:none;border:1px solid rgba(255,255,255,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px}
+#grhd .n{padding-right:70px}
+.kc .kan{position:absolute;inset:0;background:#fff;z-index:1;transition:opacity .6s}
+.kc .kan.out{opacity:0}
+.kc .kan svg{width:100%;height:100%;display:block}
 #geo.m-txt .kc{aspect-ratio:auto;display:block;padding:7px 4px;border-bottom:1px solid var(--line)}
 #geo.m-txt .kc .lb{position:static;opacity:1;display:flex;gap:8px;align-items:baseline;background:none;color:var(--ink);padding:0}
 #geo.m-txt .kc .lb small{color:var(--gray)}
@@ -1794,28 +1817,22 @@ function geoFull(){
       ${(S.after || []).length ? `<p style="margin:10px 0 2px;font-weight:700">決まったあと</p>${S.after.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}` : ''}
       ${(S.note || []).map(x => `<p style="margin:6px 0 0" class="acc">・${xref(x)}</p>`).join('')}`; })()}</div></details>
     <details class="krules" data-pmk><summary>P・M・K の一覧（使った回・まだ使っていない指針）</summary><div class="body pmk"><div class="placeholder">開くと並べます</div></div></details>
-    <details class="krules"><summary>描き方の決まり</summary><div class="body">
-    <p style="margin:0 0 8px">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野だけを入れて描いた図。</p>
-    <table>${(M.inputs || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
-    ${(M.rules || []).map(r => `<p style="margin:0 0 4px">・${esc(r)}</p>`).join('')}
-    ${(M.claims || []).map((r, i) => `<p style="margin:6px 0 0" class="${i ? 'acc' : ''}">・${esc(r)}</p>`).join('')}
-    <p style="margin:12px 0 2px;font-weight:700">波形の描き方</p>
-    <p style="margin:0 0 4px">回の詳細のキーワードの横と「連関の波形.pdf」に出る波形は、その回の作品の年と、ほかの回とのつながりだけで描く。乱数は使わない。</p>
-    <p style="margin:0 0 4px">・横：年表の時間（左が1433、右が2026）。縦の細い線は50年ごと。横の線は3本で、中央が0、上下が振幅1の物差し。</p>
-    <p style="margin:0 0 4px">・長さ（周期）：波は、その回のいちばん古い作品の年に始まり、いちばん新しい作品の年でちょうど1周期を終える。作品の年の幅がそのまま1周期になる（2年未満は2年で描く）。</p>
-    <p style="margin:0 0 4px">・大きさ（振幅）：ほかの回から連関で呼ばれた割合で決まる。割合＝（呼ばれた回数＋全体の平均の割合×5）÷（ほかの回の数＋5）、振幅＝割合×24。1回呼ばれると約0.25、2で頭打ち。よく呼ばれるキーワードほど大きく波打つ。</p>
-    <p style="margin:0 0 4px">・形（音色）：もとの波に、作品ごとにそのジャンルの倍音を、1÷次数の強さで足す（建築■＝2倍、美術◆＝3倍、芸能●＝4倍、文芸▼＝5倍）。ジャンルの組み合わせで、波の形が変わる。</p>
-    <p style="margin:0 0 4px">・作品の記号：波の上の、作品の年の位置に ◆■●▼ を置き、外に年の数字と作者「作品」を引出線で添える。</p>
-    <p style="margin:0 0 4px">・ブロブ（帯）：波・記号・年の数字・引出線を包む輪郭。中身からの距離をなめらかにつなぎ、揺らぎを足した等高線で描き、直線を作らない。揺らぎ＝A0（1＋0.6 sin(2πx/λ1＋φ1)＋0.4 sin(2πx/λ2＋φ2)）。λ1＝9＋5×((c−1) mod 8)/7 mm（八識の順で伸び縮み）、λ2＝λ1/2、φ1＝作品の年の平均の位置、φ2＝呼ばれた割合。上側と下側は逆の位相。</p>
-    <p style="margin:0 0 4px">・値の行（連関の波形.pdf）：周期・振幅（連関の2語）・八識×阿頼耶識に関わる語・模様｜2色｜配色の型。</p>
-    <p style="margin:0 0 4px">・動き（アプリ）：回の詳細を開くと一度ゆっくり（約5秒）波打ち、ブロブがうねる。押すたびにまた動き（約3秒）、動き終わると元の形に戻る。</p>
-    <p style="margin:12px 0 2px;font-weight:700">波形の2色と模様</p>
-    <p style="margin:0 0 4px">回の詳細のキーワードの横と「連関の波形.pdf」に出る波形（ブロブ）の中には、その回の2色と模様を敷く。乱数は使わず、回の番号 c だけで決まる。新しい回ができるたびに、その回の2色・模様・相性が足される。</p>
-    <p style="margin:0 0 4px">・色の候補：JPMA 塗料用標準色の600色のうち、彩度があり、白い波の線が見える明るさ（L* 28〜68）の色を、色相の順に並べる。</p>
-    <p style="margin:0 0 4px">・1色目（地）：候補の (c×61) mod n 番目。61 で飛ぶので、回ごとに色相の環を大きくまたぐ。</p>
-    <p style="margin:0 0 4px">・2色目（模様）：配色の型を 補色・類似・明暗の対照・三角 の順に回し、その型にいちばん近く、1色目との差（ΔE）が25以上で、まだ使っていない組を選ぶ。同じ2色の組は二度使わない。</p>
-    <p style="margin:0 0 4px">・模様：市松・縦縞・横縞・弁慶格子・鱗・菱・馬目地・斜め縞・千鳥格子・水玉・枡・網代・青海波・矢絣・段違い市松・格子 の16種を、回の順に回す。升目は、縦が50年ごと、横が中央と上下の振幅の物差し。16回ごとに同じ模様に戻るが、2色が替わるので組み合わせは重ならない。</p>
-    <p style="margin:0 0 4px">・相性：色相の差・明るさの差・ΔE・コントラスト比から、一行の読みを付ける（「600色.pdf」に全回の組と読みを載せる）。</p></div></details>`;
+    <details class="krules kdraw"><summary>描き方の決まり</summary><div class="body">
+    <nav class="dnav"><a data-dj="gd1">幾何学の図</a><a data-dj="gd2">波形の描き方</a><a data-dj="gd3">波形の2色と模様</a></nav>
+    <h5 id="gd1">幾何学の図</h5>
+    <p class="dl">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野だけを入れて描いた図。</p>
+    <h6>入れる数</h6>
+    <table class="dt">${(M.inputs || []).map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>
+    <h6>描き方</h6>
+    <ol class="dol">${(M.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ol>
+    <h6>図が言うこと・言わないこと</h6>
+    <ul class="dul">${(M.claims || []).map((r, i) => `<li class="${i ? 'acc' : ''}">${esc(r)}</li>`).join('')}</ul>
+    <h5 id="gd2">波形の描き方</h5>
+    <p class="dl">回の詳細のキーワードの横と「連関の波形.pdf」に出る波形は、その回の作品の年と、ほかの回とのつながりだけで描く。乱数は使わない。</p>
+    <table class="dt"><tr><th>横</th><td>年表の時間（左が1433、右が2026）。縦の細い線は50年ごと。横の線は3本で、中央が0、上下が振幅1の物差し。</td></tr><tr><th>長さ（周期）</th><td>波は、その回のいちばん古い作品の年に始まり、いちばん新しい作品の年でちょうど1周期を終える。作品の年の幅がそのまま1周期になる（2年未満は2年で描く）。</td></tr><tr><th>大きさ（振幅）</th><td>ほかの回から連関で呼ばれた割合で決まる。割合＝（呼ばれた回数＋全体の平均の割合×5）÷（ほかの回の数＋5）、振幅＝割合×24。1回呼ばれると約0.25、2で頭打ち。よく呼ばれるキーワードほど大きく波打つ。</td></tr><tr><th>形（音色）</th><td>もとの波に、作品ごとにそのジャンルの倍音を、1÷次数の強さで足す（建築■＝2倍、美術◆＝3倍、芸能●＝4倍、文芸▼＝5倍）。ジャンルの組み合わせで、波の形が変わる。</td></tr><tr><th>作品の記号</th><td>波の上の、作品の年の位置に ◆■●▼ を置き、外に年の数字と作者「作品」を引出線で添える。</td></tr><tr><th>ブロブ（帯）</th><td>波・記号・年の数字・引出線を包む輪郭。中身からの距離をなめらかにつなぎ、揺らぎを足した等高線で描き、直線を作らない。揺らぎ＝A0（1＋0.6 sin(2πx/λ1＋φ1)＋0.4 sin(2πx/λ2＋φ2)）。λ1＝9＋5×((c−1) mod 8)/7 mm（八識の順で伸び縮み）、λ2＝λ1/2、φ1＝作品の年の平均の位置、φ2＝呼ばれた割合。上側と下側は逆の位相。</td></tr><tr><th>値の行（連関の波形.pdf）</th><td>周期・振幅（連関の2語）・八識×阿頼耶識に関わる語・模様｜2色｜配色の型。</td></tr><tr><th>動き（アプリ）</th><td>回の詳細を開くと一度ゆっくり（約5秒）波打ち、ブロブがうねる。押すたびにまた動き（約3秒）、動き終わると元の形に戻る。</td></tr></table>
+    <h5 id="gd3">波形の2色と模様</h5>
+    <p class="dl">回の詳細のキーワードの横と「連関の波形.pdf」に出る波形（ブロブ）の中には、その回の2色と模様を敷く。乱数は使わず、回の番号 c だけで決まる。新しい回ができるたびに、その回の2色・模様・相性が足される。</p>
+    <table class="dt"><tr><th>色の候補</th><td>JPMA 塗料用標準色の600色のうち、彩度があり、白い波の線が見える明るさ（L* 28〜68）の色を、色相の順に並べる。</td></tr><tr><th>1色目（地）</th><td>候補の (c×61) mod n 番目。61 で飛ぶので、回ごとに色相の環を大きくまたぐ。</td></tr><tr><th>2色目（模様）</th><td>配色の型を 補色・類似・明暗の対照・三角 の順に回し、その型にいちばん近く、1色目との差（ΔE）が25以上で、まだ使っていない組を選ぶ。同じ2色の組は二度使わない。</td></tr><tr><th>模様</th><td>市松・縦縞・横縞・弁慶格子・鱗・菱・馬目地・斜め縞・千鳥格子・水玉・枡・網代・青海波・矢絣・段違い市松・格子 の16種を、回の順に回す。升目は、縦が50年ごと、横が中央と上下の振幅の物差し。16回ごとに同じ模様に戻るが、2色が替わるので組み合わせは重ならない。</td></tr><tr><th>相性</th><td>色相の差・明るさの差・ΔE・コントラスト比から、一行の読みを付ける（「600色.pdf」に全回の組と読みを載せる）。</td></tr></table></div></details>`;
   E.forEach(e => { e.gel = $(`#geo .kc[data-c="${e.c}"]`); if (!e.gel) return;
     const fx = e.gel.querySelector('.fx'); if (fx && e.geo) fx.innerHTML = e.geo[0].map(f => `<div class="${f.startsWith('赤') ? 'r' : ''}">${esc(f)}</div>`).join('');
     const tq = e.gel.querySelector('.tq'); if (tq) tq.textContent = question(e); });
@@ -1826,24 +1843,52 @@ function geoFull(){
 // 帯：左に更新の日時、右に回と作品の数。上へなぞると凡例の説明、下へなぞるとしまう、押すと「直観力とは」などの決まり
 const phInline = t => esc(t).replace(/＊(\d+)/g, '<a class="pref" data-n="$1">＊$1</a>');
 let GROWS = [], GBUILT = '', GRHTML = '', GP = '';
-const GF = (() => { try { const o = JSON.parse(store.get('gf') || '{}'); return {s: new Set(o.s || []), m: o.m || '', o: o.o || 'B'}; } catch(x){ return {s: new Set(), m: '', o: 'B'}; } })();
-const gfSave = () => store.set('gf', JSON.stringify({s: [...GF.s], m: GF.m, o: GF.o}));
+const GF = (() => { try { const o = JSON.parse(store.get('gf') || '{}'); return {s: new Set(o.s || []), m: o.m || '', o: o.o || 'B', r: o.r || []}; } catch(x){ return {s: new Set(), m: '', o: 'B', r: []}; } })();
+const gfSave = () => store.set('gf', JSON.stringify({s: [...GF.s], m: GF.m, o: GF.o, r: GF.r}));
+// R：一巡するまで同じ回は出ない（非復元抽出。袋を混ぜ、10ずつ取り出す）
+let GRBAG = [];
+function gDraw10(){
+  const all = [...document.querySelectorAll('#geo .kc')].map(k => +k.dataset.c);
+  if (GRBAG.length < 10){ const b = all.filter(c => !GRBAG.includes(c)); for (let i = b.length - 1; i > 0; i--){ const j = nmRnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } GRBAG = GRBAG.concat(b); }
+  GF.r = GRBAG.splice(0, 10).sort((a, b) => a - b);
+}
+// 選んだ10回に通ずる見出し：図の動きで多いもの3つ、図に現れるもので多いもの2つ（同じ数なら若い回から）
+function gRHead(cs){
+  // 同じ数どうしは、選んだ10回の始め・終わり・真ん中…から取り、10回の幅全体に通ずるようにする
+  const top = (i, n) => { const c = new Map(); cs.forEach(x => { const t = GTAG[x]; if (t) c.set(t[i], (c.get(t[i]) || 0) + 1); });
+    const spread = a => { const o = [], L = a.slice(); while (L.length){ o.push(L.shift()); if (L.length) o.push(L.pop()); if (L.length) o.push(L.splice(Math.floor(L.length / 2), 1)[0]); } return o; };
+    const byN = {}; [...c].forEach(([k, v]) => (byN[v] = byN[v] || []).push(k));
+    return Object.keys(byN).sort((a, b) => b - a).flatMap(v => spread(byN[v])).slice(0, n); };
+  const v = top(0, 3), n = top(1, 2);
+  return [v.join('、') + '。', (n.length > 1 ? n[0] + 'と、' + n[1] : n[0] || '形') + 'が現れる。'];
+}
+// 赤：見えている図を、詳細を開いたときのように動かす
+function gAnimAll(){
+  const G = $('#geo'), t = G.scrollTop - 40, b = G.scrollTop + G.clientHeight + 40; let n = 0;
+  G.querySelectorAll('.kc').forEach(k => { if (n >= 36 || k.offsetParent === null || k.offsetTop + k.offsetHeight < t || k.offsetTop > b) return; n++;
+    let a = k.querySelector('.kan'); if (a){ clearTimeout(a._t); } else { a = document.createElement('div'); a.className = 'kan'; k.insertBefore(a, k.querySelector('.rsv')); }
+    a.classList.remove('out');
+    svgText(+k.dataset.c).then(txt => { if (!txt) return; a.innerHTML = txt; geoAnim(a); a._t = setTimeout(() => { a.classList.add('out'); a._t = setTimeout(() => a.remove(), 600); }, 7000); }); });
+}
+// R（ランダムに10回）の見出し：各回の図の動き（動詞）と、図に現れるもの（名詞）。図の読み（kikagaku_figs.py の why）から1つずつ取った
+const GTAG = {"1": ["回る", "一点"], "2": ["抜く", "重さ"], "3": ["寄る", "縁"], "4": ["吊る", "線"], "5": ["重ねる", "正面"], "6": ["つり合う", "一点"], "7": ["空ける", "円"], "8": ["引く", "余白"], "9": ["足す", "線"], "10": ["分かれる", "通り道"], "11": ["重ねる", "幅"], "12": ["増やす", "もと"], "13": ["追う", "奥"], "14": ["見上げる", "円"], "15": ["避ける", "中心"], "16": ["向く", "正面"], "17": ["写す", "線"], "18": ["据える", "円"], "19": ["透かす", "縞"], "20": ["包む", "弧"], "21": ["ほどく", "輪郭"], "22": ["寄せる", "名残"], "23": ["見る", "輪郭"], "24": ["分ける", "直線"], "25": ["囲む", "形"], "26": ["積む", "輪"], "27": ["広がる", "縁"], "28": ["下りる", "二点"], "29": ["巻く", "形"], "30": ["集める", "一点"], "31": ["塗る", "輪郭"], "32": ["座る", "円"], "33": ["結ぶ", "内側"], "34": ["触れる", "表"], "35": ["広げる", "輪"], "36": ["ずらす", "境目"], "37": ["引く", "仕組み"], "38": ["並ぶ", "間"], "39": ["欠く", "形"], "40": ["曲がる", "支え"], "41": ["弱まる", "尾"], "42": ["入れ替わる", "線"], "43": ["そろえる", "比"], "44": ["止まる", "平ら"], "45": ["小さくなる", "一点"], "46": ["残す", "輪"], "47": ["広がる", "広がり"], "48": ["つまむ", "端"], "49": ["揺れる", "縁"], "50": ["伸びる", "節"], "51": ["回る", "並び"], "52": ["くり返す", "形"], "53": ["戻る", "速さ"], "54": ["重ねる", "起伏"], "55": ["呼ぶ", "全体"], "56": ["離れる", "向き"], "57": ["回る", "線"], "58": ["曲がる", "底"], "59": ["越える", "向き"], "60": ["足す", "比"], "61": ["隠す", "面"], "62": ["引き離す", "細さ"], "63": ["預ける", "曲線"], "64": ["置く", "輪郭"], "65": ["折る", "面"], "66": ["切る", "形"], "67": ["はね返る", "楕円"], "68": ["渡す", "橋"], "69": ["折れる", "一か所"], "70": ["続く", "線"], "71": ["伸ばす", "面積"], "72": ["乗り換える", "向き"], "73": ["盛る", "高さ"], "74": ["借りる", "すき間"], "75": ["倒す", "大きさ"], "76": ["そろう", "両端"], "77": ["引く", "根もと"], "78": ["切る", "切り口"], "79": ["結ぶ", "段差"], "80": ["回る", "道"], "81": ["戻る", "周"], "82": ["伸びる", "高さ"], "83": ["行き来する", "広がり"], "84": ["返る", "声"], "85": ["返す", "背中"], "86": ["受ける", "くぼみ"], "87": ["去る", "三日月"], "88": ["ずらす", "切れ目"], "89": ["移る", "部屋"], "90": ["立つ", "一点"], "91": ["張る", "外形"], "92": ["合わせる", "円"], "93": ["投げる", "縁"], "94": ["歩く", "足跡"], "95": ["代わる", "量"], "96": ["たどる", "らせん"], "97": ["替える", "外形"], "98": ["分かれる", "枝"], "99": ["伸び縮みする", "一日"], "100": ["加わる", "一声"], "101": ["出直す", "一点"]};
 const GBTN = [['◆', 's', '美術（◆）の作品を選んだ回'], ['■', 's', '建築（■）の作品を選んだ回'], ['●', 's', '芸能（●）の作品を選んだ回'], ['▼', 's', '文芸（▼）の作品を選んだ回'], ['|'],
-  ['red', 'm', '主役（赤）だけ。図の赤い線だけを残し、マスいっぱいの大きさに合わせる'], ['M', 'm', '数式だけ'], ['|'],
-  ['A', 'o', 'キーワードの名前順（あいうえお）'], ['Z', 'o', 'キーワードの名前順の逆'], ['B', 'o', '番号順（C1 から。初めはこれ）'], ['Y', 'o', '番号順の逆（新しい回から）'], ['|'], ['T', 'm', '文字だけ（回・キーワード・問い）']];
-const gOn = ([k, t]) => t === 's' ? GF.s.has(k) : t === 'm' ? GF.m === k : GF.o === k;
+  ['red', 'a', '見えている図を、詳細を開いたときのように動かす（黒の下地から主役の赤まで）'], ['M', 'm', '数式だけ'], ['|'],
+  ['A', 'o', 'キーワードの名前順（あいうえお）'], ['Z', 'o', 'キーワードの名前順の逆'], ['R', 'o', 'ランダムに10回を選び、その10回に通ずる見出しを出す（押すたびに引き直す。一巡するまで同じ回は出ない。もう一度並べ方を外すと番号順＝C1 から）'], ['Y', 'o', '番号順の逆（新しい回から）'], ['|'], ['T', 'm', '文字だけ（回・キーワード・問い）']];
+const gOn = ([k, t]) => t === 's' ? GF.s.has(k) : t === 'm' ? GF.m === k : t === 'o' ? GF.o === k : false;
+if (GF.m === 'red') GF.m = '';   // 赤は絞り込みでなく、図を動かすボタンになった
 const gLab = k => k === 'red' ? '●' : k;
 function gTools(){
   const el = $('#gtools'); if (!el) return; const st = el.scrollTop;
   const row = GBTN.map(b => b[0] === '|' ? '<i class="sep"></i>' : `<button class="lk${b[0] === 'red' ? ' rd' : ''}" data-g${b[1]}="${b[0]}" title="${esc(b[2])}" aria-label="${esc(b[2])}" aria-pressed="${gOn(b)}">${gLab(b[0])}</button>`).join('');
   let pn = '';
   if (GP === 'lgd') pn = `<div class="gp">${GBTN.filter(b => b[0] !== '|').map(b => `<button class="lge" data-g${b[1]}="${b[0]}" aria-pressed="${gOn(b)}"><i class="${b[0] === 'red' ? 'rd' : ''}">${gLab(b[0])}</i><span>${esc(b[2])}</span></button>`).join('')}
-    <p style="font-size:11.5px;color:var(--gray);margin:6px 0 10px">分野（◆■●▼）はいくつも選べ、選んだ分野のどれかを使った回が残る。赤・M・T は見せ方で、どれか一つ。A・Z・B・Y は並べ方で、どれか一つ（もう一度押すと B に戻る）。</p></div>`;
+    <p style="font-size:11.5px;color:var(--gray);margin:6px 0 10px">分野（◆■●▼）はいくつも選べ、選んだ分野のどれかを使った回が残る。赤い点は、見えている図を詳細と同じように動かす（絞り込みではない）。M・T は見せ方で、どれか一つ。A・Z・R・Y は並べ方で、どれか一つ（もう一度押すと番号順＝C1 からに戻る）。R はランダムに10回を選び、その10回に通ずる見出しを出す（押すたびに引き直す。一巡するまで同じ回は出ない）。</p></div>`;
   if (GP === 'rule') pn = `<div class="gp grules" id="grules">${GRHTML || '<div class="placeholder">読み込み中…</div>'}</div>`;
   el.innerHTML = `<div class="lgr">${row}</div>${pn}<div class="count verr" id="gverr" role="button" tabindex="0" aria-expanded="${!!GP}" aria-label="押すと直観力とは・選び方の決まり・描き方の決まり、上へなぞると凡例の説明、下へなぞるとしまう"><span>更新 ${esc(GBUILT || D.built)}</span><span id="gcnt2"></span></div>`;
   el.scrollTop = st; gCnt(); gMode();
 }
-function gCnt(){ const c = $('#gcnt2'); if (!c) return; const L = [...document.querySelectorAll('#geo .kc')], V = L.filter(k => !k.classList.contains('hid'));
+function gCnt(){ const c = $('#gcnt2'); if (!c) return; const L = [...document.querySelectorAll('#geo .kc')], V = L.filter(k => !k.classList.contains('hid') && !k.classList.contains('rhid'));
   const w = V.reduce((a, k) => a + (k.dataset.s || '').length, 0), all = L.length;
   c.textContent = (V.length === all ? `${all}回` : `${V.length}回 / ${all}回`) + `・作品${w}点`; }
 function gPane(p){ if (GP === p) return; GP = p; const el = $('#gtools'); el.scrollTop = 0; gTools(); }
@@ -1855,8 +1900,10 @@ function gPane(p){ if (GP === p) return; GP = p; const el = $('#gtools'); el.scr
   T.addEventListener('pointercancel', () => { y0 = null; });
   T.addEventListener('keydown', e => { if (!e.target.closest('#gverr')) return; if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); gPane(GP === 'rule' ? '' : 'rule'); } else if (e.key === 'ArrowUp'){ e.preventDefault(); gPane('lgd'); } else if (e.key === 'ArrowDown'){ e.preventDefault(); gPane(''); } });
   T.addEventListener('click', e => {
-    const a = e.target.closest('[data-gs],[data-gm],[data-go]'); if (!a) return;
-    if (a.dataset.gs){ const k = a.dataset.gs; GF.s.has(k) ? GF.s.delete(k) : GF.s.add(k); }
+    const a = e.target.closest('[data-gs],[data-gm],[data-go],[data-ga]'); if (!a) return;
+    if (a.dataset.ga){ gAnimAll(); return; }
+    if (a.dataset.go === 'R'){ GF.o = 'R'; gDraw10(); }
+    else if (a.dataset.gs){ const k = a.dataset.gs; GF.s.has(k) ? GF.s.delete(k) : GF.s.add(k); }
     else if (a.dataset.gm){ GF.m = GF.m === a.dataset.gm ? '' : a.dataset.gm; }
     else { GF.o = GF.o === a.dataset.go ? 'B' : a.dataset.go; }
     gfSave(); gTools(); geoApply(); $('#geo').scrollTop = 0;
@@ -1872,7 +1919,15 @@ function gMode(){
   if (GF.o === 'A' || GF.o === 'Z'){ const s = ks.slice().sort((a, b) => (a.dataset.k || '').localeCompare(b.dataset.k || '', 'ja') || +a.dataset.c - +b.dataset.c); if (GF.o === 'Z') s.reverse(); s.forEach((k, i) => k.style.order = i * 10); }
   else { const y = GF.o === 'Y' ? -1 : 1; ks.forEach(k => k.style.order = y * +k.dataset.c * 10);
     G.querySelectorAll('.kgrp').forEach(g => { const h = g.querySelector('.ksec'); if (!h) return; const cs = [...g.querySelectorAll('.kc')].map(k => +k.dataset.c); h.style.order = y > 0 ? Math.min(...cs) * 10 - 5 : -Math.max(...cs) * 10 - 5; }); }
-  if (GF.m === 'red') gRedAll();
+  // R：選んだ10回だけを番号順に並べ、上にその10回に通ずる見出しを出す
+  G.classList.toggle('s-r', GF.o === 'R');
+  let rh = $('#grhd');
+  if (GF.o === 'R'){ if (!GF.r.length) gDraw10(); const R = new Set(GF.r); ks.forEach(k => k.classList.toggle('rhid', !R.has(+k.dataset.c)));
+    if (!rh){ rh = document.createElement('div'); rh.id = 'grhd'; rh.className = 'ksec'; const K = G.querySelector('.kall'); K && K.prepend(rh); }
+    const [l1, l2] = gRHead(GF.r);
+    rh.innerHTML = `<div class="n">C${GF.r.join(',')}</div><div class="h">${esc(l1 + l2)}</div><button class="rr" aria-label="10回を引き直す">引き直す</button>`;
+    rh.style.order = -1; gCnt();
+  } else { ks.forEach(k => k.classList.remove('rhid')); if (rh) rh.remove(); }
   if (GF.m === 'M' && !CK) loadGeo();
   if (GF.m === 'T' && !CK) loadGeo();
 }
@@ -1896,7 +1951,7 @@ function gRedAll(){
         sv.querySelectorAll('[stroke-width]').forEach(x => x.setAttribute('stroke-width', parseFloat(x.getAttribute('stroke-width')) * Math.min(2.2, Math.max(1, sz / 60)))); }); });
   }, 120);
 }
-$('#geo').addEventListener('scroll', () => { if (GF.m === 'red') gRedAll(); }, {passive: true});
+$('#geo').addEventListener('click', e => { if (e.target.closest('#grhd .rr')){ e.stopPropagation(); gDraw10(); gfSave(); gMode(); $('#geo').scrollTop = 0; } }, true);
 // 詳細の図：開いたときに一度、主役（赤）ができていく過程を、ゆっくり粘るようになめらかに動かす。図を押すともう一度動く
 const sm5 = 'cubic-bezier(.7,0,.22,1)';
 function geoAnim(host){
@@ -2174,7 +2229,9 @@ $('#geo').addEventListener('click', ev => { const x = ev.target.closest('.xref')
   if (HK && CK && CK[n].gel) showGeo(CK[n]); else if (loadGeo()){ c.classList.add('sel'); GEOP.then(() => showGeo(CK[n])).catch(() => {}).finally(() => { if (!CK || gsel !== CK[n]) c.classList.remove('sel'); }); } });
 document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g], #side [data-g], #sheetIn [data-g], .hkin [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; if (!e) return; if (!$('#view-geo').classList.contains('on')) goTab('geo'); showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
 // 直観力の帯（決まり・P・M・K の一覧）と千夜千冊の帯の中の P・M・K も、押した所のすぐ下に指針を開く
-['#gtools', '#ytools'].forEach(id => { const el = $(id); el && el.addEventListener('click', ev => { const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); loadHik().then(() => hikInline(x)); } }); });
+['#gtools', '#ytools'].forEach(id => { const el = $(id); el && el.addEventListener('click', ev => {
+  const j = ev.target.closest('[data-dj]'); if (j){ const h = el.querySelector('#' + j.dataset.dj); if (h) el.scrollTo({top: h.offsetTop - 70, behavior: 'smooth'}); return; }   // 描き方の決まりの節へ
+  const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); loadHik().then(() => hikInline(x)); } }); });
 // 比較の指針を、押した場所のすぐ下に開く（もう一度押すと閉じる）
 function hikItem(r){
   if (!HK) return null; const sc = HK.sec.find(x => x.id === r[0]); if (!sc) return null;
