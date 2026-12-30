@@ -2304,8 +2304,10 @@ function ckRich(s, e, seen){
     const it = ITEMS.find(o => o.y === +y && o.t === tt.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')); return it && it.s !== '・' ? m + `<i class="pth" data-y="${y}" data-t="${tt}"></i>` : m; });
   h = h.replace(/(<a class="xref" data-r="([PMK]\d+)">[^<]*<\/a>)/g, (m, a, r) => m + `<span class="pzi" data-pzi="${r}"></span>`);
   const T = (re, f) => { h = h.split(/(<[^>]+>)/).map(x => x.startsWith('<') ? x : x.replace(re, f)).join(''); };
-  if (e.kw && e.kw.length > 1) T(new RegExp(e.kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), m => `<b class="emr">${m}</b>`);
-  (e.rel || []).forEach(k => k && k.length > 1 && k !== e.kw && T(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), m => `<b>${m}</b>`));
+  // 1字のキーワード（縁・手・型など）は、ほかの語の一部（手がかり・縁側）を染めないよう、区切りにはさまれた所だけ
+  const kre = k => { const q = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return k.length > 1 ? new RegExp(q, 'g') : new RegExp(`(?<=^|[「『（(＝：、。→↔・\\s/／])${q}(?=$|[」』）)＝：、。はがをのにともへでや・/／\\s])(?!がかり)`, 'g'); };
+  if (e.kw) T(kre(e.kw), m => `<b class="emr">${m}</b>`);
+  (e.rel || []).forEach(k => k && k !== e.kw && T(kre(k), m => `<b>${m}</b>`));
   T(/(1[4-9]\d\d|20[0-2]\d)(年|・)/g, (m, y, s) => `<b class="emy">${y}</b>${s}`);
   T(/(要の考え|手がかり|答えの具体|答え|一般化|連関|二つの読み|外す語|過去のキーワードとの違い|引っかかり|枝)(?=[＝：])/g, m => `<b>${m}</b>`);
   const ci = h.indexOf('：'); if (ci > 0 && h.slice(0, ci).replace(/<[^>]+>/g, '').length <= 24 && !/^<b/.test(h)) h = '<b class="eml">' + h.slice(0, ci) + '</b>' + h.slice(ci);
