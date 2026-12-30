@@ -687,6 +687,9 @@ body.gopen #gtools{animation:sdrop .22s ease-out}
 .kchipw{display:inline-flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px}
 .kchipw span{font-size:11.5px;padding:1px 6px;border:1px solid var(--line);background:#fff}
 .kchipw span b{font-weight:400;color:var(--gray);margin-left:3px;font-size:10px}
+.kchipw span.lr{cursor:pointer}
+.kchipw span.lr b{color:var(--link);text-decoration:underline;text-underline-offset:2px}
+.kchipw span.lr:active{background:var(--ink);color:#fff}
 body:not(.yopen) #ytools{display:none}
 body.yopen #ytools{animation:sdrop .22s ease-out}
 #ytools{padding:0;max-height:72vh;overflow-y:auto;overscroll-behavior:contain}
@@ -1809,7 +1812,7 @@ function geoFull(){
     <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">${(() => { const S = M.select || {};
       return `<p style="margin:0 0 8px">${esc(S.intro || '')}</p>
       <p style="margin:0 0 2px;font-weight:700">くじで引くもの</p>
-      <table>${(S.lots || []).map(([a, r, b, cs]) => `<tr><td>${esc(a)}<br>${xref(r)}</td><td>${esc(b)}${Array.isArray(cs) ? `<div class="kchipw">${cs.map(([k, n, w]) => `<span style="opacity:${(.45 + .55 * w).toFixed(2)}">${esc(k)}<b>${n}回</b></span>`).join('')}</div>` : ''}</td></tr>`).join('')}</table>
+      <table>${(S.lots || []).map(([a, r, b, cs]) => `<tr><td>${esc(a)}<br>${xref(r)}</td><td>${esc(b)}${Array.isArray(cs) ? `<div class="kchipw">${cs.map(([k, n, w, rs]) => n && rs && rs.length ? `<span class="lr" role="button" tabindex="0" data-lr="${rs.join(',')}" data-ll="${esc(a + '＝' + k)}" title="引いた回をまとめて見る" style="opacity:${(.45 + .55 * w).toFixed(2)}">${esc(k)}<b>${n}回</b></span>` : `<span style="opacity:${(.45 + .55 * w).toFixed(2)}">${esc(k)}<b>${n}回</b></span>`).join('')}</div>` : ''}</td></tr>`).join('')}</table>
       <p style="margin:2px 0 0;font-size:11.5px;color:var(--gray)">数字は、これまでの回でその札を引いた回数。重み 1÷(1+回数) で引くので、薄い札（よく出た札）ほど出にくい。</p>
       ${(S.random || []).length ? `<p style="margin:10px 0 2px;font-weight:700">くじの仕組み（乱数をどう使って引くか）</p>
       <table>${S.random.map(([a, r, b]) => `<tr><td>${esc(a)}${r ? '<br>' + xref(r) : ''}</td><td>${xref(b)}</td></tr>`).join('')}</table>` : ''}
@@ -1843,8 +1846,8 @@ function geoFull(){
 // 帯：左に更新の日時、右に回と作品の数。上へなぞると凡例の説明、下へなぞるとしまう、押すと「直観力とは」などの決まり
 const phInline = t => esc(t).replace(/＊(\d+)/g, '<a class="pref" data-n="$1">＊$1</a>');
 let GROWS = [], GBUILT = '', GRHTML = '', GP = '';
-const GF = (() => { try { const o = JSON.parse(store.get('gf') || '{}'); return {s: new Set(o.s || []), m: o.m || '', o: o.o || 'B', r: o.r || []}; } catch(x){ return {s: new Set(), m: '', o: 'B', r: []}; } })();
-const gfSave = () => store.set('gf', JSON.stringify({s: [...GF.s], m: GF.m, o: GF.o, r: GF.r}));
+const GF = (() => { try { const o = JSON.parse(store.get('gf') || '{}'); return {s: new Set(o.s || []), m: o.m || '', o: o.o || 'B', r: o.r || [], rl: o.rl || ''}; } catch(x){ return {s: new Set(), m: '', o: 'B', r: []}; } })();
+const gfSave = () => store.set('gf', JSON.stringify({s: [...GF.s], m: GF.m, o: GF.o, r: GF.r, rl: GF.rl || ''}));
 // R：一巡するまで同じ回は出ない（非復元抽出。袋を混ぜ、10ずつ取り出す）
 let GRBAG = [];
 function gDraw10(){
@@ -1902,7 +1905,7 @@ function gPane(p){ if (GP === p) return; GP = p; const el = $('#gtools'); el.scr
   T.addEventListener('click', e => {
     const a = e.target.closest('[data-gs],[data-gm],[data-go],[data-ga]'); if (!a) return;
     if (a.dataset.ga){ gAnimAll(); return; }
-    if (a.dataset.go === 'R'){ GF.o = 'R'; gDraw10(); }
+    if (a.dataset.go === 'R'){ GF.o = 'R'; GF.rl = ''; gDraw10(); }
     else if (a.dataset.gs){ const k = a.dataset.gs; GF.s.has(k) ? GF.s.delete(k) : GF.s.add(k); }
     else if (a.dataset.gm){ GF.m = GF.m === a.dataset.gm ? '' : a.dataset.gm; }
     else { GF.o = GF.o === a.dataset.go ? 'B' : a.dataset.go; }
@@ -1925,7 +1928,9 @@ function gMode(){
   if (GF.o === 'R'){ if (!GF.r.length) gDraw10(); const R = new Set(GF.r); ks.forEach(k => k.classList.toggle('rhid', !R.has(+k.dataset.c)));
     if (!rh){ rh = document.createElement('div'); rh.id = 'grhd'; rh.className = 'ksec'; const K = G.querySelector('.kall'); K && K.prepend(rh); }
     const [l1, l2] = gRHead(GF.r);
-    rh.innerHTML = `<div class="n">C${GF.r.join(',')}</div><div class="h">${esc(l1 + l2)}</div><button class="rr" aria-label="10回を引き直す">引き直す</button>`;
+    rh.innerHTML = GF.rl
+      ? `<div class="n">${esc(GF.rl)}（${GF.r.length}回）　C${GF.r.join(',')}</div><div class="h">${esc(l1 + l2)}</div><button class="rr rx" aria-label="まとめた表示をやめる">×</button>`
+      : `<div class="n">C${GF.r.join(',')}</div><div class="h">${esc(l1 + l2)}</div><button class="rr" aria-label="10回を引き直す">引き直す</button>`;
     rh.style.order = -1; gCnt();
   } else { ks.forEach(k => k.classList.remove('rhid')); if (rh) rh.remove(); }
   if (GF.m === 'M' && !CK) loadGeo();
@@ -1951,7 +1956,9 @@ function gRedAll(){
         sv.querySelectorAll('[stroke-width]').forEach(x => x.setAttribute('stroke-width', parseFloat(x.getAttribute('stroke-width')) * Math.min(2.2, Math.max(1, sz / 60)))); }); });
   }, 120);
 }
-$('#geo').addEventListener('click', e => { if (e.target.closest('#grhd .rr')){ e.stopPropagation(); gDraw10(); gfSave(); gMode(); $('#geo').scrollTop = 0; } }, true);
+$('#geo').addEventListener('click', e => { const b = e.target.closest('#grhd .rr'); if (!b) return; e.stopPropagation();
+  if (b.classList.contains('rx')){ GF.o = 'B'; GF.rl = ''; gfSave(); gTools(); geoApply(); return; }   // まとめた表示をやめて番号順へ
+  gDraw10(); gfSave(); gMode(); $('#geo').scrollTop = 0; }, true);
 // 詳細の図：開いたときに一度、主役（赤）ができていく過程を、ゆっくり粘るようになめらかに動かす。図を押すともう一度動く
 const sm5 = 'cubic-bezier(.7,0,.22,1)';
 function geoAnim(host){
@@ -2230,6 +2237,8 @@ $('#geo').addEventListener('click', ev => { const x = ev.target.closest('.xref')
 document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g], #side [data-g], #sheetIn [data-g], .hkin [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; if (!e) return; if (!$('#view-geo').classList.contains('on')) goTab('geo'); showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
 // 直観力の帯（決まり・P・M・K の一覧）と千夜千冊の帯の中の P・M・K も、押した所のすぐ下に指針を開く
 ['#gtools', '#ytools'].forEach(id => { const el = $(id); el && el.addEventListener('click', ev => {
+  const lr = ev.target.closest('[data-lr]'); if (lr){ ev.preventDefault(); try { navMark(navSnap()); } catch (x) {}   // くじの候補を引いた回を、図の一覧にまとめて出す（戻る札で決まりへ戻る）
+    GF.o = 'R'; GF.r = lr.dataset.lr.split(',').map(Number); GF.rl = lr.dataset.ll; gfSave(); GP = ''; if (typeof gTools === 'function') gTools(); geoApply(); $('#geo').scrollTop = 0; return; }
   const j = ev.target.closest('[data-dj]'); if (j){ const h = el.querySelector('#' + j.dataset.dj); if (h) el.scrollTo({top: h.offsetTop - 70, behavior: 'smooth'}); return; }   // 描き方の決まりの節へ
   const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); loadHik().then(() => hikInline(x)); } }); });
 // 比較の指針を、押した場所のすぐ下に開く（もう一度押すと閉じる）
@@ -3933,6 +3942,7 @@ function navSnap(){
   // タブの帯（直観力の決まり・P・M・K の一覧／千夜千冊の帯／年表の絞り込み）：開いていた面・開いていた欄・開いていた指針・送りの位置
   const pane = (id, cls, P) => { const el = $('#' + id); if (!el || !B.classList.contains(cls)) return null;
     return {p: P, st: el.scrollTop, d: [...el.querySelectorAll('details')].filter(d => !d.closest('.hkin')).map((d, i) => d.open ? i : -1).filter(i => i >= 0), h: [...el.querySelectorAll('.hkin')].map(x => x.dataset.r)}; };
+  s.gf = {o: GF.o, r: (GF.r || []).slice(), rl: GF.rl || ''};   // 直観力の並べ方（R・まとめた表示）も戻す
   s.gt = pane('gtools', 'gopen', GP); s.yt = pane('ytools', 'yopen', YP); s.lo = B.classList.contains('lopen');   // 開いていた詳細の、読んでいた位置
   return s;
 }
@@ -3982,6 +3992,7 @@ function navGo(s){
       t.d.forEach(i => { if (D[i] && !D[i].open) D[i].open = true; });
       t.h.forEach(r => { if (!el.querySelector(`.hkin[data-r="${r}"]`)){ const a = el.querySelector(`.xref[data-r="${r}"]`); if (a) hikInline(a); } });
       el.scrollTop = t.st; }); };
+  if (s.gf && (s.gf.o !== GF.o || s.gf.rl !== (GF.rl || '') || s.gf.r.join() !== (GF.r || []).join())){ GF.o = s.gf.o; GF.r = s.gf.r; GF.rl = s.gf.rl; gfSave(); try { geoApply(); } catch (x) {} }
   paneBack('gtools', 'gopen', s.gt, p => { GP = p; gTools(); });
   if (BK) paneBack('ytools', 'yopen', s.yt, p => { YP = p; yoTools(); });
   const place = () => { if (s.view === 'list'){ const y = s.anc && $('#y' + s.anc.y); if (y && !y.classList.contains('hid') && !isTate()) lset(yTop(y) + s.anc.off); else lset(s.pos); railCur(); } else { const el = $('#' + s.view); if (el) el.scrollTop = s.pos; } };
