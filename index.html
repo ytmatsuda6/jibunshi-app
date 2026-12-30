@@ -102,6 +102,7 @@ body:not(.home):not(.over) .hrow .tabs{animation:tin .22s ease-out}
 #nm .nmpc .nmpm{color:var(--gray);font-size:11px}
 #nm .nmpc a.nmq{color:var(--link);cursor:pointer}
 #nm .nmpg{display:block;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);text-align:right;font-size:13px;color:var(--link);cursor:pointer}
+body.hasback #sheetIn,body.hasback #side,body.hasback #nm .nmgc,body.hasback #list:not(.tate),body.hasback #geo,body.hasback #yo,body.hasback #phil,body.hasback #bk{padding-bottom:64px}
 #nmback{position:fixed;left:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:90;max-width:70vw;display:flex;align-items:center;background:var(--ink);color:#fff;border-radius:18px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #nmback .nmbg{padding:8px 4px 8px 14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #nmback .nmbn{font-size:10px;opacity:.6;margin-left:4px}
@@ -1336,7 +1337,7 @@ function show(it, scroll){
   else { $('#sheetIn').innerHTML = detailHTML(it); $('#sheet').classList.add('on'); $('#scrim').classList.add('on'); }
   if (it.s !== '・') wikiOne(it).then(() => fillFig(it));
   fillUimgs();
-  history.replaceState(null, '', '#' + it.y);
+  history.replaceState(history.state, '', '#' + it.y);
 }
 function hide(){ $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); }
 const PH = '<div class="placeholder">項目をタップすると<br>ここに詳細とリンクが出ます</div>';
@@ -3795,6 +3796,7 @@ function navSnap(){
   const view = Object.keys(NAVV).find(k => $('#view-' + k) && $('#view-' + k).classList.contains('on')) || 'list';
   const s = {home: B.classList.contains('home'), ov: OV || '', view, det: h ? (h.dataset.nav != null ? {i: +h.dataset.nav} : {k: h.dataset.nk}) : null};
   s.pos = s.ov ? ['phil', 'bk'].map(k => [k, ($('#' + k) || {}).scrollTop || 0]) : view === 'list' ? lpos() : (($('#' + view) || {}).scrollTop || 0);
+  if (!s.home && !s.ov && view === 'list'){ try { s.yr = railYear(); } catch (x) {} }
   return s;
 }
 const navPlace = s => s.home ? 'home' : s.ov ? 'ov:' + s.ov : s.view;
@@ -3803,13 +3805,18 @@ function navLabel(s){
   if (s.det && s.det.k){ const [t, v] = s.det.k.split(':'); if (t === 'c'){ const e = CK && CK[+v - 1]; return 'C' + v + (e ? ' ' + e.kw : ''); } return v + '夜'; }
   if (s.home) return 'くじ';
   if (s.ov) return {phil: '決議', bk: '分解', both: '分解の決議'}[s.ov] || '本文';
-  return NAVV[s.view];
+  return NAVV[s.view] + (s.yr ? ' ' + s.yr : '');
 }
-function navPush(e){ NAVS.push(e); if (NAVS.length > 12) NAVS.shift(); navPill(); }
+function navPush(e){ NAVS.push(e); if (NAVS.length > 12) NAVS.shift(); try { history.pushState({nv: NAVS.length}, '', location.hash); } catch (x) {} navPill(); }
+// 端末の「戻る」（Android の戻る操作・ブラウザの戻る・キーボードの Alt+←）でも、札と同じく一つ前の場所へ戻る
+window.addEventListener('popstate', () => { if ($('#pzbig.on')){ $('#pzbig').classList.remove('on'); } if (NAVS.length) navBack(true); });
+document.addEventListener('keydown', e => { if (e.altKey && e.key === 'ArrowLeft' && NAVS.length){ e.preventDefault(); navStep(); } });
+function navStep(){ if (history.state && history.state.nv) history.back(); else navBack(); }
 function navPill(){
+  document.body.classList.toggle('hasback', NAVS.length > 0);
   let b = $('#nmback'); if (!NAVS.length){ if (b) b.remove(); return; }
   if (!b){ b = document.createElement('div'); b.id = 'nmback'; document.body.appendChild(b);
-    b.addEventListener('click', e => { if (e.target.closest('.nmbx')){ NAVS = []; navPill(); return; } navBack(); }); }
+    b.addEventListener('click', e => { if (e.target.closest('.nmbx')){ const n = NAVS.length; NAVS = []; navPill(); if (history.state && history.state.nv) try { history.go(-Math.min(n, history.state.nv)); } catch (x) {} return; } navStep(); }); }
   const top = NAVS[NAVS.length - 1];
   b.innerHTML = `<span class="nmbg">‹ ${esc(top.lab)}${NAVS.length > 1 ? `<span class="nmbn">${NAVS.length}</span>` : ''}</span><button class="nmbx" aria-label="札を消す">×</button>`;
 }
@@ -3834,9 +3841,9 @@ function navMark(s){ if (s) navPush({lab: navLabel(s), go: () => navGo(s)}); }
 // 飛ぶリンクを押したら、押す前の場所を覚え、場所が替わっていたら積む
 document.addEventListener('click', e => {
   if (!e.isTrusted || e.target.closest('#nmback') || e.target.closest('#nm')) return;
-  if (!e.target.closest('.wlink,.wrow,.ckgo,.bopen,.bcard,.pref,.bref,.kchip,.xref,.rfa')) return;
-  const s = navSnap(), p = navPlace(s);
-  setTimeout(() => { if ($('#nm') && $('#nm').classList.contains('on')) return; if (navPlace(navSnap()) !== p) navMark(s); }, 450);
+  if (!e.target.closest('.wlink,.wrow,.ckgo,.bopen,.bcard,.pref,.bref,.kchip,.xref,.rfa,.dhead a[data-ck],.wl,.thm,a[data-n],a[data-c],a[data-no]')) return;
+  const inDet = !!e.target.closest('#side,#sheetIn'), key = x => navPlace(x) + (inDet ? '|' + JSON.stringify(x.det) : ''), s = navSnap(), p = key(s);
+  setTimeout(() => { if ($('#nm') && $('#nm').classList.contains('on')) return; if (key(navSnap()) !== p) navMark(s); }, 450);
 }, true);
 function nmGoFull(k, n){   // 札から全文へ：決議・分解は重ねて開き、直観力・千夜千冊はタブへ
   nmLeave();
