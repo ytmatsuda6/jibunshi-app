@@ -3840,7 +3840,8 @@ function nmPeekClose(){ NMPK = []; const pk = $('#nm .nmpk'); if (pk) pk.classLi
 // 名の画面を離れるとき、戻る所を覚えて「‹ 名」の札を出す
 function nmLeave(){
   const W = $('#nm .nmw'), sel = W && W.querySelector('.sel');
-  const r = sel ? {t: 'mean', m: sel.dataset.m, st: W.scrollTop, pk: NMPK.slice()} : NMBACK ? {t: 'graph', key: NMBACK[0], i: NMBACK[1], orig: NMBACK[2]} : null;
+  const pc = $('#nm .nmpk.on .nmpc');
+  const r = sel ? {t: 'mean', m: sel.dataset.m, st: W.scrollTop, pk: NMPK.slice(), pst: pc ? pc.scrollTop : 0} : NMBACK ? {t: 'graph', key: NMBACK[0], i: NMBACK[1], orig: NMBACK[2]} : null;
   NMPK = []; nmClose(); if (r) navPush({lab: nmLab(r), go: () => nmRestore(r)});
 }
 const nmLab = r => r.t === 'mean' ? r.m.replace(/ /g, r.m.match(/^[a-z]/) ? ' ' : '') : (r.key === 'sei' ? '竹内' : '勇真') + 'の図';
@@ -3850,8 +3851,8 @@ function nmRestore(r){
   if (r.t === 'graph') return nmOpenAt(r.key, r.i, r.orig, true);
   nmOpen(); nmStep(1);
   const btn = $(`#nm [data-m="${r.m}"]`); if (!btn) return;
-  nmMean(btn); const W = $('#nm .nmw'); requestAnimationFrame(() => { W.scrollTop = r.st; });
-  if (r.pk && r.pk.length){ NMPK = r.pk.slice(0, -1); const [k, n] = r.pk[r.pk.length - 1]; nmPeek(k, n); }
+  nmMean(btn); const W = $('#nm .nmw'); navStick(() => { W.scrollTop = r.st; });   // 戻ったときに位置がずれないよう、中身が遅れて入っても合わせ直す
+  if (r.pk && r.pk.length){ NMPK = r.pk.slice(0, -1); const [k, n] = r.pk[r.pk.length - 1]; nmPeek(k, n); navStick(() => { const c = $('#nm .nmpk.on .nmpc'); if (c) c.scrollTop = r.pst || 0; }); }
 }
 // ---------- 戻る札（左下） ----------
 // 別の場所（タブ・重ねて開いた本文・くじ・名の図）へ飛んだとき、飛ぶ前の場所（開いていた詳細・送りの位置）を積み、
@@ -3866,7 +3867,8 @@ function navSnap(){
   const s = {home: B.classList.contains('home'), ov: OV || '', view, det: h ? (h.dataset.nav != null ? {i: +h.dataset.nav} : {k: h.dataset.nk}) : null};
   s.pos = s.ov ? ['phil', 'bk'].map(k => [k, ($('#' + k) || {}).scrollTop || 0]) : view === 'list' ? lpos() : (($('#' + view) || {}).scrollTop || 0);
   if (!s.home && !s.ov && view === 'list'){ try { s.yr = railYear(); const y = railYearEl(); if (y) s.anc = {y: y.dataset.y || y.id.slice(1), off: lpos() - yTop(y)}; } catch (x) {} }   // 年表は、見えている年＋その中のずれで覚える（画像が後から入っても同じ所へ戻る）
-  const db = box && box.querySelector('.dbody'); if (h && db) s.ds = db.scrollTop;   // 開いていた詳細の、読んでいた位置
+  const db = box && box.querySelector('.dbody'); if (h && db) s.ds = db.scrollTop;
+  if (s.home){ s.hp = KUJI.pos; s.hs = ($('#home') || {}).scrollTop || 0; }   // くじ：引いていた札と、読んでいた位置   // 開いていた詳細の、読んでいた位置
   return s;
 }
 const navPlace = s => s.home ? 'home' : s.ov ? 'ov:' + s.ov : s.view;
@@ -3900,7 +3902,9 @@ function navDet(s){ if (s.ds == null) return; navStick(() => { const box = wide(
 function navGo(s){
   const B = document.body; hide();
   if ($('#nm') && $('#nm').classList.contains('on')) nmClose();
-  if (s.home){ if (OV) closeOver(false); B.classList.add('home'); $('#ttl').setAttribute('aria-expanded', false); return; }
+  if (s.home){ if (OV) closeOver(false); B.classList.add('home'); $('#ttl').setAttribute('aria-expanded', false);
+    if (s.hp != null && s.hp !== KUJI.pos && KUJI.bag.length){ KUJI.pos = Math.min(s.hp, KUJI.bag.length - 1); kujiShow(0); }
+    navStick(() => { const h = $('#home'); if (h) h.scrollTop = s.hs || 0; }); return; }
   if (s.ov){ if (B.classList.contains('home')) setHome(false);
     return Promise.resolve(OV === s.ov ? null : (OV && closeOver(false), openOver(s.ov))).then(() => navStick(() => s.pos.forEach(([k, t]) => { const el = $('#' + k); if (el) el.scrollTop = t; }))); }
   goTab(s.view);
