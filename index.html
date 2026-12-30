@@ -688,6 +688,7 @@ body.gopen #gtools{animation:sdrop .22s ease-out}
 .kchipw span{font-size:11.5px;padding:1px 6px;border:1px solid var(--line);background:#fff}
 .kchipw span b{font-weight:400;color:var(--gray);margin-left:3px;font-size:10px}
 .kchipw span.lr{cursor:pointer}
+.krules a.ntg{color:var(--link);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .kchipw span.lr b{color:var(--link);text-decoration:underline;text-underline-offset:2px}
 .kchipw span.lr:active{background:var(--ink);color:#fff}
 body:not(.yopen) #ytools{display:none}
@@ -1808,7 +1809,7 @@ function geoFull(){
     <p style="margin:0">図を押すと直感力の回、その中の P・M・K を押すと比較法の指針が開く。タブをダブルタップすると記号の行が出て、分野で絞り、主役（赤）・数式・文字だけに切り替え、名前順・番号順に並べ替えられる。</p></div></details>
     ${(() => { const N = (M.select || {}).notation; if (!N) return '';
       return `<details class="krules" open><summary>${esc(N.t)}</summary><div class="body"><p style="margin:0 0 8px">${esc(N.lead)}</p>
-      <table>${N.items.map(([t, w], i) => `<tr><td>${i + 1}</td><td>${phInline(t)}<br><span style="color:var(--gray);font-size:11.5px">→ ${esc(w)}</span></td></tr>`).join('')}</table></div></details>`; })()}
+      <table>${N.items.map(([t, w], i) => `<tr><td>${i + 1}</td><td>${phInline(t)}<br><span style="color:var(--gray);font-size:11.5px">→ ${w.split(/・(?=直感力)/).map(x => `<a class="ntg" data-nt="${esc(x)}">${esc(x)}</a>`).join('・')}</span></td></tr>`).join('')}</table></div></details>`; })()}
     <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">${(() => { const S = M.select || {};
       return `<p style="margin:0 0 8px">${esc(S.intro || '')}</p>
       <p style="margin:0 0 2px;font-weight:700">くじで引くもの</p>
@@ -2235,8 +2236,22 @@ function showGeo(e){
 $('#geo').addEventListener('click', ev => { const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); hikInline(x); return; } const c = ev.target.closest('.kc'); if (!c) return; const n = +c.dataset.c - 1;
   if (HK && CK && CK[n].gel) showGeo(CK[n]); else if (loadGeo()){ c.classList.add('sel'); GEOP.then(() => showGeo(CK[n])).catch(() => {}).finally(() => { if (!CK || gsel !== CK[n]) c.classList.remove('sel'); }); } });
 document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g], #side [data-g], #sheetIn [data-g], .hkin [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; if (!e) return; if (!$('#view-geo').classList.contains('on')) goTab('geo'); showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
+function ntGo(k, el){
+  const openSec = t => { const d = [...el.querySelectorAll('details.krules')].find(x => x.querySelector('summary').textContent.includes(t)); if (!d) return;
+    d.open = true; requestAnimationFrame(() => el.scrollTo({top: d.offsetTop - 60, behavior: 'smooth'})); };
+  if (k === '直感力の回') return openSec('選び方の決まり');
+  if (/P・M・K/.test(k)) return openSec('P・M・K の一覧');
+  try { navMark(navSnap()); } catch (x) {}
+  if (k === '年表') return goTab('list');
+  if (k === 'くじ') return setHome(true);
+  if (k === '幾何学'){ GP = ''; gTools(); $('#geo').scrollTop = 0; return; }
+  if (k === '連関'){ const e = (CK || []).filter(x => x.geo).slice(-1)[0]; if (!e) return; showGeo(e);   // いちばん新しい回の連関（波形のダブルタップと同じ）を開いて見せる
+    requestAnimationFrame(() => { const box = wide() ? $('#side') : $('#sheetIn'), r = box && box.querySelector('.wvrel'); if (r) r.classList.add('on'); }); }
+}
 // 直観力の帯（決まり・P・M・K の一覧）と千夜千冊の帯の中の P・M・K も、押した所のすぐ下に指針を開く
 ['#gtools', '#ytools'].forEach(id => { const el = $(id); el && el.addEventListener('click', ev => {
+  // 0層のノーテーションの → の先へ飛ぶ（2026-12-30 ユーザー指示）
+  const nt = ev.target.closest('[data-nt]'); if (nt){ ev.preventDefault(); ntGo(nt.dataset.nt, el); return; }
   const lr = ev.target.closest('[data-lr]'); if (lr){ ev.preventDefault(); try { navMark(navSnap()); } catch (x) {}   // くじの候補を引いた回を、図の一覧にまとめて出す（戻る札で決まりへ戻る）
     GF.o = 'R'; GF.r = lr.dataset.lr.split(',').map(Number); GF.rl = lr.dataset.ll; gfSave(); GP = ''; if (typeof gTools === 'function') gTools(); geoApply(); $('#geo').scrollTop = 0; return; }
   const j = ev.target.closest('[data-dj]'); if (j){ const h = el.querySelector('#' + j.dataset.dj); if (h) el.scrollTo({top: h.offsetTop - 70, behavior: 'smooth'}); return; }   // 描き方の決まりの節へ
