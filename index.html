@@ -1905,24 +1905,65 @@ function pzWords(t, x){
   const w = q.length ? q : String(t).split(/[、・とをでからにはのも（）()，,\s]+/).filter(v => v.length >= 2 && v.length <= 8);
   return [...new Set(w)].slice(0, 3);
 }
+// ポンチ絵（2026-12-30 ユーザー指示：指針ごとに毎回違う種類）。種類＝型×並べ方×形×数（app/colors.json の types、
+// colors/ponchi_reg.json に一度決めたら替えない割り振り）。型は題の動きの語、並べ方・形・数は、まだ使っていない組から
+function pzPts(L, n){
+  const P = [];
+  for (let i = 0; i < n; i++){ const f = n === 1 ? .5 : i / (n - 1);
+    if (L === 'row') P.push([24 + f * 112, 36]);
+    else if (L === 'col') P.push([80 + (i % 2 ? 26 : -26) * (n > 2 ? 1 : 0), 12 + f * 50]);
+    else if (L === 'diag') P.push([26 + f * 108, 60 - f * 44]);
+    else if (L === 'arc'){ const A = Math.PI * (0.92 + f * 1.16); P.push([80 + Math.cos(A) * 58, 58 + Math.sin(A) * 40]); }
+    else { const g = [[50, 22], [110, 22], [50, 54], [110, 54]], t3 = [[80, 18], [46, 56], [114, 56]], t2 = [[52, 36], [108, 36]]; P.push((n === 5 ? [[44, 18], [116, 18], [80, 38], [44, 58], [116, 58]] : n === 4 ? g : n === 3 ? t3 : t2)[i]); } }
+  return P;
+}
+function pzShape(S, X, Y, r, fill, op = 1, extra = ''){
+  const o = `fill="${fill}" opacity="${op}" ${extra}`;
+  if (S === 'circ') return `<circle cx="${X}" cy="${Y}" r="${r}" ${o}/>`;
+  if (S === 'tri') return `<path d="M${X} ${Y - r}L${X + r * .95} ${Y + r * .75}H${X - r * .95}z" ${o}/>`;
+  if (S === 'hex') return `<path d="${[0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 3 * k + Math.PI / 6; return (k ? 'L' : 'M') + (X + r * Math.cos(a)).toFixed(1) + ' ' + (Y + r * Math.sin(a)).toFixed(1); }).join('')}z" ${o}/>`;
+  if (S === 'pill') return `<rect x="${X - r * 1.3}" y="${Y - r * .7}" width="${r * 2.6}" height="${r * 1.4}" rx="${r * .7}" ${o}/>`;
+  return `<rect x="${X - r}" y="${Y - r * .8}" width="${r * 2}" height="${r * 1.6}" rx="3" ${o}/>`;
+}
 function ponchi(id, t, x){
   const P = PAL && PAL.pairs && PAL.pairs[id], ca = P ? P[0] : '#4a6a8a', cb = P ? P[1] : '#e8380d', ink = '#222';
-  const ty = (PZT.find(([, r]) => r.test(t)) || PZT.find(([, r]) => r.test(x)) || ['hub'])[0];
+  const T = (PAL && PAL.types && PAL.types[id]) || [(PZT.find(([, r]) => r.test(t)) || PZT.find(([, r]) => r.test(x)) || ['hub'])[0], 'row', 'rect', 3];
+  const [ty, L, S, n0, F] = T, n = ty === 'mirror' ? (n0 % 2 ? n0 + 1 : n0) : ty === 'hub' ? Math.max(3, n0) : n0;
   const w = pzWords(t, x), W0 = w[0] || t.slice(0, 6), W1 = w[1] || '', W2 = w[2] || '';
   const tx = (s, X, Y, sz = 11, c = ink, a = 'middle') => s ? `<text x="${X}" y="${Y}" font-size="${sz}" text-anchor="${a}" fill="${c}" font-weight="700">${esc(s.length > 7 ? s.slice(0, 7) + '…' : s)}</text>` : '';
-  let g = '';
-  if (ty === 'cmp') g = `<rect x="8" y="18" width="58" height="46" rx="6" fill="${ca}"/><rect x="94" y="18" width="58" height="46" rx="6" fill="${cb}"/><path d="M70 34h20M86 30l4 4-4 4M90 48H70M74 44l-4 4 4 4" stroke="${ink}" stroke-width="2" fill="none"/>${tx(W0, 37, 46, 11, '#fff')}${tx(W1 || 'くらべる', 123, 46, 11, '#fff')}`;
-  else if (ty === 'swap') g = `<rect x="8" y="20" width="54" height="42" rx="6" fill="${ca}"/><circle cx="125" cy="41" r="25" fill="${cb}"/><path d="M66 41h30M90 34l8 7-8 7" stroke="${ink}" stroke-width="2.5" fill="none"/>${tx(W0, 35, 45, 11, '#fff')}${tx(W1 || '置き換え', 125, 45, 10.5, '#fff')}`;
-  else if (ty === 'ask') g = `<rect x="10" y="12" width="96" height="56" rx="10" fill="${ca}"/><path d="M40 68l-8 12 22-12" fill="${ca}"/><circle cx="132" cy="40" r="22" fill="${cb}"/><text x="132" y="49" font-size="28" text-anchor="middle" fill="#fff" font-weight="700">？</text>${tx(W0, 58, 38, 11, '#fff')}${tx(W1, 58, 54, 10, '#fff')}`;
-  else if (ty === 'frame') g = `<rect x="10" y="8" width="140" height="66" rx="4" fill="none" stroke="${ca}" stroke-width="5"/><rect x="48" y="24" width="64" height="34" rx="3" fill="${cb}"/>${tx(W0, 80, 46, 11, '#fff')}${tx(W1, 30, 70, 9, ca, 'start')}`;
-  else if (ty === 'pick') { for (let i = 0; i < 9; i++){ const X = 10 + (i % 3) * 22, Y = 10 + Math.floor(i / 3) * 22; g += `<rect x="${X}" y="${Y}" width="18" height="18" fill="${i === 4 ? cb : ca}" opacity="${i === 4 ? 1 : .45}"/>`; }
-    g += `<path d="M80 41h18M92 35l6 6-6 6" stroke="${ink}" stroke-width="2" fill="none"/><rect x="102" y="20" width="50" height="42" rx="6" fill="${cb}"/>${tx(W0, 127, 45, 10.5, '#fff')}${tx(W1, 40, 78, 9, ink)}`; }
-  else if (ty === 'cut') g = `<rect x="8" y="20" width="44" height="40" rx="5" fill="${ca}"/><rect x="58" y="20" width="44" height="40" rx="5" fill="${ca}" opacity=".35"/><path d="M62 24l36 32M98 24L62 56" stroke="${cb}" stroke-width="4"/><rect x="108" y="20" width="44" height="40" rx="5" fill="${ca}"/>${tx(W0, 30, 44, 10, '#fff')}${tx(W1, 80, 76, 9, cb)}`;
-  else if (ty === 'layer') g = `<circle cx="58" cy="40" r="26" fill="${ca}" opacity=".85"/><circle cx="96" cy="40" r="26" fill="${cb}" opacity=".75"/><circle cx="77" cy="58" r="18" fill="#fff" opacity=".55"/>${tx(W0, 46, 38, 10, '#fff')}${tx(W1, 110, 38, 10, '#fff')}${tx(W2, 77, 63, 9, ink)}`;
-  else if (ty === 'flow') g = [0, 1, 2].map(i => `<rect x="${6 + i * 52}" y="24" width="42" height="34" rx="17" fill="${i === 2 ? cb : ca}"/>${i < 2 ? `<path d="M${50 + i * 52} 41h6M${53 + i * 52} 37l4 4-4 4" stroke="${ink}" stroke-width="2" fill="none"/>` : ''}${tx([W0, W1, W2][i] || ['一', '二', '三'][i], 27 + i * 52, 45, 9.5, '#fff')}`).join('');
-  else if (ty === 'mirror') g = `<path d="M80 6v70" stroke="${ink}" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M20 62L48 18l20 44z" fill="${ca}"/><path d="M140 62l-28-44-20 44z" fill="${cb}"/>${tx(W0, 44, 76, 9.5, ink)}${tx(W1 || '反転', 116, 76, 9.5, ink)}`;
-  else g = `<circle cx="80" cy="40" r="20" fill="${cb}"/>${[[22, 14], [138, 14], [80, 74]].map(([X, Y], i) => `<path d="M80 40L${X} ${Y}" stroke="${ca}" stroke-width="3"/><circle cx="${X}" cy="${Y}" r="${i < 2 ? 9 : 7}" fill="${ca}"/>`).join('')}${tx(W0, 80, 44, 10, '#fff')}${tx(W1, 36, 20, 9, ink, 'start')}${tx(W2, 124, 20, 9, ink, 'end')}`;
-  return `<svg viewBox="0 0 160 82" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(id + ' ' + t)}"><rect width="160" height="82" fill="#fff"/>${g}<text x="157" y="80" font-size="8" text-anchor="end" fill="#999">${esc(id)}</text></svg>`;
+  let pts = pzPts(L, n); if (F) pts = pts.map(([X, Y]) => [160 - X, Y]);
+  if (ty === 'layer'){ const cx = pts.reduce((s, p) => s + p[0], 0) / n, cy = pts.reduce((s, p) => s + p[1], 0) / n; pts = pts.map(([X, Y]) => [cx + (X - cx) * .45, cy + (Y - cy) * .45]); }
+  const d = n > 1 ? Math.min(...pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]))) : 60;
+  const r = ty === 'layer' ? Math.min(20, d * 1.1 + 10) : Math.max(7, Math.min(ty === 'frame' ? 13 : 17, d * .34, n >= 4 && (L === 'col' || L === 'grid') ? 11 : 99));
+  const hi = ty === 'cmp' || ty === 'swap' || ty === 'flow' || ty === 'ask' ? n - 1 : ty === 'hub' ? 0 : Math.floor((n - 1) / 2);
+  let g = '', ov = '';
+  const arrow = (a, b, both) => { const [x1, y1] = a, [x2, y2] = b, L0 = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L0, uy = (y2 - y1) / L0, s1 = [x1 + ux * (r + 2), y1 + uy * (r + 2)], s2 = [x2 - ux * (r + 2), y2 - uy * (r + 2)];
+    const head = (p, u, v) => `M${(p[0] - u * 5 - v * 4).toFixed(1)} ${(p[1] - v * 5 + u * 4).toFixed(1)}L${p[0].toFixed(1)} ${p[1].toFixed(1)}L${(p[0] - u * 5 + v * 4).toFixed(1)} ${(p[1] - v * 5 - u * 4).toFixed(1)}`;
+    return `<path d="M${s1[0].toFixed(1)} ${s1[1].toFixed(1)}L${s2[0].toFixed(1)} ${s2[1].toFixed(1)}${head(s2, ux, uy)}${both ? head(s1, -ux, -uy) : ''}" stroke="${ink}" stroke-width="2" fill="none"/>`; };
+  if (ty === 'hub'){ const c = [80, 36]; pts = [c, ...pzPts(L === 'grid' ? 'grid' : L === 'col' ? 'col' : 'arc', n - 1).map(([X, Y]) => [F ? 160 - X : X, Math.min(62, Y)])]; pts.slice(1).forEach(p => g += `<path d="M${c[0]} ${c[1]}L${p[0]} ${p[1]}" stroke="${ca}" stroke-width="2.5"/>`); }
+  if (ty === 'mirror') ov += `<path d="M80 4v64" stroke="${ink}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  if (ty === 'frame'){ const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); ov += `<rect x="${Math.min(...xs) - r - 6}" y="${Math.min(...ys) - r - 6}" width="${Math.max(...xs) - Math.min(...xs) + 2 * r + 12}" height="${Math.max(...ys) - Math.min(...ys) + 2 * r + 12}" rx="4" fill="none" stroke="${ca}" stroke-width="3.5"/>`; }
+  { // 絵が枠からはみ出さず、下の文字の行（y 68 より下）にかからないよう、点を縮めて寄せる
+    const R = (ty === 'pick' ? 1.15 : 1) * r * (S === 'pill' ? 1.3 : 1), x0 = R + 3, x1 = 157 - R, y0 = R * (S === 'tri' ? 1 : .85) + 3, y1 = 67 - R;
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), mx = Math.min(...xs), Mx = Math.max(...xs), my = Math.min(...ys), My = Math.max(...ys);
+    const k = Math.min(1, (x1 - x0) / Math.max(1, Mx - mx), (y1 - y0) / Math.max(1, My - my)), cx = (mx + Mx) / 2, cy = (my + My) / 2;
+    const tx0 = (x0 + x1) / 2, ty0 = (y0 + y1) / 2;
+    pts = pts.map(([X, Y]) => [tx0 + (X - cx) * k, ty0 + (Y - cy) * k]);
+    if (ty === 'hub'){ g = ''; const c = pts[0]; pts.slice(1).forEach(p => g += `<path d="M${c[0].toFixed(1)} ${c[1].toFixed(1)}L${p[0].toFixed(1)} ${p[1].toFixed(1)}" stroke="${ca}" stroke-width="2.5"/>`); }
+    if (ty === 'frame'){ const xs2 = pts.map(p => p[0]), ys2 = pts.map(p => p[1]), pad = r + 4; ov = `<rect x="${(Math.min(...xs2) - pad).toFixed(1)}" y="${(Math.min(...ys2) - pad).toFixed(1)}" width="${(Math.max(...xs2) - Math.min(...xs2) + 2 * pad).toFixed(1)}" height="${(Math.max(...ys2) - Math.min(...ys2) + 2 * pad).toFixed(1)}" rx="4" fill="none" stroke="${ca}" stroke-width="3"/>`; }
+  }
+  pts.forEach(([X, Y], i) => { const isH = i === hi, f = ty === 'mirror' ? (X < 80 ? ca : cb) : isH ? cb : ca;
+    const op = ty === 'pick' && !isH ? .35 : ty === 'cut' && isH ? .3 : ty === 'layer' ? .78 : 1;
+    const sh = ty === 'swap' && isH ? (S === 'circ' ? 'rect' : 'circ') : S;
+    g += pzShape(sh, +X.toFixed(1), +Y.toFixed(1), isH && ty === 'pick' ? r * 1.15 : r, f, op); });
+  if (ty === 'cmp' && n > 1) ov += arrow(pts[0], pts[n - 1], true);
+  if (ty === 'swap' && n > 1) ov += arrow(pts[n - 2], pts[n - 1], false);
+  if (ty === 'flow') for (let i = 0; i < n - 1; i++) ov += arrow(pts[i], pts[i + 1], false);
+  if (ty === 'ask'){ const [X, Y] = pts[hi]; ov += `<text x="${X}" y="${Y + r * .45}" font-size="${r * 1.3}" text-anchor="middle" fill="#fff" font-weight="700">?</text>`; }
+  if (ty === 'cut'){ const [X, Y] = pts[hi]; ov += `<path d="M${X - r} ${Y - r}L${X + r} ${Y + r}M${X + r} ${Y - r}L${X - r} ${Y + r}" stroke="${cb}" stroke-width="3.5"/>`; }
+  const sh0 = ty === 'swap' ? (S === 'circ' ? 'rect' : 'circ') : S, [hx, hy] = pts[hi] || [80, 36], lab = ty !== 'ask' && ty !== 'cut' && sh0 !== 'tri' && r >= 12 && W0.length <= 4 ? tx(W0, hx, hy + 3.5, Math.min(11, r * .7, (r * (S === 'pill' ? 2.4 : 1.7)) / W0.length), '#fff') : '';
+  const bottom = [lab ? '' : W0, W1, W2].filter(Boolean).slice(0, 2).join('・');
+  return `<svg viewBox="0 0 160 82" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(id + ' ' + t)}"><rect width="160" height="82" fill="#fff"/>${g}${ov}${lab}${bottom ? `<text x="4" y="79" font-size="9" fill="${ink}" font-weight="700">${esc(bottom.length > 14 ? bottom.slice(0, 14) + '…' : bottom)}</text>` : ''}<text x="157" y="79" font-size="8" text-anchor="end" fill="#999">${esc(id)}</text></svg>`;
 }
 // P・M・K の一覧：使った回の数と、まだ使っていない指針（未使用は赤）。ポンチ絵つき
 function pmkUsed(){ const used = {}; (CK || []).forEach(e => { const txt = [e.method, ...e.proc].join(' ');
@@ -1934,7 +1975,7 @@ function pmkList(host){
       return `<div class="pr">${ponchi(id, t, tx)}<a class="xref" data-r="${id}">${id}</a><span>${esc(t)}</span><span class="u${u ? '' : ' no'}">${u ? u + '回' : '未使用'}</span></div>`; }).join('');
       h += `<p class="sum">${sc.id}｜${esc(sc.title)}　${sc.items.length}件（未使用 ${n0}件）</p>${rows}`; });
     host.innerHTML = `<p style="margin:0 0 6px">指針が直感力の回の過程に出てきた回数。未使用（赤）が極力なくなるよう、くじと比べ方を選ぶ段で未使用の指針を先に試す（P・M・K を足すたびに、ここで確かめる）。全${all}件・未使用${un}件。</p>
-      <details style="margin:0 0 8px"><summary style="font-size:12px;color:var(--link)">ポンチ絵の描き方の決まり</summary><p style="margin:4px 0">①語：本文の「」の語（8字まで）から、無ければ題を区切って、2〜3語を抜いて書き込む。②型：題（無ければ本文）の動きの語で決める。比べる→左右の箱と⇄、置き換え→箱から円への矢印、問い→吹き出しと？、枠・型→入れ子、くじ・選ぶ→升目の一つ、消す・外す→×、重ねる→三つの円、順・繰り返し→鎖、反転・裏→鏡、どれでもない→中心と周り。③色：JPMA の600色を名前順に並べ、指針ごとに2色を割り振る。同じ2色の組は二度使わず、2色の差（ΔE）を30以上とる。白い文字を載せるので、どちらも暗めの色（L* 62 以下）から選ぶ。幾何学と違い、小さく出しても中身が分かることを第一にし、文字を入れる。</p></details>${h}`; });
+      <details style="margin:0 0 8px"><summary style="font-size:12px;color:var(--link)">ポンチ絵の描き方の決まり</summary><p style="margin:4px 0">①語：本文の「」の語（8字まで）から、無ければ題を区切って、2〜3語を抜いて書き込む。②型：題（無ければ本文）の動きの語で決める。比べる→両端を⇄、置き換え→最後の一つの形を替えて→、問い→？、枠・型→全体を囲む枠、くじ・選ぶ→一つだけ濃く、消す・外す→×、重ねる→寄せて重ねる、順・繰り返し→→の鎖、反転・裏→点線の軸で色を分ける、どれでもない→中心と周り。③種類：型に、並べ方（横・縦・斜め・弧・升目）×形（四角・円・三角・六角・丸長）×数（2〜5）×向き（左右）を掛け合わせた2000通りから、まだ使っていない組を指針ごとに一つ選ぶ。どの指針も、ほかの指針と同じ種類にならない（毎回違う種類）。一度決めた絵は、指針が増えても替えない。④色：JPMA の600色を名前順に並べ、指針ごとに2色を割り振る。同じ2色の組は二度使わず、2色の差（ΔE）を30以上とる。白い文字を載せるので、どちらも暗めの色（L* 62 以下）から選ぶ。幾何学と違い、小さく出しても中身が分かることを第一にし、文字を入れる。</p></details>${h}`; });
 }
 // 広げて、まとめた画像では粗くなる大きさになったら、画面に見えている図だけを元の細かい図（SVG）に替える。ピンチの最中は替えず、指が止まってから
 let ghT = 0;
