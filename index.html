@@ -1791,7 +1791,14 @@ function geoFull(){
     <p style="margin:0 0 8px">直感力の回ごとに、キーワードの二つの読みを一つの数式に置き換え、その回の作品の年と分野だけを入れて描いた図。</p>
     <table>${(M.inputs || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>
     ${(M.rules || []).map(r => `<p style="margin:0 0 4px">・${esc(r)}</p>`).join('')}
-    ${(M.claims || []).map((r, i) => `<p style="margin:6px 0 0" class="${i ? 'acc' : ''}">・${esc(r)}</p>`).join('')}</div></details>`;
+    ${(M.claims || []).map((r, i) => `<p style="margin:6px 0 0" class="${i ? 'acc' : ''}">・${esc(r)}</p>`).join('')}
+    <p style="margin:12px 0 2px;font-weight:700">波形の2色と模様</p>
+    <p style="margin:0 0 4px">回の詳細のキーワードの横と「連関の波形.pdf」に出る波形（ブロブ）の中には、その回の2色と模様を敷く。乱数は使わず、回の番号 c だけで決まる。新しい回ができるたびに、その回の2色・模様・相性が足される。</p>
+    <p style="margin:0 0 4px">・色の候補：JPMA 塗料用標準色の600色のうち、彩度があり、白い波の線が見える明るさ（L* 28〜68）の色を、色相の順に並べる。</p>
+    <p style="margin:0 0 4px">・1色目（地）：候補の (c×61) mod n 番目。61 で飛ぶので、回ごとに色相の環を大きくまたぐ。</p>
+    <p style="margin:0 0 4px">・2色目（模様）：配色の型を 補色・類似・明暗の対照・三角 の順に回し、その型にいちばん近く、1色目との差（ΔE）が25以上で、まだ使っていない組を選ぶ。同じ2色の組は二度使わない。</p>
+    <p style="margin:0 0 4px">・模様：市松・縦縞・横縞・弁慶格子・鱗・菱・馬目地・斜め縞・千鳥格子・水玉・枡・網代・青海波・矢絣・段違い市松・格子 の16種を、回の順に回す。升目は、縦が50年ごと、横が中央と上下の振幅の物差し。16回ごとに同じ模様に戻るが、2色が替わるので組み合わせは重ならない。</p>
+    <p style="margin:0 0 4px">・相性：色相の差・明るさの差・ΔE・コントラスト比から、一行の読みを付ける（「600色.pdf」に全回の組と読みを載せる）。</p></div></details>`;
   E.forEach(e => { e.gel = $(`#geo .kc[data-c="${e.c}"]`); if (!e.gel) return;
     const fx = e.gel.querySelector('.fx'); if (fx && e.geo) fx.innerHTML = e.geo[0].map(f => `<div class="${f.startsWith('赤') ? 'r' : ''}">${esc(f)}</div>`).join('');
     const tq = e.gel.querySelector('.tq'); if (tq) tq.textContent = question(e); });
