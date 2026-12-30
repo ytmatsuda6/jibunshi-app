@@ -830,6 +830,14 @@ body.srch .search{animation:sdrop .22s ease-out}
 .bml{list-style:none;padding:0;margin:0}
 .bml li{font-size:14px;line-height:1.7;padding:8px 0;border-bottom:1px solid var(--lg)}
 .bml .mk{font-size:11px;color:var(--acc);margin-left:8px}
+.bml.rkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.bml.rkg li{border:1px solid var(--lg);border-radius:6px;padding:6px 8px;line-height:1.45;font-size:12.5px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.bml.rkg li.dn{border-color:var(--acc)}
+.bml.rkg .rw{font-weight:700;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.bml.rkg .rb{font-size:11px;color:var(--gray);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.bml.rkg .bopen{font-size:10.5px;margin-top:auto}
+.bml.rkg.fold li:nth-child(n+9){display:none}
+.rkmore{margin:8px 0 0;background:none;border:1px solid var(--line);border-radius:14px;padding:4px 14px;font-size:12px;color:var(--ink)}
 .ms{font-size:12px;color:var(--gray)}
 .wlink{color:var(--img);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
 .bref,.bopen,.pref,.extl{color:var(--link);text-decoration:none;cursor:pointer}
@@ -2243,6 +2251,7 @@ function showGeo(e){
 }
 $('#geo').addEventListener('click', ev => { const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); hikInline(x); return; } const c = ev.target.closest('.kc'); if (!c) return; const n = +c.dataset.c - 1;
   if (HK && CK && CK[n].gel) showGeo(CK[n]); else if (loadGeo()){ c.classList.add('sel'); GEOP.then(() => showGeo(CK[n])).catch(() => {}).finally(() => { if (!CK || gsel !== CK[n]) c.classList.remove('sel'); }); } });
+document.addEventListener('click', ev => { const m = ev.target.closest('.rkmore'); if (!m) return; const u = m.previousElementSibling; if (u) u.classList.toggle('fold'); m.textContent = u && u.classList.contains('fold') ? '残り' + (u.children.length - 8) + '件も見る' : 'たたむ'; });
 document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g], #side [data-g], #sheetIn [data-g], .hkin [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; if (!e) return; if (!$('#view-geo').classList.contains('on')) goTab('geo'); showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
 function ntGo(k, el){
   const openSec = t => { const d = [...el.querySelectorAll('details.krules')].find(x => x.querySelector('summary').textContent.includes(t)); if (!d) return;
@@ -3365,7 +3374,9 @@ function bkDetail(n){
     const m = t && t.match(/\*\*([^*]+)\*\*/); return m ? m[1] : ''; })();
   const mx = n.maxims.map(m => `<li><a class="mxq" href="https://www.google.com/search?q=${encodeURIComponent(m.phrase + ' 意味')}" target="_blank" rel="noopener"><b>${yomi(m.phrase)}</b></a><span class="mk">${esc(m.kind)}${m.who ? '｜' + yomi(m.who) : ''}</span><br><span class="ms">出所：${yomi(m.src)}</span><br>${bkEm(yomi(m.analysis).replace(/（推論）|推論/, x => `<span class="emy">${x}</span>`), 'th')}</li>`).join('');
   const rk = n.renkan.map(r => { const has = BK.nights.some(x => x.no === r.no);
-    return `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.text)}</a>${has ? ` <a class="bopen" data-no="${r.no}">分解済み →</a>` : ''}<br><span class="ms">${workLinks(esc(r.author) + '『' + esc(NALIAS[r.no] || r.title) + '』')}</span></li>`; }).join('');   // 年表にある本は、題を押すと年表へ
+    return `<li${has ? ' class="dn"' : ''}><a class="rw" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.text)}</a><span class="rb">${workLinks(esc(r.author) + '『' + esc(NALIAS[r.no] || r.title) + '』')}</span>${has ? `<a class="bopen" data-no="${r.no}">分解済み →</a>` : ''}</li>`; }).join('');
+  // 連環書籍は2列の小さな札にし、8件を超える分はたたむ（下へ長く送らずに済むように。2026-12-30 ユーザー指示）
+  const rkN = n.renkan.length, RKF = 8;   // 年表にある本は、題を押すと年表へ
   return `<div class="dhead" data-nk="b:${n.no}"><span class="yy">${n.no}夜</span><span class="g">${esc(n.hen || '')}・${esc(n.date || '')}</span><span style="flex:1"></span><button class="x" data-close aria-label="閉じる">×</button></div>
   <div class="dbody">
     <div class="bktop">${bkCovFig(n)}${bkDiagram(n)}</div>
@@ -3379,7 +3390,7 @@ function bkDetail(n){
     <div class="dsec"><h4>要旨（自分の言葉で）</h4><p>${bkEm(workLinks(esc(n.summary)), 'sum')}</p></div>
     <div class="dsec"><h4>分解の思考 ${nt}${hw ? ` <b class="emr">${esc(hw)}</b>` : ''}</h4><p>${bkEm(workLinks(esc(n.thought)), 'th', hw)}</p></div>
     <div class="dsec"><h4>格言と擬きの出所</h4><ul class="bml">${mx}</ul></div>
-    <div class="dsec"><h4>連環書籍（リンクの語 → 本）</h4><ul class="bml">${rk}</ul>${n.renkan_where ? `<p class="ms">${esc(n.renkan_where)}</p>` : ''}</div>
+    <div class="dsec"><h4>連環書籍（リンクの語 → 本）<span class="ms" style="margin-left:6px">${rkN}件</span></h4><ul class="bml rkg${rkN > RKF ? ' fold' : ''}">${rk}</ul>${rkN > RKF ? `<button class="rkmore" type="button">残り${rkN - RKF}件も見る</button>` : ''}${n.renkan_where ? `<p class="ms">${esc(n.renkan_where)}</p>` : ''}</div>
     ${BKLEGAL}
   </div>`;
 }
