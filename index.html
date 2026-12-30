@@ -651,6 +651,7 @@ body.gopen #gtools{animation:sdrop .22s ease-out}
 .pmk .pr .u.no{color:var(--acc);font-weight:700}
 .pmk .pr.hid{display:none}
 .hkin .hh .pz svg{cursor:zoom-in}
+.pzi{display:inline-block;vertical-align:-3px;margin:0 2px;line-height:0}.pzi svg{width:32px;height:16.4px;display:block;border:1px solid var(--line);cursor:zoom-in;border-radius:2px}
 #pzbig{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:none;align-items:center;justify-content:center;padding:14px}
 #pzbig.on{display:flex}
 #pzbig .in{background:#fff;border-radius:8px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:10px 12px 14px}
@@ -880,7 +881,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 .sugg .sgr{font-size:12px;border:1px solid var(--line);background:#fff;padding:3px 8px;color:var(--ink)}
 .sugg .sgw{font-size:13px;border:1px solid var(--line);background:var(--paper);padding:6px 10px;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (min-width:1200px){:root{--panel:460px}}
-.dsec .emr{color:var(--acc)}.dsec .emy{color:#444}.dsec .emc{color:var(--acc);font-weight:600}.dsec p b{font-weight:700}
+.dsec .eml{font-weight:700}.dsec .eml .pzi,.dsec .eml .xref{font-weight:400}.dsec .emr{color:var(--acc)}.dsec .emy{color:#444}.dsec .emc{color:var(--acc);font-weight:600}.dsec p b{font-weight:700}
 .daddr{display:flex;align-items:stretch;gap:8px;margin:12px 0 0;flex-wrap:wrap}.daddr .addb{display:inline-flex;align-items:center;width:auto;margin:0;padding:7px 12px;font-size:12.5px}.daddr .dstw{margin:0;display:flex;align-items:center;gap:6px}.daddr .dstar{margin:0}
 </style>
 </head>
@@ -1886,9 +1887,21 @@ function geoAnim(host){
   const sv = host.querySelector('svg'); if (!sv) return;
   (host._an || []).forEach(a => a.cancel()); const an = [];
   const all = [...sv.querySelectorAll(SHAPES)], red = all.filter(isRed), rest = all.filter(x => !isRed(x));
-  rest.forEach((el, i) => an.push(el.animate([{opacity: 0}, {opacity: 1}], {duration: 900, delay: Math.min(i * 6, 500), easing: 'ease-out', fill: 'backwards'})));
+  // 黒も動かす（2026-12-30 ユーザー指示）：線は描き進め、塗りはふくらんで収まる。数が多い図は、順に少しずつずらして重くしない
+  const step = Math.max(1.5, Math.min(14, 1400 / Math.max(1, rest.length)));
+  rest.forEach((el, i) => {
+    const dl = Math.min(i * step, 1500), st = el.getAttribute('stroke'), fl = el.getAttribute('fill');
+    const stroked = st && st !== 'none' && (!fl || fl === 'none' || el.tagName === 'line' || el.tagName === 'polyline');
+    if (stroked && el.getTotalLength && i < 900){
+      let L = 0; try { L = el.getTotalLength(); } catch(e){}
+      if (L > 0){ el.style.strokeDasharray = L; an.push(el.animate([{strokeDashoffset: L, opacity: .25}, {strokeDashoffset: 0, opacity: 1}], {duration: 1500, delay: dl, easing: sm5, fill: 'backwards'})); return; }
+    }
+    if (el.tagName === 'text'){ an.push(el.animate([{opacity: 0}, {opacity: 1}], {duration: 900, delay: 400 + dl, easing: 'ease-out', fill: 'backwards'})); return; }
+    el.style.transformBox = 'fill-box'; el.style.transformOrigin = 'center';
+    an.push(el.animate([{opacity: 0, transform: 'scale(.6)'}, {opacity: 1, transform: 'scale(1.04)', offset: .7}, {opacity: 1, transform: 'scale(1)'}], {duration: 1600, delay: dl, easing: sm5, fill: 'backwards'}));
+  });
   red.forEach((el, i) => {
-    const d0 = 700 + i * 160, sw = parseFloat(el.getAttribute('stroke-width') || getComputedStyle(el).strokeWidth) || 1;
+    const d0 = 1400 + i * 160, sw = parseFloat(el.getAttribute('stroke-width') || getComputedStyle(el).strokeWidth) || 1;
     if (RED.test(el.getAttribute('stroke') || '') && el.getTotalLength){
       let L = 0; try { L = el.getTotalLength(); } catch(e){} if (!L) return;
       el.style.strokeDasharray = L;
@@ -1899,11 +1912,11 @@ function geoAnim(host){
     }
   });
   host._an = an;
-  Promise.all(an.map(a => a.finished.catch(() => {}))).then(() => red.forEach(el => { el.style.strokeDasharray = ''; }));
+  Promise.all(an.map(a => a.finished.catch(() => {}))).then(() => all.forEach(el => { el.style.strokeDasharray = ''; }));
 }
 function geoFig(box){
   const h = box && box.querySelector('.gsv'); if (!h || h.dataset.done) return; h.dataset.done = 1;
-  svgText(+h.dataset.c).then(t => { if (!t) return; h.innerHTML = t + '<div class="hint">図を押すと、主役（赤）のでき方をもう一度動かします</div>'; geoAnim(h); });
+  svgText(+h.dataset.c).then(t => { if (!t) return; h.innerHTML = t + '<div class="hint">図を押すと、図のでき方（黒の下地から主役の赤まで）をもう一度動かします</div>'; geoAnim(h); });
 }
 document.addEventListener('click', e => { const h = e.target.closest('.gsv'); if (h && h.querySelector('svg')) geoAnim(h); });
 // 作品の小さな画像（年表の詳細と同じ画像：添付画像があればそれ、無ければ Wikipedia の画像）
@@ -2101,7 +2114,7 @@ function pmkFilter(host){
 document.addEventListener('click', e => {
   const b = e.target.closest('.pmk .pbar button'); if (b){ const host = b.closest('.pmk'); if (b.dataset.ps === 'un') PMKF.un = !PMKF.un; else PMKF.s = b.dataset.ps;
     try { localStorage.setItem('pmkf', JSON.stringify(PMKF)); } catch (x) {} pmkFilter(host); return; }
-  const z = e.target.closest('.pmk .pr svg, .hkin .hh .pz svg'); if (!z) return;
+  const z = e.target.closest('.pmk .pr svg, .hkin .hh .pz svg, .pzi svg'); if (!z) return;
   e.preventDefault(); e.stopPropagation();
   const id = (z.closest('[data-id]') || {}).dataset?.id || (z.getAttribute('aria-label') || '').split(' ')[0];
   let it = null; (HK && HK.sec || []).forEach(sc => sc.items.forEach(x => { if (sc.id + x[0] === id) it = x; }));
@@ -2137,7 +2150,7 @@ function showGeo(e){
   const E = CK.filter(x => x.geo), i = E.indexOf(e), prev = E[i - 1], next = E[i + 1];
   const nav = `<div class="knav">${prev ? `<span class="act" data-g="${prev.c}">← C${prev.c} ${esc(prev.kw)}</span>` : ''}${next ? `<span class="act" data-g="${next.c}">C${next.c} ${esc(next.kw)} →</span>` : ''}</div>`;
   openDetail(chokDetail(e).replace(/<\/div>\s*$/, nav + '</div>'));
-  const box = wide() ? $('#side') : $('#sheetIn'); geoFig(box); fillThumbs(box);
+  const box = wide() ? $('#side') : $('#sheetIn'); geoFig(box); fillThumbs(box); pziFill(box);
 }
 $('#geo').addEventListener('click', ev => { const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); hikInline(x); return; } const c = ev.target.closest('.kc'); if (!c) return; const n = +c.dataset.c - 1;
   if (HK && CK && CK[n].gel) showGeo(CK[n]); else if (loadGeo()){ c.classList.add('sel'); GEOP.then(() => showGeo(CK[n])).catch(() => {}).finally(() => { if (!CK || gsel !== CK[n]) c.classList.remove('sel'); }); } });
@@ -2255,6 +2268,26 @@ new MutationObserver(() => wvFill()).observe($('#side'), {childList: true});
 new MutationObserver(() => wvFill()).observe($('#sheetIn'), {childList: true});
 
 // 過程の文に出てくる、その回の作品の題（「」『』）の直後に小さな画像を置く（その回の作品ごとに最初の1回だけ）
+// 過程・比較法・批評の文：作品の題を年表へのリンクにし、その横に作品の画像、P・M・K の横に小さなポンチ絵を差し込む。
+// メリハリ：行の頭の「〜：」を太字、その回のキーワードを赤の太字、過去のキーワード（連関）を太字、年を濃い灰の太字（2026-12-30 ユーザー指示）
+function ckRich(s, e, seen){
+  let h = workLinks(xref(s));
+  h = h.replace(/(<a class="wlink" data-y="(\d+)" data-t="([^"]*)">[\s\S]*?<\/a>)/g, (m, a, y, tt) => { const k = y + '|' + tt; if (seen.has(k)) return m; seen.add(k);
+    const it = ITEMS.find(o => o.y === +y && o.t === tt.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')); return it && it.s !== '・' ? m + `<i class="pth" data-y="${y}" data-t="${tt}"></i>` : m; });
+  h = h.replace(/(<a class="xref" data-r="([PMK]\d+)">[^<]*<\/a>)/g, (m, a, r) => m + `<span class="pzi" data-pzi="${r}"></span>`);
+  const T = (re, f) => { h = h.split(/(<[^>]+>)/).map(x => x.startsWith('<') ? x : x.replace(re, f)).join(''); };
+  if (e.kw && e.kw.length > 1) T(new RegExp(e.kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), m => `<b class="emr">${m}</b>`);
+  (e.rel || []).forEach(k => k && k.length > 1 && k !== e.kw && T(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), m => `<b>${m}</b>`));
+  T(/(1[4-9]\d\d|20[0-2]\d)(年|・)/g, (m, y, s) => `<b class="emy">${y}</b>${s}`);
+  T(/(要の考え|手がかり|答えの具体|答え|一般化|連関|二つの読み|外す語|過去のキーワードとの違い|引っかかり|枝)(?=[＝：])/g, m => `<b>${m}</b>`);
+  const ci = h.indexOf('：'); if (ci > 0 && h.slice(0, ci).replace(/<[^>]+>/g, '').length <= 24 && !/^<b/.test(h)) h = '<b class="eml">' + h.slice(0, ci) + '</b>' + h.slice(ci);
+  return h;
+}
+function pziFill(box){
+  const ps = (box || document).querySelectorAll('.pzi:empty'); if (!ps.length) return;
+  Promise.all([loadHik(), loadPal()]).then(() => ps.forEach(s => { const r = s.dataset.pzi; let it = null;
+    (HK && HK.sec || []).forEach(sc => sc.items.forEach(x => { if (sc.id + x[0] === r) it = x; })); if (it) s.innerHTML = ponchi(r, it[2], it[3]); else s.remove(); })).catch(() => {});
+}
 function procThumbs(h, e){
   const seen = new Set();
   e.works.forEach(w => { const m = w[2].match(/([「『])(.+?)([」』])/); if (!m) return; const key = m[1] + esc(m[2]) + m[3]; const i = h.indexOf(key); if (i < 0 || seen.has(key)) return; seen.add(key);
@@ -2262,7 +2295,7 @@ function procThumbs(h, e){
   return h;
 }
 function chokDetail(e){
-  const cr = e.cr || {};
+  const cr = e.cr || {}, SEEN = new Set();   // 文中の作品の画像は、詳細の中で作品ごとに最初の1回だけ
   const kws = new Set(CK.map(x => x.kw));
   return `<div class="dhead" data-nk="c:${e.c}"><div class="yy">C${e.c}</div><div class="g">${esc(e.date)}${e.st ? '　' + esc(e.st) : ''}</div><div class="sp"></div><button class="x" data-close aria-label="閉じる">×</button></div>
     <div class="dbody">
@@ -2274,18 +2307,18 @@ function chokDetail(e){
       ${linkBand(rfMerge(e.works.map(w => (ITEMS.find(it => it.y === w[1] && it.t === w[2]) || {}).rf)))}
       <div class="dsec"><h4>選んだ作品</h4>${e.works.map(w => `<div class="wrow" data-y="${w[1]}" data-t="${esc(w[2])}"><i class="pth" data-y="${w[1]}" data-t="${esc(w[2])}"></i><span class="s">${w[0]}</span><span class="y">${w[1]}</span><span>${esc(w[2])}</span></div>`).join('')}</div>
       ${e.tl.length ? `<div class="dsec"><h4>軸にした年表の出来事</h4>${e.tl.map(t => `<div class="wrow" data-y="${t[0]}" data-t="${esc(t[1])}"><span class="s">・</span><span class="y">${t[0]}</span><span>${esc(t[1])}</span></div>`).join('')}</div>` : ''}
-      ${e.news.length || e.sum ? `<div class="dsec"><h4>時事</h4>${e.sum ? `<p><b>${esc(e.sum)}</b></p>` : ''}${e.news.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
-      <div class="dsec"><h4>今回の比較法</h4><p>${xref(e.method)}</p></div>
-      ${e.proc.length ? `<div class="dsec"><h4>直感力の出し方の過程</h4><ol>${e.proc.map(p => `<li>${procThumbs(xref(p), e)}</li>`).join('')}</ol></div>` : ''}
+      ${e.news.length || e.sum ? `<div class="dsec"><h4>時事</h4>${e.sum ? `<p><b>${esc(e.sum)}</b></p>` : ''}${e.news.map(x => `<p>${ckRich(x, e, SEEN)}</p>`).join('')}</div>` : ''}
+      <div class="dsec"><h4>今回の比較法</h4><p>${ckRich(e.method, e, SEEN)}</p></div>
+      ${e.proc.length ? `<div class="dsec"><h4>直感力の出し方の過程</h4><ol>${e.proc.map(p => `<li>${ckRich(p, e, SEEN)}</li>`).join('')}</ol></div>` : ''}
       ${e.alaya ? `<div class="dsec"><h4>阿頼耶識に関わる語</h4><p><a class="extl" href="https://www.google.com/search?q=${encodeURIComponent(e.alaya + ' 唯識 意味')}" target="_blank" rel="noopener">${esc(e.alaya)}</a></p></div>` : ''}
-      ${cr.draft || cr.comment ? `<div class="dsec"><h4>批評</h4>${cr.draft ? `<p>試案　${esc(cr.draft)}　→　${esc(e.kw)}</p>` : ''}${cr.comment ? `<p>${xref(cr.comment)}</p>` : ''}${cr.analysis ? `<p style="color:#55524d">${xref(cr.analysis)}</p>` : ''}</div>` : ''}
+      ${cr.draft || cr.comment ? `<div class="dsec"><h4>批評</h4>${cr.draft ? `<p>試案　${esc(cr.draft)}　→　${esc(e.kw)}</p>` : ''}${cr.comment ? `<p>${ckRich(cr.comment, e, SEEN)}</p>` : ''}${cr.analysis ? `<p style="color:#55524d">${ckRich(cr.analysis, e, SEEN)}</p>` : ''}</div>` : ''}
     </div>`;
 }
 let csel = null;
 function showChok(e){
   csel && csel.el && csel.el.classList.remove('sel'); csel = e; e.el && e.el.classList.add('sel');
   openDetail(chokDetail(e));
-  const box = wide() ? $('#side') : $('#sheetIn'); geoFig(box); fillThumbs(box);
+  const box = wide() ? $('#side') : $('#sheetIn'); geoFig(box); fillThumbs(box); pziFill(box);
 }
 $('#chok').addEventListener('click', ev => { const c = ev.target.closest('.ck'); if (c) showChok(CK[+c.dataset.c - 1]); });
 function openKw(k){
