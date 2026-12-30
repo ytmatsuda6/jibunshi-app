@@ -742,6 +742,12 @@ body.srch .search{animation:sdrop .22s ease-out}
 .kwv .dkw{flex:none}
 .wv{flex:1 1 0;min-width:0;height:66px;display:block;padding:0;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .wv svg{display:block;width:100%;height:100%;overflow:visible}
+.wvrel{display:none;margin:6px 0 2px}
+.wvrel.on{display:flex;animation:wvrin .35s ease-out}
+@keyframes wvrin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.wvrel .kchip i{font-style:normal;color:#8a8680;margin-right:4px}
+.wvrel .kchip small{font-size:10px;color:#8a8680;margin-left:5px}
+.wvrel .wvn{font-size:12px;color:#8a8680}
 .kwq{margin:8px 0 0;font-size:min(14px,calc((100vw - 36px)/22.6));line-height:1.6;white-space:nowrap;color:var(--ink)}
 .dstar{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;padding:7px 12px;border:1px solid var(--line);background:#fff;font-size:13px;line-height:1.2;font-weight:700}
 .dstar b{color:var(--acc);font-size:15px}
@@ -2218,7 +2224,16 @@ let cqt; $('#cq').addEventListener('input', () => { clearTimeout(cqt); cqt = set
 // 開いたときに一度ゆっくり、そのあとは押すたびに、波が打ち、ブロブがうねる。形は動き終わると元に戻る
 let WV = null, WVP = null;
 const loadWv = () => WVP || (WVP = fetch('wave.json', {cache: 'no-cache'}).then(r => r.json()).then(d => { WV = d; }).catch(() => { WVP = null; }));
-const wvHTML = c => `<button class="wv" data-wv="${c}" aria-label="波形（押すと波打つ）"></button>`;
+const wvHTML = c => `<button class="wv" data-wv="${c}" aria-label="波形（押すと波打つ・ダブルタップで連関）"></button>`;
+// 波形をダブルタップすると、連関（この回が呼ぶ回 →、この回を呼ぶ回 ←、呼び合う回 ↔）が出て、押すとその回へ飛ぶ（2026-12-30 ユーザー指示。見出しは置かない）
+function wvRel(e, kws){
+  const cn = k => { const h = CK.filter(x => x.kw === k); return h.length ? 'C' + h[h.length - 1].c : ''; };
+  const back = new Set(CK.filter(x => x !== e && x.rel.includes(e.kw)).map(x => x.kw));   // 呼び合う回は ↔ で1つにまとめる
+  const to = e.rel.map(k => `<span class="kchip" data-k="${esc(k)}"><i>${back.has(k) ? '↔' : '→'}</i>${esc(k)}${kws.has(k) ? `<small>${cn(k)}</small>` : '<small>未記録</small>'}</span>`);
+  const from = CK.filter(x => x !== e && x.rel.includes(e.kw) && !e.rel.includes(x.kw)).map(x => `<span class="kchip" data-k="${esc(x.kw)}"><i>←</i>${esc(x.kw)}<small>C${x.c}</small></span>`);
+  return to.length || from.length ? `<div class="wvrel kchips">${to.join('')}${from.join('')}</div>` : '<div class="wvrel kchips"><span class="wvn">連関はまだありません</span></div>';
+}
+let WVT = {b: null, t: 0};
 function wvPath(P){   // 点の列を、中点を通るなめらかな閉じた曲線に
   const n = P.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], f = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
   let d = 'M' + f(m(P[n - 1], P[0])); for (let i = 0; i < n; i++) d += 'Q' + f(P[i]) + ' ' + f(m(P[i], P[(i + 1) % n])); return d + 'Z';
@@ -2273,7 +2288,10 @@ function wvFill(){
     const s = btn.firstChild; s._b = s.querySelector('.wb'); s._w = s.querySelector('.wl'); s._m = [...s.querySelectorAll('.wm')]; s._s = Math.min(3.2, sc).toFixed(2);
     wvDraw(s, w, 0, 0); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) wvRun(btn, 5.2); }));
 }
-document.addEventListener('click', e => { const b = e.target.closest('.wv'); if (b){ e.preventDefault(); wvRun(b, 3); } });
+document.addEventListener('click', e => { const b = e.target.closest('.wv'); if (!b) return; e.preventDefault();
+  const now = Date.now(), dbl = WVT.b === b && now - WVT.t < 380; WVT = dbl ? {b: null, t: 0} : {b, t: now};
+  if (!dbl) return wvRun(b, 3);
+  const r = b.closest('.dbody') && b.closest('.dbody').querySelector('.wvrel'); if (r) r.classList.toggle('on'); });
 new MutationObserver(() => wvFill()).observe($('#side'), {childList: true});
 new MutationObserver(() => wvFill()).observe($('#sheetIn'), {childList: true});
 
@@ -2309,11 +2327,10 @@ function chokDetail(e){
   const kws = new Set(CK.map(x => x.kw));
   return `<div class="dhead" data-nk="c:${e.c}"><div class="yy">C${e.c}</div><div class="g">${esc(e.date)}${e.st ? '　' + esc(e.st) : ''}</div><div class="sp"></div><button class="x" data-close aria-label="閉じる">×</button></div>
     <div class="dbody">
-      <div class="dsym">キーワード</div><div class="kwv"><div class="dkw">${esc(e.kw)}</div>${wvHTML(e.c)}</div>
+      <div class="dsym">キーワード</div><div class="kwv"><div class="dkw">${esc(e.kw)}</div>${wvHTML(e.c)}</div>${wvRel(e, kws)}
       ${question(e) ? `<p class="kwq">${esc(question(e))}</p>` : ''}
       ${e.geo ? `<div class="dsec"><h4>幾何学</h4><div class="geo"><div class="gsv" data-c="${e.c}"><img src="kikagaku/c${String(e.c).padStart(3, '0')}.svg" alt="C${e.c} の幾何学" loading="lazy"></div>${e.geo[0].map(f => `<p class="fm${f.startsWith('赤') ? ' r' : ''}">${esc(f)}</p>`).join('')}<div class="why">${esc(e.geo[1])}</div></div></div>` : ''}
       ${QUOTES.filter(q => q.w === 'C' + e.c).map(quoteHTML).join('')}
-      ${e.rel.length ? `<div class="dsec"><h4>連関</h4><div class="kchips">${e.rel.map(k => `<span class="kchip" data-k="${esc(k)}">${esc(k)}${kws.has(k) ? '' : '（未記録）'}</span>`).join('')}</div></div>` : ''}
       ${linkBand(rfMerge(e.works.map(w => (ITEMS.find(it => it.y === w[1] && it.t === w[2]) || {}).rf)))}
       <div class="dsec"><h4>選んだ作品</h4>${e.works.map(w => `<div class="wrow" data-y="${w[1]}" data-t="${esc(w[2])}"><i class="pth" data-y="${w[1]}" data-t="${esc(w[2])}"></i><span class="s">${w[0]}</span><span class="y">${w[1]}</span><span>${esc(w[2])}</span></div>`).join('')}</div>
       ${e.tl.length ? `<div class="dsec"><h4>軸にした年表の出来事</h4>${e.tl.map(t => `<div class="wrow" data-y="${t[0]}" data-t="${esc(t[1])}"><span class="s">・</span><span class="y">${t[0]}</span><span>${esc(t[1])}</span></div>`).join('')}</div>` : ''}
