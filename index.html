@@ -474,7 +474,7 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .krules .acc{color:var(--acc)}
 /* 描き方の決まり：節ごとの見出し・左に項目名・右に中身の表で読みやすく（2026-12-30 ユーザー指示） */
 .kdraw .body{font-size:13px;line-height:1.75}
-.kdraw .dnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px;position:sticky;top:0;background:#fff;padding:6px 0;z-index:1}
+.kdraw .dnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px;position:sticky;top:var(--lgrh,0px);background:#fff;padding:6px 0;z-index:1}
 .kdraw .dnav a{font-size:11.5px;border:1px solid var(--line);border-radius:12px;padding:2px 10px;color:var(--ink);cursor:pointer}
 .kdraw h5{font-size:14px;margin:18px 0 6px;padding:0 0 4px;border-bottom:2px solid var(--ink)}
 .kdraw h5:first-of-type{margin-top:6px}
@@ -487,6 +487,10 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .kdraw .dt tr:first-child th,.kdraw .dt tr:first-child td{border-top:none}
 .kdraw .dol,.kdraw .dul{margin:0 0 6px;padding-left:1.4em}
 .kdraw .dol li,.kdraw .dul li{margin:0 0 5px}
+.ksel .body table{border-collapse:collapse;width:100%;margin:2px 0 6px}
+.ksel .body td{border-top:1px solid var(--lg);border-bottom:none;padding:7px 8px 7px 0}
+.ksel .body tr:first-child td{border-top:none}
+.ksel .body td:first-child{font-size:12.5px;width:5.6em;white-space:normal}
 .kpages{padding:14px;font-size:13px;line-height:2}
 .kpages a{color:var(--link);margin-right:12px;white-space:nowrap}
 .kbig{display:block;width:100%;max-width:420px;aspect-ratio:1;margin:0 auto 10px;background:#fff}
@@ -1810,15 +1814,18 @@ function geoFull(){
     ${(() => { const N = (M.select || {}).notation; if (!N) return '';
       return `<details class="krules" open><summary>${esc(N.t)}</summary><div class="body"><p style="margin:0 0 8px">${esc(N.lead)}</p>
       <table>${N.items.map(([t, w], i) => `<tr><td>${i + 1}</td><td>${phInline(t)}<br><span style="color:var(--gray);font-size:11.5px">→ ${w.split(/・(?=直感力)/).map(x => `<a class="ntg" data-nt="${esc(x)}">${esc(x)}</a>`).join('・')}</span></td></tr>`).join('')}</table></div></details>`; })()}
-    <details class="krules"><summary>選び方の決まり（直感力の回）</summary><div class="body">${(() => { const S = M.select || {};
-      return `<p style="margin:0 0 8px">${esc(S.intro || '')}</p>
-      <p style="margin:0 0 2px;font-weight:700">くじで引くもの</p>
+    <details class="krules kdraw ksel"><summary>選び方の決まり（直感力の回）</summary><div class="body">${(() => { const S = M.select || {};
+      // 目次（描き方の決まりと同じ形。押すとその節へ。2026-12-30 ユーザー指示）
+      const toc = [['gs1', 'くじで引くもの']].concat((S.random || []).length ? [['gs2', 'くじの仕組み']] : [], (S.steps || []).map((st, i) => ['gs' + (i + 3), (i + 1) + '．' + st.t]), (S.after || []).length ? [['gsa', '決まったあと']] : []);
+      return `<nav class="dnav">${toc.map(([id, t]) => `<a data-dj="${id}">${esc(t)}</a>`).join('')}</nav>
+      <p class="dl">${esc(S.intro || '')}</p>
+      <h5 id="gs1">くじで引くもの</h5>
       <table>${(S.lots || []).map(([a, r, b, cs]) => `<tr><td>${esc(a)}<br>${xref(r)}</td><td>${esc(b)}${Array.isArray(cs) ? `<div class="kchipw">${cs.map(([k, n, w, rs]) => n && rs && rs.length ? `<span class="lr" role="button" tabindex="0" data-lr="${rs.join(',')}" data-ll="${esc(a + '＝' + k)}" title="引いた回をまとめて見る" style="opacity:${(.45 + .55 * w).toFixed(2)}">${esc(k)}<b>${n}回</b></span>` : `<span style="opacity:${(.45 + .55 * w).toFixed(2)}">${esc(k)}<b>${n}回</b></span>`).join('')}</div>` : ''}</td></tr>`).join('')}</table>
       <p style="margin:2px 0 0;font-size:11.5px;color:var(--gray)">数字は、これまでの回でその札を引いた回数。重み 1÷(1+回数) で引くので、薄い札（よく出た札）ほど出にくい。</p>
-      ${(S.random || []).length ? `<p style="margin:10px 0 2px;font-weight:700">くじの仕組み（乱数をどう使って引くか）</p>
+      ${(S.random || []).length ? `<h5 id="gs2">くじの仕組み（乱数をどう使って引くか）</h5>
       <table>${S.random.map(([a, r, b]) => `<tr><td>${esc(a)}${r ? '<br>' + xref(r) : ''}</td><td>${xref(b)}</td></tr>`).join('')}</table>` : ''}
-      ${(S.steps || []).map((st, i) => `<p style="margin:10px 0 2px;font-weight:700">${i + 1}．${esc(st.t)}</p>${st.items.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}`).join('')}
-      ${(S.after || []).length ? `<p style="margin:10px 0 2px;font-weight:700">決まったあと</p>${S.after.map(x => `<p style="margin:0 0 4px">・${xref(x)}</p>`).join('')}` : ''}
+      ${(S.steps || []).map((st, i) => `<h5 id="gs${i + 3}">${i + 1}．${esc(st.t)}</h5><ul class="dul">${st.items.map(x => `<li>${xref(x)}</li>`).join('')}</ul>`).join('')}
+      ${(S.after || []).length ? `<h5 id="gsa">決まったあと</h5><ul class="dul">${S.after.map(x => `<li>${xref(x)}</li>`).join('')}</ul>` : ''}
       ${(S.note || []).map(x => `<p style="margin:6px 0 0" class="acc">・${xref(x)}</p>`).join('')}`; })()}</div></details>
     <details class="krules" data-pmk><summary>P・M・K の一覧（使った回・まだ使っていない指針）</summary><div class="body pmk"><div class="placeholder">開くと並べます</div></div></details>
     <details class="krules kdraw"><summary>描き方の決まり</summary><div class="body">
@@ -1891,6 +1898,7 @@ function gTools(){
   if (GP === 'rule') pn = `<div class="gp grules" id="grules">${GRHTML || '<div class="placeholder">読み込み中…</div>'}</div>`;
   el.innerHTML = `<div class="lgr">${row}</div>${pn}<div class="count verr" id="gverr" role="button" tabindex="0" aria-expanded="${!!GP}" aria-label="押すと直観力とは・選び方の決まり・描き方の決まり、上へなぞると凡例の説明、下へなぞるとしまう"><span>更新 ${esc(GBUILT || D.built)}</span><span id="gcnt2"></span></div>`;
   el.scrollTop = st; gCnt(); gMode();
+  const lg = el.querySelector('.lgr'); if (lg) el.style.setProperty('--lgrh', lg.offsetHeight + 'px');   // 目次は上の記号の行の下に貼りつく
 }
 function gCnt(){ const c = $('#gcnt2'); if (!c) return; const L = [...document.querySelectorAll('#geo .kc')], V = L.filter(k => !k.classList.contains('hid') && !k.classList.contains('rhid'));
   const w = V.reduce((a, k) => a + (k.dataset.s || '').length, 0), all = L.length;
@@ -2254,7 +2262,10 @@ function ntGo(k, el){
   const nt = ev.target.closest('[data-nt]'); if (nt){ ev.preventDefault(); ntGo(nt.dataset.nt, el); return; }
   const lr = ev.target.closest('[data-lr]'); if (lr){ ev.preventDefault(); try { navMark(navSnap()); } catch (x) {}   // くじの候補を引いた回を、図の一覧にまとめて出す（戻る札で決まりへ戻る）
     GF.o = 'R'; GF.r = lr.dataset.lr.split(',').map(Number); GF.rl = lr.dataset.ll; gfSave(); GP = ''; if (typeof gTools === 'function') gTools(); geoApply(); $('#geo').scrollTop = 0; return; }
-  const j = ev.target.closest('[data-dj]'); if (j){ const h = el.querySelector('#' + j.dataset.dj); if (h) el.scrollTo({top: h.offsetTop - 70, behavior: 'smooth'}); return; }   // 描き方の決まりの節へ
+  const j = ev.target.closest('[data-dj]'); if (j){ const h = el.querySelector('#' + j.dataset.dj); if (!h) return;   // 目次の節へ：上に貼りつく帯と目次の下に見出しが出る所まで送る
+    const lg = el.querySelector('.lgr'), lh = lg ? lg.offsetHeight : 0, nv = j.closest('.dnav'), nh = nv ? nv.offsetHeight : 0;
+    el.style.setProperty('--lgrh', lh + 'px');
+    el.scrollTo({top: h.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - lh - nh - 10, behavior: 'smooth'}); return; }   // 描き方の決まりの節へ
   const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); loadHik().then(() => hikInline(x)); } }); });
 // 比較の指針を、押した場所のすぐ下に開く（もう一度押すと閉じる）
 function hikItem(r){
