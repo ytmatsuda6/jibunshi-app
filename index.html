@@ -3846,7 +3846,8 @@ function navSnap(){
   const view = Object.keys(NAVV).find(k => $('#view-' + k) && $('#view-' + k).classList.contains('on')) || 'list';
   const s = {home: B.classList.contains('home'), ov: OV || '', view, det: h ? (h.dataset.nav != null ? {i: +h.dataset.nav} : {k: h.dataset.nk}) : null};
   s.pos = s.ov ? ['phil', 'bk'].map(k => [k, ($('#' + k) || {}).scrollTop || 0]) : view === 'list' ? lpos() : (($('#' + view) || {}).scrollTop || 0);
-  if (!s.home && !s.ov && view === 'list'){ try { s.yr = railYear(); } catch (x) {} }
+  if (!s.home && !s.ov && view === 'list'){ try { s.yr = railYear(); const y = railYearEl(); if (y) s.anc = {y: y.dataset.y || y.id.slice(1), off: lpos() - yTop(y)}; } catch (x) {} }   // 年表は、見えている年＋その中のずれで覚える（画像が後から入っても同じ所へ戻る）
+  const db = box && box.querySelector('.dbody'); if (h && db) s.ds = db.scrollTop;   // 開いていた詳細の、読んでいた位置
   return s;
 }
 const navPlace = s => s.home ? 'home' : s.ov ? 'ov:' + s.ov : s.view;
@@ -3872,19 +3873,25 @@ function navPill(){
 }
 function navBack(){ const e = NAVS.pop(); navPill(); if (e) e.go(); }
 function nmReturn(){ navBack(); }
+// 戻った先の位置を、中身（画像・図・一覧）が遅れて入っても合わせ直す。指で触れたらやめる
+let NAVHOLD = 0;
+['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(t => window.addEventListener(t, e => { if (!e.target.closest || !e.target.closest('#nmback')) NAVHOLD++; }, {passive: true, capture: true}));
+function navStick(fn){ const h0 = ++NAVHOLD; [0, 60, 160, 320, 600, 1000, 1600, 2400].forEach(t => setTimeout(() => { if (NAVHOLD === h0) try { fn(); } catch (x) {} }, t)); }
+function navDet(s){ if (s.ds == null) return; navStick(() => { const box = wide() ? $('#side') : $('#sheetIn'), b = box && box.querySelector('.dbody'); if (b) b.scrollTop = s.ds; }); }
 function navGo(s){
   const B = document.body; hide();
   if ($('#nm') && $('#nm').classList.contains('on')) nmClose();
   if (s.home){ if (OV) closeOver(false); B.classList.add('home'); $('#ttl').setAttribute('aria-expanded', false); return; }
   if (s.ov){ if (B.classList.contains('home')) setHome(false);
-    return Promise.resolve(OV === s.ov ? null : (OV && closeOver(false), openOver(s.ov))).then(() => requestAnimationFrame(() => s.pos.forEach(([k, t]) => { const el = $('#' + k); if (el) el.scrollTop = t; }))); }
+    return Promise.resolve(OV === s.ov ? null : (OV && closeOver(false), openOver(s.ov))).then(() => navStick(() => s.pos.forEach(([k, t]) => { const el = $('#' + k); if (el) el.scrollTop = t; }))); }
   goTab(s.view);
-  requestAnimationFrame(() => { if (s.view === 'list'){ lset(s.pos); railCur(); } else { const el = $('#' + s.view); if (el) el.scrollTop = s.pos; }
-    if (!s.det) return;
-    if (s.det.i != null){ const it = ITEMS[s.det.i]; if (it) show(it); return; }
+  const place = () => { if (s.view === 'list'){ const y = s.anc && $('#y' + s.anc.y); if (y && !y.classList.contains('hid') && !isTate()) lset(yTop(y) + s.anc.off); else lset(s.pos); railCur(); } else { const el = $('#' + s.view); if (el) el.scrollTop = s.pos; } };
+  requestAnimationFrame(() => { place();
+    if (!s.det){ navStick(place); return; }
+    if (s.det.i != null){ const it = ITEMS[s.det.i]; if (it){ show(it); navStick(place); navDet(s); } return; }
     const [t, v] = s.det.k.split(':');
-    if (t === 'c') Promise.resolve(loadGeo()).then(() => { const e = CK && CK[+v - 1]; if (e) (e.geo ? showGeo(e) : showChok(e)); }).catch(() => {});
-    else Promise.resolve(loadBk()).then(() => openBk(+v)).catch(() => {});
+    if (t === 'c') Promise.resolve(loadGeo()).then(() => { const e = CK && CK[+v - 1]; if (e){ (e.geo ? showGeo(e) : showChok(e)); navStick(place); navDet(s); } }).catch(() => {});
+    else Promise.resolve(loadBk()).then(() => { openBk(+v); navStick(place); navDet(s); }).catch(() => {});
   });
 }
 function navMark(s){ if (s) navPush({lab: navLabel(s), go: () => navGo(s)}); }
