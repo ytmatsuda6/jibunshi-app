@@ -2134,11 +2134,13 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();
   const id = (z.closest('[data-id]') || {}).dataset?.id || (z.getAttribute('aria-label') || '').split(' ')[0];
   let it = null; (HK && HK.sec || []).forEach(sc => sc.items.forEach(x => { if (sc.id + x[0] === id) it = x; }));
-  let o = $('#pzbig'); if (!o){ o = document.createElement('div'); o.id = 'pzbig'; document.body.appendChild(o); o.addEventListener('click', ev => { if (ev.target === o || ev.target.closest('.x')) o.classList.remove('on'); }); }
+  let o = $('#pzbig'); if (!o){ o = document.createElement('div'); o.id = 'pzbig'; document.body.appendChild(o); o.addEventListener('click', ev => { if (ev.target === o || ev.target.closest('.x')) pzClose(); }); }
   o.innerHTML = `<div class="in"><button class="x" aria-label="閉じる">×</button>${z.outerHTML}${it ? `<h4>${esc(id)}｜${esc(it[2])}</h4><p>${esc(it[3])}</p>` : ''}</div>`;
+  if (!o.classList.contains('on')) try { history.pushState({pz: 1, nv: (history.state || {}).nv}, '', location.hash); } catch (x) {}   // 端末の「戻る」では、大きく開いた絵だけを閉じる
   o.classList.add('on');
 }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const o = $('#pzbig'); if (o && o.classList.contains('on')){ o.classList.remove('on'); e.stopPropagation(); } } }, true);
+function pzClose(){ const o = $('#pzbig'); if (!o || !o.classList.contains('on')) return; o.classList.remove('on'); if (history.state && history.state.pz) try { history.back(); } catch (x) {} }
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const o = $('#pzbig'); if (o && o.classList.contains('on')){ pzClose(); e.stopPropagation(); } } }, true);
 // 広げて、まとめた画像では粗くなる大きさになったら、画面に見えている図だけを元の細かい図（SVG）に替える。ピンチの最中は替えず、指が止まってから
 let ghT = 0;
 function geoHi(){
@@ -2170,7 +2172,9 @@ function showGeo(e){
 }
 $('#geo').addEventListener('click', ev => { const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); hikInline(x); return; } const c = ev.target.closest('.kc'); if (!c) return; const n = +c.dataset.c - 1;
   if (HK && CK && CK[n].gel) showGeo(CK[n]); else if (loadGeo()){ c.classList.add('sel'); GEOP.then(() => showGeo(CK[n])).catch(() => {}).finally(() => { if (!CK || gsel !== CK[n]) c.classList.remove('sel'); }); } });
-document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g], #side [data-g], #sheetIn [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
+document.addEventListener('click', ev => { const g = ev.target.closest('.detail [data-g], #side [data-g], #sheetIn [data-g], .hkin [data-g]'); if (g){ const e = CK[+g.dataset.g - 1]; if (!e) return; if (!$('#view-geo').classList.contains('on')) goTab('geo'); showGeo(e); e.gel && e.gel.scrollIntoView({block:'nearest'}); } });
+// 直観力の帯（決まり・P・M・K の一覧）と千夜千冊の帯の中の P・M・K も、押した所のすぐ下に指針を開く
+['#gtools', '#ytools'].forEach(id => { const el = $(id); el && el.addEventListener('click', ev => { const x = ev.target.closest('.xref'); if (x && x.dataset.r){ ev.preventDefault(); loadHik().then(() => hikInline(x)); } }); });
 // 比較の指針を、押した場所のすぐ下に開く（もう一度押すと閉じる）
 function hikItem(r){
   if (!HK) return null; const sc = HK.sec.find(x => x.id === r[0]); if (!sc) return null;
@@ -3868,7 +3872,11 @@ function navSnap(){
   s.pos = s.ov ? ['phil', 'bk'].map(k => [k, ($('#' + k) || {}).scrollTop || 0]) : view === 'list' ? lpos() : (($('#' + view) || {}).scrollTop || 0);
   if (!s.home && !s.ov && view === 'list'){ try { s.yr = railYear(); const y = railYearEl(); if (y) s.anc = {y: y.dataset.y || y.id.slice(1), off: lpos() - yTop(y)}; } catch (x) {} }   // 年表は、見えている年＋その中のずれで覚える（画像が後から入っても同じ所へ戻る）
   const db = box && box.querySelector('.dbody'); if (h && db) s.ds = db.scrollTop;
-  if (s.home){ s.hp = KUJI.pos; s.hs = ($('#home') || {}).scrollTop || 0; }   // くじ：引いていた札と、読んでいた位置   // 開いていた詳細の、読んでいた位置
+  if (s.home){ s.hp = KUJI.pos; s.hs = ($('#home') || {}).scrollTop || 0; }   // くじ：引いていた札と、読んでいた位置
+  // タブの帯（直観力の決まり・P・M・K の一覧／千夜千冊の帯／年表の絞り込み）：開いていた面・開いていた欄・開いていた指針・送りの位置
+  const pane = (id, cls, P) => { const el = $('#' + id); if (!el || !B.classList.contains(cls)) return null;
+    return {p: P, st: el.scrollTop, d: [...el.querySelectorAll('details')].filter(d => !d.closest('.hkin')).map((d, i) => d.open ? i : -1).filter(i => i >= 0), h: [...el.querySelectorAll('.hkin')].map(x => x.dataset.r)}; };
+  s.gt = pane('gtools', 'gopen', GP); s.yt = pane('ytools', 'yopen', YP); s.lo = B.classList.contains('lopen');   // 開いていた詳細の、読んでいた位置
   return s;
 }
 const navPlace = s => s.home ? 'home' : s.ov ? 'ov:' + s.ov : s.view;
@@ -3881,7 +3889,9 @@ function navLabel(s){
 }
 function navPush(e){ NAVS.push(e); if (NAVS.length > 12) NAVS.shift(); try { history.pushState({nv: NAVS.length}, '', location.hash); } catch (x) {} navPill(); }
 // 端末の「戻る」（Android の戻る操作・ブラウザの戻る・キーボードの Alt+←）でも、札と同じく一つ前の場所へ戻る
-window.addEventListener('popstate', () => { if ($('#pzbig.on')){ $('#pzbig').classList.remove('on'); } if (NAVS.length) navBack(true); });
+window.addEventListener('popstate', () => { const z = $('#pzbig.on'); if (z){ z.classList.remove('on'); return; }   // 大きく開いた絵があれば、それだけを閉じる
+  if (history.state && history.state.pz) return;
+  if (NAVS.length) navBack(true); });
 document.addEventListener('keydown', e => { if (e.altKey && e.key === 'ArrowLeft' && NAVS.length){ e.preventDefault(); navStep(); } });
 function navStep(){ if (history.state && history.state.nv) history.back(); else navBack(); }
 function navPill(){
@@ -3892,12 +3902,13 @@ function navPill(){
   const top = NAVS[NAVS.length - 1];
   b.innerHTML = `<span class="nmbg">‹ ${esc(top.lab)}${NAVS.length > 1 ? `<span class="nmbn">${NAVS.length}</span>` : ''}</span><button class="nmbx" aria-label="札を消す">×</button>`;
 }
-function navBack(){ const e = NAVS.pop(); navPill(); if (e) e.go(); }
+function navBack(){ const e = NAVS.pop(); navPill(); NAVHOLD++; if (e) e.go(); }
 function nmReturn(){ navBack(); }
 // 戻った先の位置を、中身（画像・図・一覧）が遅れて入っても合わせ直す。指で触れたらやめる
 let NAVHOLD = 0;
 ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(t => window.addEventListener(t, e => { if (!e.target.closest || !e.target.closest('#nmback')) NAVHOLD++; }, {passive: true, capture: true}));
-function navStick(fn){ const h0 = ++NAVHOLD; [0, 60, 160, 320, 600, 1000, 1600, 2400].forEach(t => setTimeout(() => { if (NAVHOLD === h0) try { fn(); } catch (x) {} }, t)); }
+function navStick(fn){ const h0 = NAVHOLD;   // 同じ戻りの中の合わせ直しは並んで動く。指で触れるか、次に戻るとやめる
+  [0, 60, 160, 320, 600, 1000, 1600, 2400].forEach(t => setTimeout(() => { if (NAVHOLD === h0) try { fn(); } catch (x) {} }, t)); }
 function navDet(s){ if (s.ds == null) return; navStick(() => { const box = wide() ? $('#side') : $('#sheetIn'), b = box && box.querySelector('.dbody'); if (b) b.scrollTop = s.ds; }); }
 function navGo(s){
   const B = document.body; hide();
@@ -3908,6 +3919,14 @@ function navGo(s){
   if (s.ov){ if (B.classList.contains('home')) setHome(false);
     return Promise.resolve(OV === s.ov ? null : (OV && closeOver(false), openOver(s.ov))).then(() => navStick(() => s.pos.forEach(([k, t]) => { const el = $('#' + k); if (el) el.scrollTop = t; }))); }
   goTab(s.view);
+  B.classList.toggle('lopen', !!s.lo);
+  const paneBack = (id, cls, t, set) => { B.classList.toggle(cls, !!t); if (!t) return; set(t.p);
+    navStick(() => { const el = $('#' + id); if (!el) return; const D = [...el.querySelectorAll('details')].filter(d => !d.closest('.hkin'));
+      t.d.forEach(i => { if (D[i] && !D[i].open) D[i].open = true; });
+      t.h.forEach(r => { if (!el.querySelector(`.hkin[data-r="${r}"]`)){ const a = el.querySelector(`.xref[data-r="${r}"]`); if (a) hikInline(a); } });
+      el.scrollTop = t.st; }); };
+  paneBack('gtools', 'gopen', s.gt, p => { GP = p; gTools(); });
+  if (BK) paneBack('ytools', 'yopen', s.yt, p => { YP = p; yoTools(); });
   const place = () => { if (s.view === 'list'){ const y = s.anc && $('#y' + s.anc.y); if (y && !y.classList.contains('hid') && !isTate()) lset(yTop(y) + s.anc.off); else lset(s.pos); railCur(); } else { const el = $('#' + s.view); if (el) el.scrollTop = s.pos; } };
   requestAnimationFrame(() => { place();
     if (!s.det){ navStick(place); return; }
@@ -3921,8 +3940,9 @@ function navMark(s){ if (s) navPush({lab: navLabel(s), go: () => navGo(s)}); }
 // 飛ぶリンクを押したら、押す前の場所を覚え、場所が替わっていたら積む
 document.addEventListener('click', e => {
   if (!e.isTrusted || e.target.closest('#nmback') || e.target.closest('#nm')) return;
-  if (!e.target.closest('.wlink,.wrow,.ckgo,.bopen,.bcard,.pref,.bref,.kchip,.xref,.rfa,.dhead a[data-ck],.wl,.thm,a[data-n],a[data-c],a[data-no]')) return;
-  const inDet = !!e.target.closest('#side,#sheetIn'), key = x => navPlace(x) + (inDet ? '|' + JSON.stringify(x.det) : ''), s = navSnap(), p = key(s);
+  if (!e.target.closest('.wlink,.wrow,.ckgo,.bopen,.bcard,.pref,.bref,.kchip,.xref,.rfa,.dhead a[data-ck],.wl,.thm,a[data-n],a[data-c],a[data-no],.cref,[data-g]') || e.target.closest('.knav')) return;   // 前後の回（knav）は左右になぞるのと同じなので積まない
+  // 詳細の中・タブの帯（P・M・K の一覧など）・開いた指針から別の詳細へ移ったら積む
+  const inDet = !!e.target.closest('#side,#sheetIn,#gtools,#ytools,.hkin'), key = x => navPlace(x) + (inDet ? '|' + JSON.stringify(x.det) : ''), s = navSnap(), p = key(s);
   setTimeout(() => { if ($('#nm') && $('#nm').classList.contains('on')) return; if (key(navSnap()) !== p) navMark(s); }, 450);
 }, true);
 function nmGoFull(k, n){   // 札から全文へ：決議・分解は重ねて開き、直観力・千夜千冊はタブへ
