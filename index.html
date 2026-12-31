@@ -928,6 +928,14 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 @media (min-width:1200px){:root{--panel:460px}}
 .dsec .eml{font-weight:700}.dsec .eml .pzi,.dsec .eml .xref{font-weight:400}.dsec .emr{color:var(--acc)}.dsec .emy{color:#444}.dsec .emc{color:var(--acc);font-weight:600}.dsec p b{font-weight:700}
 .daddr{display:flex;align-items:stretch;gap:8px;margin:12px 0 0;flex-wrap:wrap}.daddr .addb{display:inline-flex;align-items:center;width:auto;margin:0;padding:7px 12px;font-size:12.5px}.daddr .dstw{margin:0;display:flex;align-items:center;gap:6px}.daddr .dstar{margin:0}
+.ddelw{display:contents}.ddel{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid var(--line);background:#fff;color:var(--gray);font-size:12.5px;line-height:1.2}
+.ddel[disabled]{opacity:.45}
+.ddelp{flex:1 1 100%;border:1px solid var(--acc);background:#fff;padding:10px 12px;font-size:12.5px;line-height:1.65}
+.ddelp b.h{display:block;color:var(--acc);font-size:13px;margin-bottom:3px}.ddelp .st{display:flex;gap:4px;margin:0 0 6px}.ddelp .st i{flex:1;height:3px;background:var(--line)}.ddelp .st i.on{background:var(--acc)}
+.ddelp .bt{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.ddelp .bt button{padding:7px 12px;font-size:12.5px;border:1px solid var(--line);background:#fff}
+.ddelp .bt .go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.ddelp .bt .go[disabled]{opacity:.35}
+.ddelp input{width:5.5em;font-size:16px;padding:4px 6px;border:1px solid var(--line);margin-top:6px}
+.ddelp.done{border-color:var(--line)}
 </style>
 </head>
 <body>
@@ -1310,6 +1318,47 @@ document.addEventListener('click', e => {
   document.querySelectorAll(`[data-stw="${it.id}"]`).forEach(x => { const w = x.closest('.dbody').querySelector('.dwk'); x.outerHTML = dStarHTML(it);
     if (w){ const s = w.querySelector('.star'); s && s.remove(); if (it.st) w.insertAdjacentHTML('beforeend', `<span class="star"> ${it.st}</span>`); } });
 });
+// 年表から除外（詳細の ★ の横。2027-01-01 ユーザー指示）：3段の確かめ（押す → 何が起きるかを読んで「次へ」→ 年の数字を打って「除外する」）。
+// 送るのは画像添付の行の「年表から削除」と同じ記録（v: "del"）。送るまで10秒と、補完を待つ間は「元に戻す」が効く
+let DDEL = {id: '', k: 0, tm: 0};
+function dDelHTML(it){
+  const w = x => `<span class="ddelw" data-dlw="${it.id}">${x}</span>`;
+  if (delWait(it.id)) return w(`<div class="ddelp done"><b class="h">${PEND[it.id] ? '年表から除外します' : '除外済み・補完待ち'}</b>${PEND[it.id] ? (tok() ? '10秒ほどで年表へ送ります。それまでは戻せます。' : '端末の接続をすると年表へ送ります。') : '補完が済むまでは戻せます。'}<div class="bt"><button data-undel="${it.id}">元に戻す</button></div></div>`);
+  const no = delWhy(it);
+  if (no) return w(`<button class="ddel" disabled title="${esc(no)}">年表から除外（${esc(no)}）</button>`);
+  const k = DDEL.id === it.id ? DDEL.k : 0, fill = delFill(it);
+  if (!k) return w(`<button class="ddel" data-ddel="${it.id}" data-dk="1">年表から除外</button>`);
+  const bar = `<div class="st">${[1, 2, 3].map(n => `<i class="${n <= k ? 'on' : ''}"></i>`).join('')}</div>`;
+  if (k === 1) return w(`<div class="ddelp">${bar}<b class="h">確認 1／3：この作品を年表から除外しますか</b>${esc(it.t)}（${it.y}年）${it.st ? ` ${it.st}` : ''}
+    <div class="bt"><button data-ddel="${it.id}" data-dk="0">やめる</button><button class="go" data-ddel="${it.id}" data-dk="2">除外に進む</button></div></div>`);
+  if (k === 2) return w(`<div class="ddelp">${bar}<b class="h">確認 2／3：除外すると</b>年表・くじ・★☆の一覧から消え、添付した画像と画像の候補も消えます。記録に「削除」が残り、作品を足すときにも入れ直しません。${fill ? `<br>${esc(fill)}なので、年表のデータには補完が済むまで残し、あとで補います。` : ''}${it.st === '★' ? '<br>★お気に入りの作品です。' : ''}
+    <div class="bt"><button data-ddel="${it.id}" data-dk="0">やめる</button><button class="go" data-ddel="${it.id}" data-dk="3">分かった、次へ</button></div></div>`);
+  return w(`<div class="ddelp">${bar}<b class="h">確認 3／3：最後の確認</b>誤って消さないよう、この作品の年「${it.y}」を打ってから押してください。<br><input inputmode="numeric" autocomplete="off" data-ddely="${it.id}" placeholder="${it.y}" aria-label="作品の年">
+    <div class="bt"><button data-ddel="${it.id}" data-dk="0">やめる</button><button class="go" data-ddelgo="${it.id}" disabled>年表から除外する</button></div></div>`);
+}
+function dDelPaint(id){ const it = ITEMS.find(x => x.id === id); if (!it) return;
+  document.querySelectorAll(`[data-dlw="${id}"]`).forEach(x => { x.outerHTML = dDelHTML(it); });
+  const inp = document.querySelector(`[data-ddely="${id}"]`); if (inp) setTimeout(() => inp.focus({preventScroll: true}), 30); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ddel]');
+  if ((b || e.target.closest('[data-ddelgo]')) && Date.now() - (DDEL.t || 0) < 700){ e.preventDefault(); return; }   // 続けて押しても段を飛ばさない
+  if (b){ e.preventDefault(); const id = b.dataset.ddel; clearTimeout(DDEL.tm); DDEL = {id, k: +b.dataset.dk, t: Date.now()};
+    if (DDEL.k) DDEL.tm = setTimeout(() => { if (DDEL.id === id){ DDEL = {id: '', k: 0}; dDelPaint(id); } }, 60000);   // 1分さわらなければ初めに戻す
+    dDelPaint(id); return; }
+  const g = e.target.closest('[data-ddelgo]');
+  if (g && !g.disabled){ e.preventDefault(); const id = g.dataset.ddelgo, it = ITEMS.find(x => x.id === id);
+    const inp = document.querySelector(`[data-ddely="${id}"]`); if (!it || delWhy(it) || !inp || inp.value.trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)) !== String(it.y)) return;
+    DDEL = {id: '', k: 0}; delete CP[id]; saveCP();
+    PEND[id] = {v: 'del', url: '', at: new Date().toISOString()};
+    store.set('jsel-pend', JSON.stringify(PEND)); if (Date.now() >= ghWait) sErr = ''; sKeep.add(id);
+    overlay(); buildSel(); refreshList(); dDelPaint(id);
+    clearTimeout(sTimer); if (tok() && Object.keys(PEND).length) sTimer = setTimeout(flush, Math.max(10000, ghWait - Date.now() + 1000));
+    return; }
+  const u = e.target.closest('[data-undel]'); if (u && u.closest('.ddelw')) setTimeout(() => dDelPaint(u.dataset.undel), 0);
+});
+document.addEventListener('input', e => { const i = e.target.closest('[data-ddely]'); if (!i) return; const it = ITEMS.find(x => x.id === i.dataset.ddely);
+  const v = i.value.trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const g = document.querySelector(`[data-ddelgo="${i.dataset.ddely}"]`); if (g) g.disabled = !it || v !== String(it.y); });
 function dSelHTML(it){
   const ts = SBUND.filter(t => (t.k === 'added' && it.a0) || (t.k === 'star' && it.st0 === '☆')); if (!ts.length) return '';
   const d = decOf(it.id) || {}, lk = ts.length && ts.every(t => locked(it.id, t));
@@ -1368,7 +1417,7 @@ function detailHTML(it){
       ${ev || uHas(it) ? '' : `<figure class="wimg wait" data-k="${esc(wkey(it))}" data-for="${it.id}">${wimg(it) ? figHTML(wimg(it)) : '作品の記事と画像を探しています…'}</figure>`}
       <div class="acts">${acts}</div>
       ${same.length ? `<div class="same"><h4>${it.y}年のほかの項目</h4><ul style="list-style:none;margin:0;padding:0">${same.map(rowHTML).join('')}</ul></div>` : ''}
-      <div class="daddr"><button class="addb" data-addw="${it.y}">＋ ${it.y}年に追加</button>${ev ? '' : dStarHTML(it)}</div>
+      <div class="daddr"><button class="addb" data-addw="${it.y}">＋ ${it.y}年に追加</button>${ev ? '' : dStarHTML(it) + dDelHTML(it)}</div>
     </div>`;
 }
 function show(it, scroll){
