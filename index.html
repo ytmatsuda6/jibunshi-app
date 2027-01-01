@@ -1756,7 +1756,7 @@ async function imageInfo(files){
   return out;
 }
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
-const stale = e => !e || (e.none && (Date.now() - new Date(e.none).getTime()) > 30 * 864e5);
+const stale = e => !e || (e.none && (Date.now() - new Date(e.none).getTime()) > 180 * 864e5);   // 見つからなかった作品は、半年たったら調べ直す（2027-01-01 に30日から延ばした。結果は共有のデータベースにも置く）
 // 人物の写真は出さない（肖像画は出す）：作者の記事の代表画像と同じ画像（作者の写真・肖像）は外し、
 // 絵画（◆）以外では、ファイル名が人物の写真らしいもの（cropped・headshot など）も外す
 const PERSON = /cropped|headshot|portrait[_ ]photo|_\(\d{4}\)\.|_in_\d{4}|_at_the_|interview|press[_ ]conference/i;
@@ -1785,7 +1785,40 @@ async function settle(its, found){
     const p = found[wkey(it)], im = p && imgs[p.pageimage.replace(/ /g, '_')];
     WI[wkey(it)] = im ? {t: p.title, u: 'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), f: p.pageimage, ...im} : {none: today()};
   });
-  wsave();
+  wsave(); wiQueue(its.map(wkey));
+}
+// 確かめた結果を、すべての端末で共通のデータベース（この非公開リポジトリの images/wi.json）に置く。
+// 接続した端末は開いたときにそこから読み、どの端末でも同じ作品を二度 Wikipedia に問い合わせない（2027-01-01 ユーザー指示）。
+// 公開のデータ（data.json）にも、次の更新で export_app.py が書き込むので、接続していない端末も問い合わせずに済む
+const WIPATH = 'images/wi.json'; let wiDirty = {}, wiTimer = null, wiAt = 0;
+const wiPack = e => e.none ? {none: e.none} : {t: e.t, f: e.f, th: e.th, l: e.l || '', a: e.a || ''};
+const wiUnpack = v => v.none ? {none: v.none} : {t: v.t, u: 'https://ja.wikipedia.org/wiki/' + encodeURIComponent(v.t.replace(/ /g, '_')), f: v.f, th: v.th,
+  d: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(v.f.replace(/ /g, '_')), l: v.l, a: v.a};
+function wiQueue(keys){ if (!tok()) return; keys.forEach(k => { if (WI[k]) wiDirty[k] = wiPack(WI[k]); }); clearTimeout(wiTimer); wiTimer = setTimeout(wiPush, 8000); }
+async function wiRemote(){
+  try { const m = await gh(`/contents/${WIPATH}?ref=${GBR}`), raw = await gh(`/contents/${WIPATH}?ref=${GBR}`, {}, true); return {data: JSON.parse(raw || '{}'), sha: m.sha}; }
+  catch(e){ if (e.status === 404) return {data: {}, sha: null}; throw e; }
+}
+async function wiPush(){
+  if (!tok() || !Object.keys(wiDirty).length) return;
+  const sent = Object.assign({}, wiDirty);
+  try {
+    for (let n = 0; ; n++){
+      const {data, sha} = await wiRemote();
+      Object.entries(sent).forEach(([k, v]) => { if (!(data[k] && data[k].th && v.none)) data[k] = v; });   // 見つかった画像は、あとの「無し」で消さない
+      try { await gh(`/contents/${WIPATH}`, {method: 'PUT', body: JSON.stringify(Object.assign({message: `作品の画像の確かめを共有（アプリ）：${Object.keys(sent).length}件`, content: b64e(JSON.stringify(data)), branch: GBR}, sha ? {sha} : {}))}); }
+      catch(e){ if ((e.status === 409 || e.status === 422) && n < 3) continue; throw e; }
+      break;
+    }
+    Object.keys(sent).forEach(k => { if (wiDirty[k] === sent[k]) delete wiDirty[k]; });
+  } catch(e){ wiTimer = setTimeout(wiPush, e.limit ? Math.max(5000, ghWait - Date.now() + 1000) : 60000); }
+}
+async function wiPull(){   // 共有のほうにある結果を、この端末の覚えに重ねる（10分に1度まで）
+  if (!tok() || Date.now() - wiAt < 6e5) return; wiAt = Date.now();
+  try { const {data} = await wiRemote(); let ch = 0;
+    Object.entries(data).forEach(([k, v]) => { const c = WI[k]; if (!c || (c.none && v.th) || (c.none && v.none && v.none > c.none)){ WI[k] = wiUnpack(v); ch++; } });
+    if (ch){ wsave(); selCnt(); if (typeof sb !== 'undefined' && sb === 'img' && $('#view-sel').classList.contains('on')) buildSel(); }
+  } catch(e){ wiAt = 0; }
 }
 // 作品の記事だけを使う（作者の記事の画像は使わない）。年表の url はふつう作者の記事なので、
 // ①は url の記事の題に作品名が入っているときだけ。どの道でも、行き着いた記事が作者の記事（題が作者名・url の記事）なら外す
@@ -2934,6 +2967,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('.wimg[data
 async function imgScan(){
   if (iScan || Date.now() - iScanFail < 60000) return iScan;   // つながらなかったときは1分おいてから
   return iScan = (async () => {
+    iScanMsg = '共有のデータベースから、確かめ済みの結果を読んでいます'; sLegImg(); await wiPull();
     const todo = ITEMS.filter(it => isWork(it) && !it.gone && WI[wkey(it)] === undefined);
     for (let k = 0; k < todo.length; k += 20){
       const forSel = sb === 'img' && $('#view-sel').classList.contains('on'), forList = F.has('画') && $('#view-list').classList.contains('on');
@@ -3907,7 +3941,9 @@ fetch('data.json', {cache:'no-cache'}).then(r => r.json()).then(d => {
       d: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(f.replace(/ /g, '_')), l, a};
   });
   // 探して見つからなかった作品は、その日付で「無し」とし、30日たったら端末で探し直す
-  if (d.wdate) ITEMS.forEach(it => { if (it.s !== '・' && !WI[wkey(it)]) WI[wkey(it)] = {none: d.wdate}; });
+  if (d.wdate && !d.wn) ITEMS.forEach(it => { if (it.s !== '・' && !WI[wkey(it)]) WI[wkey(it)] = {none: d.wdate}; });
+  Object.entries(d.wn || {}).forEach(([n, dt]) => { const it = ITEMS[+n]; if (it && !WI[wkey(it)]) WI[wkey(it)] = {none: dt}; });   // 確かめて画像が無かった作品（共有のデータベースから）
+  setTimeout(wiPull, 1500);
   $('#last').textContent = ITEMS[ITEMS.length - 1].y;
   addMerge(ADDW);
   $('#ver').textContent = '更新 ' + d.built;
