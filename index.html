@@ -619,7 +619,7 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 /* 千夜千冊の絞り込み（年表の凡例と同じ形）：ふだんは千夜千冊のタブにしまい、タブのダブルタップで出す・しまう */
 body:not(.gopen) #gtools{display:none}
 body.gopen #gtools{animation:sdrop .22s ease-out}
-#gtools{padding:0;max-height:72vh;overflow-y:auto;overscroll-behavior:contain}
+#gtools{padding:0;max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
 #gtools .lgr{position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 14px 8px;gap:4px}
 #gtools .lgr .lk{flex:1 1 0;max-width:40px;font-size:14px}
 #gtools .lgr .lk.rd{color:var(--acc);font-size:9px}
@@ -697,7 +697,7 @@ body.gopen #gtools{animation:sdrop .22s ease-out}
 .kchipw span.lr:active{background:var(--ink);color:#fff}
 body:not(.yopen) #ytools{display:none}
 body.yopen #ytools{animation:sdrop .22s ease-out}
-#ytools{padding:0;max-height:72vh;overflow-y:auto;overscroll-behavior:contain}
+#ytools{padding:0;max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
 #ytools .lgr{position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 14px 8px;gap:4px}
 #ytools .lgr .lk{flex:1 1 0;max-width:44px}
 #ytools .lk.off,#ytools .lge.off .yh1{opacity:.3;pointer-events:none}
@@ -717,6 +717,15 @@ body.yopen #ytools{animation:sdrop .22s ease-out}
 #ytools .yrule{font-size:13.5px;line-height:1.8;padding-bottom:8px}
 #ytools .yrule h3{font-size:14px;margin:4px 0 6px}
 #ytools .yrule p{margin:0 0 5px}
+#ytools .ytoc{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}#ytools .ytoc a{font-size:12px;border:1px solid var(--line);padding:2px 8px;border-radius:10px;color:var(--ink);cursor:pointer}
+#ytools .yhelp{font-size:12.5px;line-height:1.7;padding:8px 0 6px;border-top:1px solid var(--line)}#ytools .yhelp table{margin-top:4px}
+#ytools .ysub{font-size:12px;color:var(--gray);margin:8px 0 2px}
+#ytools .yhen{padding:4px 0}#ytools .yhr{display:flex;align-items:center;gap:6px}#ytools .yhr .yh1{flex:1;min-width:0}
+#ytools .yhen .yh1 span{display:flex;align-items:baseline;gap:6px;min-width:0}#ytools .yhen .yh1 em{font-style:normal;font-size:11px;color:var(--gray);flex:none}
+#ytools .yhen .yh1 small{font-size:11.5px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#ytools .yho{flex:none;width:30px;height:28px;border:1px solid var(--line);background:#fff;font-size:12px}
+#ytools .yhen .yx{padding:4px 0 6px 35px;font-size:12.5px}
+#ytools table.dt{width:100%;border-collapse:collapse;font-size:12.5px}#ytools table.dt th{text-align:left;white-space:nowrap;vertical-align:top;padding:3px 8px 3px 0;font-weight:700}#ytools table.dt td{padding:3px 0;border-bottom:1px solid var(--line)}
 /* 並べ方の T（文字だけ）・画像だけ */
 .bgrid.txt{display:block;padding:0}
 .bgrid.txt .bcard{display:grid;grid-template-columns:4.2em 1fr;gap:0 8px;width:100%;min-height:0;border:0;border-bottom:1px solid var(--line);padding:calc(9px*var(--yz,1)) 14px}
@@ -724,11 +733,14 @@ body.yopen #ytools{animation:sdrop .22s ease-out}
 .bgrid.pic .bcard{padding:0;border:0;min-height:0;background:none}
 .bgrid.pic .bcard span{display:none}
 .bgrid.pic .bcard.none{display:none}
+.bgrid.dg .bcard{background:#fff;border:1px solid var(--line);padding:6px}
+.bgrid.dg .bcard .bkdg.bcd{grid-column:auto;grid-row:auto;max-width:none;width:100%}
 body:not(.srch) .search:not(.has){display:none}
 /* 「年表　n件」と絞り込みは世紀の帯にしまい、帯をダブルタップすると出す */
 body:not(.lopen) #tools .lbar{display:none}
 body.lopen #tools .lbar[hidden]{display:block}   /* 絞り込みは見出しに格納せず、帯のダブルタップで見出しと一度に出す */
-body.lopen #tools{max-height:72vh;overflow-y:auto;overscroll-behavior:contain}
+#tools .verx{padding:6px 14px 10px;font-size:12.5px;line-height:1.7;border-top:1px solid var(--line)}#tools .verx table{width:100%;border-collapse:collapse}#tools .verx th{text-align:left;white-space:nowrap;vertical-align:top;padding:3px 8px 3px 0}#tools .verx td{padding:3px 0;border-bottom:1px solid var(--line)}
+body.lopen #tools{max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
 body:not(.srch):not(.lopen) #tools:not(:has(.search.has)){display:none}
 body:not(.srch) .vtools:not(:has(> :not(.search))):not(:has(.has)){display:none}
 body:not(.srch) #view-geo .vtools:not(:has(.has)):has(#gcount:empty){display:none}
@@ -945,7 +957,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 <body>
 <header style="touch-action:none">
   <div class="hrow">
-    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・千夜千冊）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2026</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解の本文を開く・閉じる">分解</button><button class="hw hno" id="hno" aria-label="分解と決議を見開きで開く・閉じる">の</button><button class="hw" data-t="phil" aria-label="決議の本文を開く・閉じる">決議</button></span></div>
+    <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・千夜千冊）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2027</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解の本文を開く・閉じる">分解</button><button class="hw hno" id="hno" aria-label="分解と決議を見開きで開く・閉じる">の</button><button class="hw" data-t="phil" aria-label="決議の本文を開く・閉じる">決議</button></span></div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-v="list">年表</button>
     <button class="tab" role="tab" aria-selected="false" data-v="geo">直観力</button>
@@ -1082,12 +1094,26 @@ function sortBar(){
 let LGO = store.get('jlgd') === '1';   // ふだんは記号だけ
 function lgdOpen(on){ LGO = on; store.set('jlgd', on ? '1' : '0'); const d = $('#lgd dl'); if (d) d.hidden = !on; $('#verr').setAttribute('aria-expanded', on); }
 (() => {   // 更新の日時の帯を上へなぞると凡例の説明、下へなぞるとしまう
-  const V = $('#verr'); let y0 = null;
-  V.addEventListener('pointerdown', e => { y0 = e.clientY; try { V.setPointerCapture(e.pointerId); } catch(x){} });
-  V.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; if (Math.abs(dy) < 18) return; y0 = null; lgdOpen(dy < 0); });
-  ['pointerup', 'pointercancel'].forEach(k => V.addEventListener(k, () => { y0 = null; }));
-  V.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); lgdOpen(!LGO); } });
+  const V = $('#verr'); let y0 = null, x0 = 0;
+  V.addEventListener('pointerdown', e => { y0 = e.clientY; x0 = e.clientX; try { V.setPointerCapture(e.pointerId); } catch(x){} });
+  V.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; if (Math.abs(dy) < 18) return; y0 = null; swallow(); lgdOpen(dy < 0); });
+  V.addEventListener('pointerup', e => { if (y0 === null) return; const tap = Math.abs(e.clientY - y0) < 8 && Math.abs(e.clientX - x0) < 8; y0 = null; if (tap){ swallow(); verHelp(!VHO); } });
+  V.addEventListener('pointercancel', () => { y0 = null; });
+  V.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); verHelp(!VHO); } else if (e.key === 'ArrowUp'){ e.preventDefault(); lgdOpen(true); } else if (e.key === 'ArrowDown'){ e.preventDefault(); lgdOpen(false); } });
 })();
+// 年表の帯を押すと、帯と年表の説明が出る（もう一度でしまう。2027-01-01 ユーザー指示）
+let VHO = false;
+function verHelp(on){
+  VHO = on; let b = $('#verx'); $('#verr').setAttribute('aria-expanded', on || LGO);
+  if (!on){ b && b.remove(); return; }
+  if (!b){ b = document.createElement('div'); b.id = 'verx'; b.className = 'verx'; $('#verr').after(b); }
+  const live = ITEMS.filter(it => !it.gone), c = k => live.filter(it => it.s === k).length;
+  const ys = live.map(it => it.y), y0 = Math.min(...ys), y1 = Math.max(...ys), st = k => live.filter(it => it.st === k).length;
+  b.innerHTML = `<table class="dt"><tr><th>更新</th><td>${esc(D.built)} に年表のデータを作り直した日時（アプリで選んだ・足したものは、そのあとの更新で入る）</td></tr>
+    <tr><th>件数</th><td>右の数は、いま出ている項目の数。全部で ${live.length} 件（◆${c('◆')}・■${c('■')}・●${c('●')}・▼${c('▼')}・出来事${c('・')}）、★${st('★')}・☆${st('☆')}</td></tr>
+    <tr><th>範囲</th><td>${y0}年〜${y1}年。どの年にも出来事（・）と作品を1件以上置く</td></tr>
+    <tr><th>操作</th><td>押す＝この説明／上へなぞる＝凡例（記号の説明）／下へなぞる＝しまう</td></tr></table>`;
+}
 const isLgd = head => head.includes('凡例');
 function buildLegend(){
   const H = D.phil.heads.find(([h]) => isLgd(h)), el = $('#lgd'); if (!H){ el.hidden = true; return; }
@@ -1796,7 +1822,7 @@ function wikiOne(it){
 // ---------- 直感力 ----------
 let CK = null, HK = null, KPAGES = 0, KMETA = {}, QUOTES = [];
 // 表記（どのタブの最後にも置く）
-const LEGAL = `<div class="legal">© 2026 自分史（1433〜）「分解の決議」。内容に誤りが含まれる場合があります。<br>
+const LEGAL = `<div class="legal">© 2026–2027 自分史（1433〜）「分解の決議」。内容に誤りが含まれる場合があります。<br>
 作品の画像は、Wikipedia の作品の記事に載っている Wikimedia Commons の自由な画像（パブリックドメイン・CC など）を、各権利者のライセンスに従って表示しています（画像ごとに出典とライセンスを記載）。
 【引用】と示した図は、本文で論じている作品について、著作権法32条に基づき引用しています（図ごとに出所を記載）。
 図や写真だけを取り出して再利用する場合は、各権利者の条件を確認してください。幾何学の図と数式は、作品の年と分野から描いた読み（推測）で、作品がその形をしているという意味ではありません。</div>`;
@@ -1964,12 +1990,15 @@ function gTools(){
 function gCnt(){ const c = $('#gcnt2'); if (!c) return; const L = [...document.querySelectorAll('#geo .kc')], V = L.filter(k => !k.classList.contains('hid') && !k.classList.contains('rhid'));
   const w = V.reduce((a, k) => a + (k.dataset.s || '').length, 0), all = L.length;
   c.textContent = (V.length === all ? `${all}回` : `${V.length}回 / ${all}回`) + `・作品${w}点`; }
+let SWALLOW = 0;   // 帯を押す・なぞる操作のあと、その指の click を一度だけ捨てる（2027-01-01：しまった拍子に下の詳細が開いていた）
+const swallow = () => { SWALLOW = Date.now() + 500; };
+document.addEventListener('click', e => { if (SWALLOW && Date.now() < SWALLOW){ SWALLOW = 0; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } }, true);
 function gPane(p){ if (GP === p) return; GP = p; const el = $('#gtools'); el.scrollTop = 0; gTools(); }
 (() => {   // 帯：上へなぞる＝凡例の説明、下へなぞる＝しまう、押す＝決まり
   const T = $('#gtools'); let y0 = null, x0 = 0;
   T.addEventListener('pointerdown', e => { if (!e.target.closest('#gverr')) return; y0 = e.clientY; x0 = e.clientX; try { T.setPointerCapture(e.pointerId); } catch(x){} });
-  T.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; if (Math.abs(dy) < 18) return; y0 = null; gPane(dy < 0 ? 'lgd' : ''); });
-  T.addEventListener('pointerup', e => { if (y0 === null) return; const tap = Math.abs(e.clientY - y0) < 8 && Math.abs(e.clientX - x0) < 8; y0 = null; if (tap) gPane(GP === 'rule' ? '' : 'rule'); });
+  T.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; if (Math.abs(dy) < 18) return; y0 = null; swallow(); gPane(dy < 0 ? 'lgd' : ''); });
+  T.addEventListener('pointerup', e => { if (y0 === null) return; const tap = Math.abs(e.clientY - y0) < 8 && Math.abs(e.clientX - x0) < 8; y0 = null; if (tap){ swallow(); gPane(GP === 'rule' ? '' : 'rule'); } });
   T.addEventListener('pointercancel', () => { y0 = null; });
   T.addEventListener('keydown', e => { if (!e.target.closest('#gverr')) return; if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); gPane(GP === 'rule' ? '' : 'rule'); } else if (e.key === 'ArrowUp'){ e.preventDefault(); gPane('lgd'); } else if (e.key === 'ArrowDown'){ e.preventDefault(); gPane(''); } });
   T.addEventListener('click', e => {
@@ -3294,9 +3323,9 @@ function buildBk(){
   }
   $('#bk').innerHTML = h + '</div>' + BKLEGAL + LEGAL;
   // 千夜千冊のタブ（旧「夜」）：分解した夜の一覧だけ。見出しは、いまある夜の数だけ（追いつけば千夜千冊と同じ数になる）
-  const L = N.filter(n => (!YH.size || YH.has(n.hen)) && (YM !== '画' || hasCov(n))).sort(YCMP[YS]);
-  h = `<div class="ph">${L.length ? '' : '<p style="color:var(--gray)">当てはまる夜はありません。</p>'}<div class="bgrid${YM === 'T' ? ' txt' : YM ? ' pic' : ''}">`;
-  L.forEach(n => h += `<button class="bcard bcov" data-no="${n.no}"${YM === '画' ? ` aria-label="${n.no}夜 ${esc(n.title)}"` : ''}>${YM === 'T' ? '' : coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(henS(n.hen || ''))}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
+  const L = N.filter(n => (!YH.size || YH.has(n.hen)) && (YM !== '画' || hasCov(n)) && (YM !== '図' || n.dg)).sort(YCMP[YS]);
+  h = `<div class="ph">${L.length ? '' : '<p style="color:var(--gray)">当てはまる夜はありません。</p>'}<div class="bgrid${YM === 'T' ? ' txt' : YM ? ' pic' : ''}${YM === '図' ? ' dg' : ''}">`;
+  L.forEach(n => h += `<button class="bcard${YM === '図' ? '' : ' bcov'}" data-no="${n.no}"${YM === '画' || YM === '図' ? ` aria-label="${n.no}夜 ${esc(n.title)}"` : ''}>${YM === 'T' ? '' : YM === '図' ? bkDiagram(n).replace('class="bkdg"', 'class="bkdg bcd"') : coverImg(n, 'bc')}<span class="bn">${n.no}夜<small>${esc(henS(n.hen || ''))}</small></span><span class="bt">${esc(n.title)}</span><span class="ba">${esc(n.author)}・${esc(n.first || '')}</span></button>`);
   h += `</div><div class="foot">出典：松岡正剛「千夜千冊」（<a href="https://1000ya.isis.ne.jp/" target="_blank" rel="noopener">1000ya.isis.ne.jp</a>）の才事記・セイゴオほんほん・各夜を、自分史の考えで要約し論じたもの。松岡の文の引用は短い語句に限り、出所の夜を示す。／ 更新 ${esc(D.built)}</div></div>`;
   $('#yo').innerHTML = h + BKLEGAL + LEGAL; yoTools();
   fillCovers();
@@ -3304,14 +3333,14 @@ function buildBk(){
 // 千夜千冊のタブ：篇で絞る・並べ替える（端末に覚える）。形は年表の凡例と同じ：上＝記号の行、下＝更新の日時と夜の数の帯。
 // 帯を上へなぞると11篇の説明が出て（記号の行は並べ方に入れ替わる）、下へなぞるとしまう。帯を押すと「選び方の決まり（千夜千冊の回）」が出る。
 // 篇は、記号も説明の見出しも、押すと絞り、もう一度で外れる（いくつも選べる）
-const YSORTS = [['N', 'N', '追加した順（新しいものから）'], ['→', '→', '初版の古い本から'], ['←', '←', '初版の新しい本から'], ['S', 'S', '1夜から最新の夜へ'], ['E', 'E', '最新の夜から1夜へ'],
+const YSORTS = [['→', '→', '初版の古い本から'], ['←', '←', '初版の新しい本から'], ['S', 'S', '1夜から最新の夜へ'], ['E', 'E', '最新の夜から1夜へ'],
   ['A', 'A', '作者の名前順'], ['Z', 'Z', '作者の名前順の逆'], ['B', 'B', 'タイトルの名前順'], ['Y', 'Y', 'タイトルの名前順の逆']];
 const YCMP = (() => { const k = (n, i) => (n.kana && n.kana[i]) || [n.author, n.title][i] || '', c = (a, b, i) => k(a, i).localeCompare(k(b, i), 'ja') || a.no - b.no, ix = n => BK.nights.indexOf(n);
   return {N: (a, b) => (b.added || '').localeCompare(a.added || '') || ix(b) - ix(a), 'S': (a, b) => a.no - b.no, 'E': (a, b) => b.no - a.no,
     '→': (a, b) => (yr(a) ?? 1e9) - (yr(b) ?? 1e9) || a.no - b.no, '←': (a, b) => (yr(b) ?? -1e9) - (yr(a) ?? -1e9) || b.no - a.no,
     A: (a, b) => c(a, b, 0), Z: (a, b) => c(b, a, 0), B: (a, b) => c(a, b, 1), Y: (a, b) => c(b, a, 1)}; })();
-let YH = new Set(), YS = store.get('ysort3') || 'S', YM = store.get('ymode') || '', YP = '';   // YS＝並べ方（初めは S）、YM＝''｜'T' 文字だけ｜'画' 画像だけ、YP＝''｜'lgd' 説明｜'rule' 選び方の決まり
-if (!YSORTS.some(x => x[0] === YS)) YS = 'S';
+let YH = new Set(), YS = store.get('ysort4') || 'N', YM = store.get('ymode') || '', YP = '';   // YS＝並べ方（初めは N＝タブへ追加した順。2027-01-01 ユーザー指示で N のボタンは無くし、既定にした）、YM＝''｜'T' 文字だけ｜'画' 画像だけ｜'図' 図だけ、YP＝''｜'lgd' 説明｜'rule' 選び方の決まり
+if (YS !== 'N' && !YSORTS.some(x => x[0] === YS)) YS = 'N';
 try { YH = new Set(JSON.parse(store.get('yhens') || '[]')); } catch(e){}
 const henS = h => h.replace(/篇$/, '').replace(/^番外録$/, '番外');
 const henList = N => BK.hens && BK.hens.length ? BK.hens : [...new Set(N.map(n => n.hen))];
@@ -3323,6 +3352,21 @@ async function henLoad(){
   try { const d = JSON.parse(await gh(`/contents/bunkai/hens.json?ref=${GBR}`, {}, true)); HENP = {items: d.items, _t: Date.now()}; store.set('henp', JSON.stringify(HENP)); if (YP === 'lgd') yoTools(); } catch(e){}
 }
 const isYoRule = h => h.includes('選び方の決まり'), isHen = h => h.includes('総覧帖');
+// 図だけの記号：枠の中に、黒の円（要旨）と赤の線（分解の思考）
+const YHO = new Set();   // 説明を開いている篇
+const YHELP = [['上の行', 'ふだんは11篇の頭文字。押すとその篇の夜だけに絞り、もう一度で外れる（いくつも選べる）。まだ1夜も無い篇は薄くして押せない。'],
+  ['並べ方', 'この説明を開いている間は、上の行が並べ方に替わる。初めは追加した順（新しい夜が上）。→ 初版の古い本から／← その逆／S 1夜から／E その逆／A・Z 作者の名前順とその逆／B・Y タイトルの名前順とその逆。もう一度押すと追加した順に戻る。'],
+  ['T・画像・図', 'T は文字だけの一覧、画像の記号は書影のある夜だけ、図の記号は書影の横の図だけを並べる。並べ方・篇と重ねて選べ、3つのあいだでは入れ替わる。'],
+  ['下の帯', '左が更新の日時、右が夜の数（絞っているときは「n夜 / 全n夜」）。押すと選び方の決まりと図の描き方、上へなぞるとこの説明、下へなぞるとしまう。'],
+  ['出し入れ', '千夜千冊のタブをダブルタップすると出て、もう一度でしまう。選んだものは端末に覚える。']];
+const YDGRULE = [['何を描くか', '夜の要旨（黒）から分解の思考（赤）までを、1つの図にする。要旨に書いたことと思考に書いたことだけを、語は少なく書き込む。'],
+  ['形', 'その本の中の物・仕組み・数から取る（四つの距離なら同心円、13番目なら13等分の輪）。ひな形を使い回さず、ほかの夜と同じ形にしない。形の名を1つ付ける。'],
+  ['色', '黒＝要旨、赤＝分解の思考、灰＝本の中で退けられたもの・背景。赤は主役だけ。'],
+  ['大きさ', '幅200・高さ186の枠に収める。書き込む語は10以上の大きさで、枠からはみ出さず、ほかの線と重ねない。'],
+  ['読み', '図の意味を32字までの一行（図の読み）にして添える。一覧の「図だけ」や詳細では、この一行が図の名札になる。'],
+  ['置き場所', '夜の詳細で書影の横に置く（押しても拡大しない）。書影と図の高さをほぼそろえ、書影の出所は下に横いっぱいに置く。'],
+  ['確かめ方', '描くたびに bunkai_figs.py で、はみ出し・ほかの夜との形の重なり・図の無い夜を確かめ、画像にして目で見る。']];
+const YDGI = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 1.2h13.6v13.6H1.2z"/><circle cx="6" cy="6.4" r="2.6"/><path d="M4 12.2L12.2 4" stroke="#c8102e"/></svg>`;
 function yoTools(){
   const el = $('#ytools'); if (!el || !BK) return;
   const N = BK.nights, has = new Set(N.map(x => x.hen)), hs = henList(N), st = el.scrollTop;
@@ -3330,14 +3374,18 @@ function yoTools(){
     ? YSORTS.map(([k, t, h]) => `<button class="lk" data-ys="${k}" title="${h}" aria-label="${h}" aria-pressed="${YS === k}">${t}</button>`).join('')
       + `<button class="lk" data-ym="T" title="文字だけの一覧" aria-label="文字だけの一覧" aria-pressed="${YM === 'T'}">T</button>`
       + `<button class="lk" data-ym="画" title="画像だけ" aria-label="画像だけ" aria-pressed="${YM === '画'}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.2 1.2h13.6v13.6H1.2zM8 1.2v13.6M1.2 8h13.6"/></svg></button>`
+      + `<button class="lk" data-ym="図" title="図だけ（書影の横の図）" aria-label="図だけ（書影の横の図）" aria-pressed="${YM === '図'}">${YDGI}</button>`
     : hs.map(h => `<button class="lk${has.has(h) ? '' : ' off'}" data-yh="${esc(h)}" title="${esc(h)}" aria-label="${esc(h)}" aria-pressed="${YH.has(h)}"${has.has(h) ? '' : ' disabled'}>${esc(h[0])}</button>`).join('');
   const heads = (BK.phil || {}).heads || [], body = f => { const x = heads.find(([h]) => f(h)); return x ? x[1].filter(p => !p.startsWith('＊')) : []; };
   let pn = '';
-  if (YP === 'rule') pn = `<div class="yp yrule"><h3>選び方の決まり（千夜千冊の回）</h3>${body(isYoRule).map(p => `<p>${bkInline(p)}</p>`).join('')}</div>`;
-  if (YP === 'lgd'){ const I = tok() && HENP ? HENP.items : {};
-    pn = `<div class="yp">${hs.map(h => { const x = (BK.henx || {})[h] || {}, v = I[h];
-      return `<div class="lge${has.has(h) ? '' : ' off'}"><button class="yh1" data-yh="${esc(h)}" aria-pressed="${YH.has(h)}"${has.has(h) ? '' : ' disabled'}><i>${esc(h[0])}</i><span><b>${esc(h)}</b>${v && v.lead ? '｜' + esc(v.lead) : ''}</span></button><div class="yx">${v
-        ? v.body.map(p => p[0] === '■' ? `<p><b>${esc(p.slice(1))}</b></p>` : `<p>${esc(p)}</p>`).join('') + (v.uta.length ? `<p class="uta">${v.uta.map(esc).join('<br>')}</p>` : '') : `<p>${esc(x.sum || '')}</p>`}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(h)}のページ →</a>` : ''}</div></div>`; }).join('')}
+  if (YP === 'rule') pn = `<div class="yp yrule"><nav class="ytoc"><a data-yj="yr1">選び方の決まり</a><a data-yj="yr2">書影の横の図の描き方</a></nav><h3 id="yr1">選び方の決まり（千夜千冊の回）</h3>${body(isYoRule).map(p => `<p>${bkInline(p)}</p>`).join('')}
+    <h3 id="yr2">書影の横の図の描き方の決まり</h3><table class="dt">${YDGRULE.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></div>`;
+  if (YP === 'lgd'){ const I = tok() && HENP ? HENP.items : {}, cnt = h => N.filter(n => n.hen === h).length;
+    // 篇の説明は、1篇1行（記号・篇の名・夜の数・ひとこと）にたたみ、▸ を押すとその篇の本文が開く（2027-01-01 ユーザー指示で文量を短く見せる）
+    pn = `<div class="yp"><div class="yhelp"><b>絞り込みの使い方</b><table class="dt">${YHELP.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></div>
+      <p class="ysub">篇（押すとその篇に絞る・▸ で説明）</p>${hs.map(h => { const x = (BK.henx || {})[h] || {}, v = I[h], open = YHO.has(h);
+      return `<div class="lge yhen${has.has(h) ? '' : ' off'}"><div class="yhr"><button class="yh1" data-yh="${esc(h)}" aria-pressed="${YH.has(h)}"${has.has(h) ? '' : ' disabled'}><i>${esc(h[0])}</i><span><b>${esc(h)}</b><em>${cnt(h)}夜</em><small>${esc(v && v.lead ? v.lead : x.sum || '')}</small></span></button><button class="yho" data-yho="${esc(h)}" aria-expanded="${open}" aria-label="${esc(h)}の説明を${open ? 'しまう' : '開く'}">${open ? '▾' : '▸'}</button></div>${open ? `<div class="yx">${v
+        ? v.body.map(p => p[0] === '■' ? `<p><b>${esc(p.slice(1))}</b></p>` : `<p>${esc(p)}</p>`).join('') + (v.uta.length ? `<p class="uta">${v.uta.map(esc).join('<br>')}</p>` : '') : `<p>${esc(x.sum || '')}</p>`}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(h)}のページ →</a>` : ''}</div>` : ''}</div>`; }).join('')}
       <p class="src">${Object.keys(I).length ? '各篇のイントロダクションの出典：松岡正剛の千夜千冊・総覧帖（自分用・非公開。接続した端末でだけ表示）' : '説明は自分の言葉の要約。端末の接続をすると、各篇のイントロダクションの本文が出ます'}</p>${body(isHen).map(p => `<p class="src">${bkInline(p)}</p>`).join('')}</div>`; }
   el.innerHTML = `<div class="lgr">${row}</div>${pn}<div class="count verr" id="yverr" role="button" tabindex="0" aria-expanded="${!!YP}" aria-label="押すと選び方の決まり、上へなぞると篇の説明、下へなぞるとしまう"><span>更新 ${esc(D.built)}</span><span id="ycnt"></span></div>`;
   el.scrollTop = st; yoCnt();
@@ -3347,15 +3395,17 @@ function yoPane(p){ if (YP === p) return; YP = p; const el = $('#ytools'); el.sc
 (() => {   // 帯：上へなぞる＝篇の説明、下へなぞる＝しまう、押す＝選び方の決まり
   const T = $('#ytools'); let y0 = null, x0 = 0;
   T.addEventListener('pointerdown', e => { const v = e.target.closest('#yverr'); if (!v) return; y0 = e.clientY; x0 = e.clientX; try { T.setPointerCapture(e.pointerId); } catch(x){} });
-  T.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; if (Math.abs(dy) < 18) return; y0 = null; yoPane(dy < 0 ? 'lgd' : ''); });
-  T.addEventListener('pointerup', e => { if (y0 === null) return; const tap = Math.abs(e.clientY - y0) < 8 && Math.abs(e.clientX - x0) < 8; y0 = null; if (tap) yoPane(YP === 'rule' ? '' : 'rule'); });
+  T.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; if (Math.abs(dy) < 18) return; y0 = null; swallow(); yoPane(dy < 0 ? 'lgd' : ''); });
+  T.addEventListener('pointerup', e => { if (y0 === null) return; const tap = Math.abs(e.clientY - y0) < 8 && Math.abs(e.clientX - x0) < 8; y0 = null; if (tap){ swallow(); yoPane(YP === 'rule' ? '' : 'rule'); } });
   T.addEventListener('pointercancel', () => { y0 = null; });
   T.addEventListener('keydown', e => { if (!e.target.closest('#yverr')) return; if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); yoPane(YP === 'rule' ? '' : 'rule'); } else if (e.key === 'ArrowUp'){ e.preventDefault(); yoPane('lgd'); } else if (e.key === 'ArrowDown'){ e.preventDefault(); yoPane(''); } });
   T.addEventListener('click', e => {
+    const o = e.target.closest('[data-yho]'); if (o){ const h = o.dataset.yho; YHO.has(h) ? YHO.delete(h) : YHO.add(h); yoTools(); return; }
+    const j = e.target.closest('[data-yj]'); if (j){ const t = $('#' + j.dataset.yj), T = $('#ytools'); if (t) T.scrollTop = t.offsetTop - T.querySelector('.lgr').offsetHeight - 40; return; }
     const a = e.target.closest('[data-yh],[data-ys],[data-ym]'); if (!a || !BK) return;
     if (a.dataset.yh){ const h = a.dataset.yh; YH.has(h) ? YH.delete(h) : YH.add(h); store.set('yhens', JSON.stringify([...YH])); }
-    else if (a.dataset.ys){ YS = YS === a.dataset.ys ? 'S' : a.dataset.ys; store.set('ysort3', YS); }   // もう一度押すと外れて、初めの S に戻る
-    else { YM = YM === a.dataset.ym ? '' : a.dataset.ym; store.set('ymode', YM); }   // T と画像は、並べ方・篇と重ねて選べる。互いには入れ替わる
+    else if (a.dataset.ys){ YS = YS === a.dataset.ys ? 'N' : a.dataset.ys; store.set('ysort4', YS); }   // もう一度押すと外れて、初めの N（追加した順）に戻る
+    else { YM = YM === a.dataset.ym ? '' : a.dataset.ym; store.set('ymode', YM); }   // T・画像・図は、並べ方・篇と重ねて選べる。互いには入れ替わる
     buildBk(); $('#yo').scrollTop = 0; const q = $('#yoq').value; if (q) textFilter($('#yo'), q, $('#yon'));
   });
 })();
