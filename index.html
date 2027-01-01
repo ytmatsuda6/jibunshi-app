@@ -501,6 +501,17 @@ tr.hkin>td{padding:0 0 8px !important;white-space:normal !important;width:auto !
 .quote img{display:block;max-width:100%;height:auto;border:1px solid var(--line)}
 .quote figcaption{font-size:11px;color:#55524d;line-height:1.6;margin-top:4px}
 .quote figcaption b{color:var(--ink);margin-right:4px}
+#ops{position:fixed;inset:0;z-index:8500;background:var(--paper);color:var(--ink);display:none;flex-direction:column}#ops.on{display:flex}
+#ops .opsh{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 14px 6px;font-size:16px}
+#ops .opsx{border:0;background:none;font-size:22px;line-height:1;padding:4px 8px;cursor:pointer;color:inherit}
+#ops .opsq{margin:0 14px 6px;padding:7px 10px;font-size:14px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit}
+#ops .opst{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 8px;border-bottom:1px solid var(--line)}
+#ops .opst a{font-size:12px;padding:3px 8px;border:1px solid var(--line);border-radius:12px;cursor:pointer;white-space:nowrap}
+#ops .opsb{flex:1;overflow:auto;padding:4px 14px calc(env(safe-area-inset-bottom) + 40px);font-size:13px;line-height:1.65}
+#ops h3{font-size:15px;margin:18px 0 6px;padding-left:7px;border-left:3px solid var(--acc)}#ops h3 small{font-weight:400;color:var(--gray);font-size:11.5px;margin-left:8px}
+#ops table{width:100%;border-collapse:collapse}#ops th{text-align:left;vertical-align:top;font-weight:700;padding:5px 10px 5px 0;width:40%;border-bottom:1px solid var(--line)}#ops td{padding:5px 0;border-bottom:1px solid var(--line)}
+#ops .opsn{color:var(--gray);padding:20px 0}
+.opsa{display:inline-block;margin:6px 0;font-size:12.5px;color:var(--acc);text-decoration:none;cursor:pointer}.hops{padding:4px 16px 24px}
 .legal{font-size:11px;color:var(--gray);line-height:1.75;padding:22px 16px calc(var(--bot) + 30px);border-top:1px solid var(--line);margin-top:20px}
 
 /* 直感力・比較法 */
@@ -1112,7 +1123,7 @@ function verHelp(on){
   b.innerHTML = `<table class="dt"><tr><th>更新</th><td>${esc(D.built)} に年表のデータを作り直した日時（アプリで選んだ・足したものは、そのあとの更新で入る）</td></tr>
     <tr><th>件数</th><td>右の数は、いま出ている項目の数。全部で ${live.length} 件（◆${c('◆')}・■${c('■')}・●${c('●')}・▼${c('▼')}・出来事${c('・')}）、★${st('★')}・☆${st('☆')}</td></tr>
     <tr><th>範囲</th><td>${y0}年〜${y1}年。どの年にも出来事（・）と作品を1件以上置く</td></tr>
-    <tr><th>操作</th><td>押す＝この説明／上へなぞる＝凡例（記号の説明）／下へなぞる＝しまう</td></tr></table>`;
+    <tr><th>操作</th><td>押す＝この説明／上へなぞる＝凡例（記号の説明）／下へなぞる＝しまう</td></tr></table>${OPSA('o3')}`;
 }
 const isLgd = head => head.includes('凡例');
 function buildLegend(){
@@ -1576,7 +1587,7 @@ function kujiShow(d){   // d 枚ぶん進む（負なら戻る）
   if (!KUJI.bag.length){ KUJI.bag = kujiBag(); KUJI.pos = 0; }
   const it = ITEMS[KUJI.bag[KUJI.pos]];
   $('#home').innerHTML = `<div class="hk"><button id="kgo" class="kgo">年表 <b>${KUJI.pos + 1}</b> / ${KUJI.bag.length}</button></div>
-    <div class="hcard detail">${detailHTML(it)}</div>${KRULE}`;
+    <div class="hcard detail">${detailHTML(it)}</div>${KRULE}<div class="hops">${OPSA('o1')}</div>`;
   $('#home').scrollTop = 0; $('#home').dataset.i = it.i;
   if (it.s !== '・') wikiOne(it).then(() => fillFig(it));
   fillUimgs();
@@ -1857,7 +1868,166 @@ function wikiOne(it){
 // ---------- 直感力 ----------
 let CK = null, HK = null, KPAGES = 0, KMETA = {}, QUOTES = [];
 // 表記（どのタブの最後にも置く）
-const LEGAL = `<div class="legal">© 2026–2027 自分史（1433〜）「分解の決議」。内容に誤りが含まれる場合があります。<br>
+// アプリの操作の一覧（2027-01-01 ユーザー指示：全部の操作を見やすくまとめて目次にする）。操作を足したら、ここにも1行足す
+const OPS = [
+ ['o0', 'はじめに', '画面の組み立て', [
+  ['開いたとき', 'スタート画面（くじ）。年表の作品が1件出る'],
+  ['左上「自分史」を押す', 'タブ（年表・直観力・千夜千冊）が出る。もう一度でスタート画面へ'],
+  ['右上「分解の決議」を押す', '分解・決議の本文が重なって開く（→ 分解の決議）'],
+  ['タブの並びを下へなぞる', '検索欄が出る（上へなぞるとしまう。文字が入っていれば出したまま）'],
+  ['タブをダブルタップ', 'そのタブの絞り込みが出る（もう一度でしまう）。画面の中央の少し上まで開き、下の中身も見える'],
+  ['どの一覧もいちばん下', '画像のライセンスと【引用】の表記、この「操作の一覧」への入口']]],
+ ['o1', 'スタート画面（くじ）', '年表から1件ずつ引く', [
+  ['上の「1433 — 2027」を右へなぞる', '次の札（番号が増える）'],
+  ['左へなぞる', '前の札'],
+  ['なぞりながら指を下へずらす', '1回で進む枚数が ×5・×10・×50・×100 と増える（棒の上に出る）'],
+  ['「年表 n / 全数」を押す', '年表のタブでその作品を開く'],
+  ['札を左右になぞる', '右＝次の札、左＝前の札'],
+  ['上の帯を上へなぞる', '名の「T　Y」が出る（→ 名）。下へなぞる・×・Esc で閉じる'],
+  ['「くじの仕組み」', '乱数の引き方（一様乱数・非復元抽出など）の説明']]],
+ ['o2', '年表', '1433年から今年までの作品と出来事', [
+  ['世紀の帯を押す', '縦書き⇄横書き（端末に覚える）'],
+  ['世紀の帯を左右になぞる', '年表を送る。なぞりながら下へずらすほどゆっくり（1・1/4・1/16・1/64・1/256）。年の札が赤く重なる'],
+  ['世紀の帯を上へなぞる', '世紀の数字の列が出る（押すとその世紀へ）。下へなぞるとしまう'],
+  ['世紀の帯の右「決議→直観力↔︎分解」', '押した語から呼ばれた作品だけに絞る（いくつも選べる。もう一度で外す）'],
+  ['世紀の帯・タブをダブルタップ', '絞り込みが出る'],
+  ['指2本で縮める・広げる', '文字の大きさ。いちばん縮めると1年1作品（代表作）だけ'],
+  ['項目を押す', '詳細が開く'],
+  ['年表の作品・年をダブルタップ', '名の図にある語なら、その図を開いて光らせる']]],
+ ['o3', '年表の絞り込み', 'ダブルタップで出る2段', [
+  ['◆■●▼・★☆', 'その記号だけ（いくつも選べる。もう一度で外す）。当てはまるものが無い記号は薄くなる'],
+  ['＋', '画像添付の画面（→ 画像添付）'],
+  ['←', '新しい年から'],
+  ['N', '年表に新しく入ったものから（入った日ごとに区切る）。選別待ちが無いときは押せない'],
+  ['画像の記号（田の字）', '画像のある作品だけ'],
+  ['更新の日時の帯を押す', '帯と年表の説明（更新・件数・範囲・操作）。もう一度でしまう'],
+  ['帯を上へなぞる', '凡例の説明（記号ごと）。行を押しても絞れる'],
+  ['帯を下へなぞる', 'しまう']]],
+ ['o4', '年表の詳細', '作品・出来事を開いたとき', [
+  ['右へなぞる／左へなぞる', '次／前の項目（いま出ている並びのとおり）'],
+  ['作者名', 'Wikipedia の記事'],
+  ['作品名', '画像検索'],
+  ['画像', 'Wikimedia Commons の画像（無ければ「＋ 画像を添付」）'],
+  ['「決議＊N」「直観力 CN」「分解＊N」', 'その注・回を重ねて開く（閉じると元へ戻る）'],
+  ['「＋ ○年に追加」', 'その年に作品を足す（種類・年・作者・作品名・URL）'],
+  ['「★ お気に入り」', '★を付ける。もう一度で外れる（前の印に戻る）'],
+  ['「年表から除外」', '3段で確かめて消す（③で作品の年を打つ）。送るまでの10秒は「元に戻す」'],
+  ['リンクの無い項目', 'Wikipedia の URL を貼って「反映」']]],
+ ['o5', '画像添付（＋）', '画像の無い作品に画像を付ける', [
+  ['開く', '凡例の「＋ 画像添付」。未添付・未確認の件数が出る'],
+  ['候補の左・中・右を押す', 'その画像を付ける（ほかの候補は消える）'],
+  ['「どちらも使わない」', '候補を全部消す'],
+  ['「自分の画像を添付」', '端末の画像を付ける'],
+  ['行を左へなぞる', '「年表から削除」が出る（右へなぞる・行を押すとしまう）。押して10秒は「元に戻す」'],
+  ['上の「‹ 年表」', '見ていた年へ戻る'],
+  ['「＋ 年表に作品を追加」', '作品を足す'],
+  ['端末の接続', '自分で作った GitHub のトークンを貼る（書き込みに要る。端末ごと）']]],
+ ['o6', '直観力', '回ごとの幾何学の図の一覧', [
+  ['図を押す', 'その回の詳細'],
+  ['指で広げる', '回とキーワード、さらに広げると10回ずつの見出し'],
+  ['タブをダブルタップ', '絞り込み（記号の行と帯）が出る'],
+  ['◆■●▼', 'その分野の作品を選んだ回'],
+  ['小さな赤い点', '見えている図をまとめて動かす'],
+  ['M', '数式だけ'],
+  ['A／Z', 'キーワードの名前順／逆'],
+  ['R', 'ランダムに10回（一巡するまで重ならない）と、通ずる見出し。押すたび・「引き直す」で引き直す'],
+  ['Y', '番号の逆順（外すと番号順）'],
+  ['T', '文字だけ（回・キーワード・問い）'],
+  ['帯を押す', '直観力とは・0層のノーテーション・選び方の決まり・P・M・K の一覧・描き方の決まり'],
+  ['帯を上へ／下へなぞる', '凡例の説明／しまう']]],
+ ['o7', '直観力の決まりの中', '帯を押して出るもの', [
+  ['上の小さな札（目次）', 'その節へ飛ぶ'],
+  ['0層のノーテーションの「→」', 'その先へ飛ぶ（年表・くじ・選び方・連関・P・M・K・幾何学）'],
+  ['くじで引くものの「n回」', 'その候補を引いた回をまとめて出す'],
+  ['P・M・K の一覧のボタン', 'P・M・K・未使用だけに絞る'],
+  ['番号を押す', 'その場の下に指針が開く。「使った回」からその回へ'],
+  ['ポンチ絵を押す', '大きく開く（端末の「戻る」で閉じる）']]],
+ ['o8', '直観力の回の詳細', '1回を開いたとき', [
+  ['開いたとき', '図がゆっくり描かれ、波形が一度波打つ'],
+  ['図を押す', 'もう一度動く'],
+  ['波形を押す', 'もう一度波打つ'],
+  ['波形をダブルタップ', '連関（→ 呼ぶ回・← 呼ばれる回・↔ 呼び合う回）が出て、押すとその回へ'],
+  ['右へ／左へなぞる', '次／前の回'],
+  ['作品の題', '年表のその作品'],
+  ['P・M・K のポンチ絵', '押すと大きく開く。番号はその場で指針'],
+  ['阿頼耶識に関わる語', '検索する']]],
+ ['o9', '千夜千冊', '分解した夜の一覧', [
+  ['夜を押す', '夜の詳細'],
+  ['指2本で縮める・広げる', 'カードの大きさ（端末に覚える）'],
+  ['タブをダブルタップ', '絞り込み（篇の記号と帯）が出る'],
+  ['篇の記号（分・生・思…）', 'その篇だけ（いくつも選べる）'],
+  ['帯を押す', '選び方の決まり・書影の横の図の描き方'],
+  ['帯を上へなぞる', '篇の説明（1篇1行。▸ で本文）と並べ方のボタン。下へなぞるとしまう'],
+  ['→／←', '初版の古い順／新しい順（初めは追加した順）'],
+  ['S／E', '1夜から／その逆'],
+  ['A／Z', '作者の名前順／逆'],
+  ['B／Y', 'タイトルの名前順／逆'],
+  ['T・画像・図', '文字だけ・書影だけ・書影の横の図だけ（並べ方・篇と重ねられる）'],
+  ['同じ並べ方をもう一度', '追加した順へ戻る']]],
+ ['o10', '千夜千冊の夜の詳細', '1夜を開いたとき', [
+  ['右へ／左へなぞる', '次／前の夜'],
+  ['書影の「＋ 書影を添付」', '端末の画像を付ける（押すと差し替え、「外す」を2度で外す）'],
+  ['格言の句', 'その句を検索する'],
+  ['連環書籍の札', 'その夜・年表へ。8件を超える分は「残りn件も見る」'],
+  ['「決議＊N」「分解＊N」「直観力 CN」', 'その注・回を開く'],
+  ['（ほんほん）（才事記）', '千夜千冊のサイトのそのページ'],
+  ['作品の「」『』', '年表のその作品']]],
+ ['o11', '分解の決議', '重ねて開く本文', [
+  ['「分解」を押す', '分解の前文'],
+  ['「決議」を押す', '決議の前文'],
+  ['「の」を押す', '左に分解・右に決議の見開き'],
+  ['同じ所をもう一度・「自分史」・Esc', '閉じて元の画面へ'],
+  ['「分解の決議」を下へなぞる', '検索欄（開いているとき）'],
+  ['本文の＊N', 'その注へ'],
+  ['「n夜の記録を開く →」', '千夜千冊のその夜へ'],
+  ['作品の「」『』', '年表のその作品']]],
+ ['o12', '名（T・Y）', '名字と名前の図', [
+  ['くじの帯を上へなぞる', '「T　Y」が出る'],
+  ['T（Y）を1回押す', '名字（名前）の語が下に並ぶ。もう一度でしまう'],
+  ['T（Y）をダブルタップ', '名字（名前）の図が開く'],
+  ['並んだ語を押す', 'その語の意味・厚みの文・参照先。もう一度で戻る'],
+  ['参照先（＊N・CN・N夜）', '下から出る札で読む（‹ で一つ前、× で閉じる）'],
+  ['図の S／N', '初版（手描きのとおり。見るだけ）／最新（いじったあと）'],
+  ['囲みを動かす（N）', '線がついてきて、離すとつなぎ替わる'],
+  ['語を押す', '説明の札'],
+  ['赤い囲み・年をダブルタップ', '年表のその作品・年へ'],
+  ['ほかの語をダブルタップ（N）', 'その場で直す（空にすると消す）'],
+  ['＋（N）', '項目を足す'],
+  ['ハッチングを押す', '閉じた形の値・幾何・組み合わせの思考'],
+  ['左上の T・Y', '開いている方で戻る、もう片方へ移る']]],
+ ['o13', '戻る', 'どの画面からも', [
+  ['左下の「‹ ○○」', '飛ぶ前の場所（詳細・送りの位置）へ。積んだ数が小さく出る'],
+  ['札の ×', '札ごと消す'],
+  ['端末の「戻る」・Alt+←', '札と同じく一つ前へ（開いた絵はそれだけ閉じる）'],
+  ['Esc', '重ねて開いた本文・札を閉じる']]],
+ ['o14', '接続と共有', '書き込みと端末どうし', [
+  ['トークン', '端末ごとに自分で貼る（jibunshi だけ・Contents read/write）。Claude には送らない'],
+  ['選んだ・足した・消したもの', '数秒〜20秒ためて、1つの commit で非公開のリポジトリへ'],
+  ['画像の確かめ', 'Wikipedia に問い合わせた結果を共有し、どの端末も二度問い合わせない'],
+  ['接続していない端末', '見ることはできる。書き込みと添付の画像・字解は出ない']]]
+];
+function opsHTML(){
+  return `<div class="opsh"><b>アプリの操作の一覧</b><button class="opsx" aria-label="閉じる">×</button></div>
+  <input class="opsq" type="search" placeholder="操作を探す（例：ダブルタップ、★）" aria-label="操作を探す">
+  <nav class="opst">${OPS.map(([id, t]) => `<a data-oj="${id}">${t}</a>`).join('')}</nav>
+  <div class="opsb">${OPS.map(([id, t, l, rows]) => `<section id="${id}"><h3>${t}<small>${l}</small></h3><table class="dt">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table></section>`).join('')}<div class="opsn" hidden>当てはまる操作はありません</div></div>`;
+}
+function opsOpen(sec){
+  let o = $('#ops'); if (!o){ o = document.createElement('div'); o.id = 'ops'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'アプリの操作の一覧'); o.innerHTML = opsHTML(); document.body.append(o);
+    o.addEventListener('click', e => { if (e.target.closest('.opsx')){ opsClose(); return; }
+      const a = e.target.closest('[data-oj]'); if (a){ const s = o.querySelector('#' + a.dataset.oj), B = o.querySelector('.opsb'); B.scrollTo({top: s.offsetTop - B.offsetTop, behavior: 'smooth'}); } });
+    o.querySelector('.opsq').addEventListener('input', e => { const q = e.target.value.trim(); let n = 0;
+      o.querySelectorAll('.opsb section').forEach(s => { let k = 0; s.querySelectorAll('tr').forEach(r => { const on = !q || r.textContent.includes(q) || s.querySelector('h3').firstChild.textContent.includes(q); r.hidden = !on; k += on; }); s.hidden = !k; n += k; });
+      o.querySelector('.opsn').hidden = !!n; o.querySelector('.opsb').scrollTop = 0; }); }
+  if (!o.classList.contains('on')){ o.classList.add('on'); try { history.pushState({ops: 1, nv: (history.state || {}).nv}, '', location.hash); } catch (x) {} }
+  const B = o.querySelector('.opsb'); B.scrollTop = 0; if (sec){ const s = o.querySelector('#' + sec); if (s) requestAnimationFrame(() => B.scrollTop = s.offsetTop - B.offsetTop); }
+}
+function opsClose(fromPop){ const o = $('#ops.on'); if (!o) return false; o.classList.remove('on'); if (!fromPop && history.state && history.state.ops) try { history.back(); } catch (x) {} return true; }
+document.addEventListener('click', e => { const a = e.target.closest('[data-ops]'); if (a){ e.preventDefault(); e.stopPropagation(); opsOpen(a.dataset.ops); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ops.on')){ e.stopImmediatePropagation(); opsClose(); } }, true);
+const OPSA = sec => `<a class="opsa" href="#" data-ops="${sec || ''}">アプリの操作の一覧 ›</a>`;
+
+const LEGAL = `<div class="legal">${OPSA()}<br>© 2026–2027 自分史（1433〜）「分解の決議」。内容に誤りが含まれる場合があります。<br>
 作品の画像は、Wikipedia の作品の記事に載っている Wikimedia Commons の自由な画像（パブリックドメイン・CC など）を、各権利者のライセンスに従って表示しています（画像ごとに出典とライセンスを記載）。
 【引用】と示した図は、本文で論じている作品について、著作権法32条に基づき引用しています（図ごとに出所を記載）。
 図や写真だけを取り出して再利用する場合は、各権利者の条件を確認してください。幾何学の図と数式は、作品の年と分野から描いた読み（推測）で、作品がその形をしているという意味ではありません。</div>`;
@@ -1923,7 +2093,7 @@ function geoDraw(rows, heads, pages, th, total){
 function geoFull(){
   const M = KMETA, E = CK.filter(e => e.geo);
   if (!$('#geo .kc')) geoDraw(E.map(e => [e.c, e.kw, e.works.map(w => w[0]).join(''), e.kana || '', e.date]), M.heads || {}, M.pages, null, CK.length);   // 軽い一覧が読めなかったとき
-  GRHTML = `
+  GRHTML = `${OPSA('o6')}
     <details class="krules" open><summary>直観力とは</summary><div class="body">
     <p style="margin:0 0 2px;font-weight:700">目標</p>
     <p style="margin:0 0 8px">最終的にたどり着く目標が<b>直観力</b>（エートス<a class="pref" data-n="6">決議＊6</a>）で、すべてを包む。未経験の対象を先回りしてつかみ、制作の必然性を体現する力である。</p>
@@ -1962,7 +2132,7 @@ function geoFull(){
     <ul class="dul">${(M.claims || []).map((r, i) => `<li class="${i ? 'acc' : ''}">${esc(r)}</li>`).join('')}</ul>
     <h5 id="gd2">波形の描き方</h5>
     <p class="dl">回の詳細のキーワードの横と「連関の波形.pdf」に出る波形は、その回の作品の年と、ほかの回とのつながりだけで描く。乱数は使わない。</p>
-    <table class="dt"><tr><th>横</th><td>年表の時間（左が1433、右が2026）。縦の細い線は50年ごと。横の線は3本で、中央が0、上下が振幅1の物差し。</td></tr><tr><th>長さ（周期）</th><td>波は、その回のいちばん古い作品の年に始まり、いちばん新しい作品の年でちょうど1周期を終える。作品の年の幅がそのまま1周期になる（2年未満は2年で描く）。</td></tr><tr><th>大きさ（振幅）</th><td>ほかの回から連関で呼ばれた割合で決まる。割合＝（呼ばれた回数＋全体の平均の割合×5）÷（ほかの回の数＋5）、振幅＝割合×24。1回呼ばれると約0.25、2で頭打ち。よく呼ばれるキーワードほど大きく波打つ。</td></tr><tr><th>形（音色）</th><td>もとの波に、作品ごとにそのジャンルの倍音を、1÷次数の強さで足す（建築■＝2倍、美術◆＝3倍、芸能●＝4倍、文芸▼＝5倍）。ジャンルの組み合わせで、波の形が変わる。</td></tr><tr><th>作品の記号</th><td>波の上の、作品の年の位置に ◆■●▼ を置き、外に年の数字と作者「作品」を引出線で添える。</td></tr><tr><th>ブロブ（帯）</th><td>波・記号・年の数字・引出線を包む輪郭。中身からの距離をなめらかにつなぎ、揺らぎを足した等高線で描き、直線を作らない。揺らぎ＝A0（1＋0.6 sin(2πx/λ1＋φ1)＋0.4 sin(2πx/λ2＋φ2)）。λ1＝9＋5×((c−1) mod 8)/7 mm（八識の順で伸び縮み）、λ2＝λ1/2、φ1＝作品の年の平均の位置、φ2＝呼ばれた割合。上側と下側は逆の位相。</td></tr><tr><th>値の行（連関の波形.pdf）</th><td>周期・振幅（連関の2語）・八識×阿頼耶識に関わる語・模様｜2色｜配色の型。</td></tr><tr><th>動き（アプリ）</th><td>回の詳細を開くと一度ゆっくり（約5秒）波打ち、ブロブがうねる。押すたびにまた動き（約3秒）、動き終わると元の形に戻る。</td></tr></table>
+    <table class="dt"><tr><th>横</th><td>年表の時間（左が1433、右が年表のいちばん新しい年＝2027）。縦の細い線は50年ごと。横の線は3本で、中央が0、上下が振幅1の物差し。</td></tr><tr><th>長さ（周期）</th><td>波は、その回のいちばん古い作品の年に始まり、いちばん新しい作品の年でちょうど1周期を終える。作品の年の幅がそのまま1周期になる（2年未満は2年で描く）。</td></tr><tr><th>大きさ（振幅）</th><td>ほかの回から連関で呼ばれた割合で決まる。割合＝（呼ばれた回数＋全体の平均の割合×5）÷（ほかの回の数＋5）、振幅＝割合×24。1回呼ばれると約0.25、2で頭打ち。よく呼ばれるキーワードほど大きく波打つ。</td></tr><tr><th>形（音色）</th><td>もとの波に、作品ごとにそのジャンルの倍音を、1÷次数の強さで足す（建築■＝2倍、美術◆＝3倍、芸能●＝4倍、文芸▼＝5倍）。ジャンルの組み合わせで、波の形が変わる。</td></tr><tr><th>作品の記号</th><td>波の上の、作品の年の位置に ◆■●▼ を置き、外に年の数字と作者「作品」を引出線で添える。</td></tr><tr><th>ブロブ（帯）</th><td>波・記号・年の数字・引出線を包む輪郭。中身からの距離をなめらかにつなぎ、揺らぎを足した等高線で描き、直線を作らない。揺らぎ＝A0（1＋0.6 sin(2πx/λ1＋φ1)＋0.4 sin(2πx/λ2＋φ2)）。λ1＝9＋5×((c−1) mod 8)/7 mm（八識の順で伸び縮み）、λ2＝λ1/2、φ1＝作品の年の平均の位置、φ2＝呼ばれた割合。上側と下側は逆の位相。</td></tr><tr><th>値の行（連関の波形.pdf）</th><td>周期・振幅（連関の2語）・八識×阿頼耶識に関わる語・模様｜2色｜配色の型。</td></tr><tr><th>動き（アプリ）</th><td>回の詳細を開くと一度ゆっくり（約5秒）波打ち、ブロブがうねる。押すたびにまた動き（約3秒）、動き終わると元の形に戻る。</td></tr></table>
     <h5 id="gd3">波形の2色と模様</h5>
     <p class="dl">回の詳細のキーワードの横と「連関の波形.pdf」に出る波形（ブロブ）の中には、その回の2色と模様を敷く。乱数は使わず、回の番号 c だけで決まる。新しい回ができるたびに、その回の2色・模様・相性が足される。</p>
     <table class="dt"><tr><th>色の候補</th><td>JPMA 塗料用標準色の600色のうち、彩度があり、白い波の線が見える明るさ（L* 28〜68）の色を、色相の順に並べる。</td></tr><tr><th>1色目（地）</th><td>候補の (c×61) mod n 番目。61 で飛ぶので、回ごとに色相の環を大きくまたぐ。</td></tr><tr><th>2色目（模様）</th><td>配色の型を 補色・類似・明暗の対照・三角 の順に回し、その型にいちばん近く、1色目との差（ΔE）が25以上で、まだ使っていない組を選ぶ。同じ2色の組は二度使わない。</td></tr><tr><th>模様</th><td>市松・縦縞・横縞・弁慶格子・鱗・菱・馬目地・斜め縞・千鳥格子・水玉・枡・網代・青海波・矢絣・段違い市松・格子 の16種を、回の順に回す。升目は、縦が50年ごと、横が中央と上下の振幅の物差し。16回ごとに同じ模様に戻るが、2色が替わるので組み合わせは重ならない。</td></tr><tr><th>相性</th><td>色相の差・明るさの差・ΔE・コントラスト比から、一行の読みを付ける（「600色.pdf」に全回の組と読みを載せる）。</td></tr></table></div></details>`;
@@ -3414,7 +3584,7 @@ function yoTools(){
     : hs.map(h => `<button class="lk${has.has(h) ? '' : ' off'}" data-yh="${esc(h)}" title="${esc(h)}" aria-label="${esc(h)}" aria-pressed="${YH.has(h)}"${has.has(h) ? '' : ' disabled'}>${esc(h[0])}</button>`).join('');
   const heads = (BK.phil || {}).heads || [], body = f => { const x = heads.find(([h]) => f(h)); return x ? x[1].filter(p => !p.startsWith('＊')) : []; };
   let pn = '';
-  if (YP === 'rule') pn = `<div class="yp yrule"><nav class="ytoc"><a data-yj="yr1">選び方の決まり</a><a data-yj="yr2">書影の横の図の描き方</a></nav><h3 id="yr1">選び方の決まり（千夜千冊の回）</h3>${body(isYoRule).map(p => `<p>${bkInline(p)}</p>`).join('')}
+  if (YP === 'rule') pn = `<div class="yp yrule"><nav class="ytoc"><a data-yj="yr1">選び方の決まり</a><a data-yj="yr2">書影の横の図の描き方</a><a data-ops="o9">アプリの操作の一覧</a></nav><h3 id="yr1">選び方の決まり（千夜千冊の回）</h3>${body(isYoRule).map(p => `<p>${bkInline(p)}</p>`).join('')}
     <h3 id="yr2">書影の横の図の描き方の決まり</h3><table class="dt">${YDGRULE.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></div>`;
   if (YP === 'lgd'){ const I = tok() && HENP ? HENP.items : {}, cnt = h => N.filter(n => n.hen === h).length;
     // 篇の説明は、1篇1行（記号・篇の名・夜の数・ひとこと）にたたみ、▸ を押すとその篇の本文が開く（2027-01-01 ユーザー指示で文量を短く見せる）
@@ -4134,7 +4304,7 @@ function navLabel(s){
 }
 function navPush(e){ NAVS.push(e); if (NAVS.length > 12) NAVS.shift(); try { history.pushState({nv: NAVS.length}, '', location.hash); } catch (x) {} navPill(); }
 // 端末の「戻る」（Android の戻る操作・ブラウザの戻る・キーボードの Alt+←）でも、札と同じく一つ前の場所へ戻る
-window.addEventListener('popstate', () => { const z = $('#pzbig.on'); if (z){ z.classList.remove('on'); return; }   // 大きく開いた絵があれば、それだけを閉じる
+window.addEventListener('popstate', () => { if (opsClose(true)) return; const z = $('#pzbig.on'); if (z){ z.classList.remove('on'); return; }   // 大きく開いた絵があれば、それだけを閉じる
   if (history.state && history.state.pz) return;
   if (NAVS.length) navBack(true); });
 document.addEventListener('keydown', e => { if (e.altKey && e.key === 'ArrowLeft' && NAVS.length){ e.preventDefault(); navStep(); } });
