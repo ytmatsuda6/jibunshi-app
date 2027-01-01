@@ -222,6 +222,7 @@ body.home main{max-width:none;width:100%}
 #home .hk .sp{flex:1}
 #home .hk .kgo{font-size:12px;color:var(--gray);letter-spacing:.04em;padding:2px 0}
 #home .hk .kgo b{color:var(--ink)}
+#home .hk .hko{font-size:12px;color:var(--acc);text-decoration:none;letter-spacing:.02em;white-space:nowrap;padding:2px 0}
 #home details.kr{margin:18px 16px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.75}
 #home details.kr summary{font-weight:700;padding:10px 0;cursor:pointer}
 #home details.kr dt{font-weight:700;margin-top:8px}
@@ -1586,7 +1587,7 @@ function kujiShow(d){   // d 枚ぶん進む（負なら戻る）
   if (d < 0) KUJI.pos = Math.max(0, KUJI.pos + d);
   if (!KUJI.bag.length){ KUJI.bag = kujiBag(); KUJI.pos = 0; }
   const it = ITEMS[KUJI.bag[KUJI.pos]];
-  $('#home').innerHTML = `<div class="hk"><button id="kgo" class="kgo">年表 <b>${KUJI.pos + 1}</b> / ${KUJI.bag.length}</button></div>
+  $('#home').innerHTML = `<div class="hk"><button id="kgo" class="kgo">年表 <b>${KUJI.pos + 1}</b> / ${KUJI.bag.length}</button><span class="sp"></span><a class="hko" href="#" data-ops="o1">アプリの操作の一覧 ›</a></div>
     <div class="hcard detail">${detailHTML(it)}</div>${KRULE}<div class="hops">${OPSA('o1')}</div>`;
   $('#home').scrollTop = 0; $('#home').dataset.i = it.i;
   if (it.s !== '・') wikiOne(it).then(() => fillFig(it));
@@ -1882,6 +1883,7 @@ const OPS = [
   ['左へなぞる', '前の札'],
   ['なぞりながら指を下へずらす', '1回で進む枚数が ×5・×10・×50・×100 と増える（棒の上に出る）'],
   ['「年表 n / 全数」を押す', '年表のタブでその作品を開く'],
+  ['帯の右端「アプリの操作の一覧 ›」', 'この一覧を開く'],
   ['札を左右になぞる', '右＝次の札、左＝前の札'],
   ['上の帯を上へなぞる', '名の「T　Y」が出る（→ 名）。下へなぞる・×・Esc で閉じる'],
   ['「くじの仕組み」', '乱数の引き方（一様乱数・非復元抽出など）の説明']]],
