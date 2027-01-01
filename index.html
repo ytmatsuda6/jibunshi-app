@@ -928,7 +928,11 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 @media (min-width:1200px){:root{--panel:460px}}
 .dsec .eml{font-weight:700}.dsec .eml .pzi,.dsec .eml .xref{font-weight:400}.dsec .emr{color:var(--acc)}.dsec .emy{color:#444}.dsec .emc{color:var(--acc);font-weight:600}.dsec p b{font-weight:700}
 .daddr{display:flex;align-items:stretch;gap:8px;margin:12px 0 0;flex-wrap:wrap}.daddr .addb{display:inline-flex;align-items:center;width:auto;margin:0;padding:7px 12px;font-size:12.5px}.daddr .dstw{margin:0;display:flex;align-items:center;gap:6px}.daddr .dstar{margin:0}
-.ddelw{display:contents}.ddel{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid var(--line);background:#fff;color:var(--gray);font-size:12.5px;line-height:1.2}
+.ddelw{display:contents}
+/* 3つのボタン（追加・★・除外）は、スマホでも1行で左右幅に収める（2027-01-01） */
+.daddr{flex-wrap:wrap;gap:6px}.daddr .dstw{display:contents}
+.daddr .addb,.daddr .dstar,.daddr .ddel{flex:1 1 0;min-width:0;justify-content:center;gap:4px;padding:8px 4px;font-size:clamp(10.5px,3vw,12.5px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.daddr .dstar b{font-size:1.1em}.daddr .dstn{flex:1 1 100%;order:5;margin:0}.daddr .ddelp{order:6}.ddel{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid var(--line);background:#fff;color:var(--gray);font-size:12.5px;line-height:1.2}
 .ddel[disabled]{opacity:.45}
 .ddelp{flex:1 1 100%;border:1px solid var(--acc);background:#fff;padding:10px 12px;font-size:12.5px;line-height:1.65}
 .ddelp b.h{display:block;color:var(--acc);font-size:13px;margin-bottom:3px}.ddelp .st{display:flex;gap:4px;margin:0 0 6px}.ddelp .st i{flex:1;height:3px;background:var(--line)}.ddelp .st i.on{background:var(--acc)}
@@ -1307,7 +1311,7 @@ document.fonts && document.fonts.addEventListener && document.fonts.addEventList
 // ★：どの作品にも、詳細からいつでも付け外しできる。記録（decisions.json）の s＝1 付ける・0 外す、p＝付ける前の印（外すと戻る）
 function dStarHTML(it){
   const on = it.st === '★', pd = PEND[it.id] && PEND[it.id].s !== undefined && PEND[it.id].s !== (REMOTE[it.id] || {}).s;
-  return `<div class="dstw" data-stw="${it.id}"><button class="dstar" data-star="${it.id}" aria-pressed="${on}"><b>★</b>${on ? 'お気に入り（押すと外す）' : 'お気に入りに追加'}</button>${pd ? `<span class="dstn">${tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（「端末の接続」をすると年表へ）'}</span>` : ''}</div>`;
+  return `<div class="dstw" data-stw="${it.id}"><button class="dstar" data-star="${it.id}" aria-pressed="${on}" aria-label="${on ? 'お気に入りから外す' : 'お気に入りに追加'}" title="${on ? '押すとお気に入りから外す' : 'お気に入りに追加'}"><b>★</b>${on ? 'お気に入り済' : 'お気に入り'}</button>${pd ? `<span class="dstn">${tok() ? '送信待ち（数秒で年表へ）' : '端末に記録（「端末の接続」をすると年表へ）'}</span>` : ''}</div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-star]'); if (!b) return;
