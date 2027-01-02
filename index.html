@@ -1078,6 +1078,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdtoast.on{display:block}
 #kdld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ksub);font:13px sans-serif}
 .bktx details{margin:.8em 0;border-top:1px solid #ddd;padding-top:.5em}.bktx summary{font-weight:600;cursor:pointer;font-size:.9em}.bkpg{max-height:60vh;overflow:auto;font-size:.88em;line-height:1.75}.bkpg h5{margin:1em 0 .3em;color:#666}.bkpg p{margin:.2em 0;text-indent:0}
+.kbq{color:#3a3a3a;border-inline-start:2px solid #c9b48a;padding-inline-start:.6em}
 </style>
 </head>
 <body>
@@ -2152,6 +2153,7 @@ const OPS = [
   ['画像の確かめ', 'Wikipedia に問い合わせた結果を共有し、どの端末も二度問い合わせない'],
   ['接続していない端末', '見ることはできる。書き込みと添付の画像・字解は出ない']]],
  ['o15', '本', 'Kindle のような読書画面', [
+  ['縁に線のある段落', '手もとの本の写しからの引用（作者『題』と頁を頭に書く）。端末の接続をした端末だけに出る'],
   ['くじの「1433 — 2027」を下へなぞる', '本を開く（読んでいた所から）。✕・Esc・端末の「戻る」で閉じる'],
   ['左端を押す・右へなぞる', '次のページ（縦書き）。キーボードは ← → ・スペース'],
   ['横書きで上へなぞる・右端を押す', '次のページ（下から縦に送られて来る）。下へなぞる・左端を押すと前のページ。横になぞってもめくらない。キーボードは ↑ ↓'],
@@ -4925,6 +4927,7 @@ async function kdOpen(){
   if (!KD.book){
     try { KD.book = await (await fetch('kindle.json', {cache: 'no-cache'})).json(); }
     catch(e){ $('#kdld').textContent = '本を読み込めませんでした。'; return; }
+    await kdBooks();
     let c = 0; KD.cum = KD.book.chapters.map(ch => { const v = c; c += kdTxt(ch).length + 40; return v; }); KD.total = c;
   }
   $('#kdld').style.display = 'none';
@@ -4933,6 +4936,18 @@ async function kdOpen(){
   if (p && i >= 0 && p.page != null && p.sig === kdSig() && p.page < KD.pages && p.page !== KD.page){ KD.page = p.page; kdShow(false); }
   K.classList.add('chrome'); SWALLOW = 0;   // 開いたときは上下の帯を出したままにする（消えかけの帯は押せなかった）
   kdClock(); kdPull(true);
+}
+// 所有する本の写し（books/kindle_ins.json。非公開リポジトリ）を、接続した端末だけが読み、段落として章に差し込む。引用先（作者『題』・頁）は段落の頭に書いてある
+async function kdBooks(){
+  if (!tok()) return;
+  let r = null;
+  try { r = JSON.parse(await gh(`/contents/books/kindle_ins.json?ref=${GBR}`, {}, true)); store.set('kdins', JSON.stringify(r)); }
+  catch(e){ try { r = JSON.parse(store.get('kdins') || 'null'); } catch(x){} }
+  if (!r || !r.ins) return;
+  KD.book.chapters.forEach(ch => { const v = r.ins[ch.id]; if (!v) return;
+    const ps = ch.paras.slice(); v.slice().sort((a, b) => b.at - a.at).forEach(o => ps.splice(Math.min(o.at + 1, ps.length), 0, o.t)); ch.paras = ps; });
+  const src = KD.book.chapters.find(c => c.id === 'src'); if (src) (r.books || []).forEach(b => src.paras.unshift(b.src));
+  KD.book.ins = r.built || '1';
 }
 function kdClose(fromPop){ const K = $('#kd'); if (!K.classList.contains('on')) return false; kdTtsStop(); K.classList.remove('on'); K.setAttribute('aria-hidden', 'true');
   document.documentElement.style.overflow = ''; $('#kdpan').classList.remove('on'); $('#kdsel').classList.remove('on');
@@ -4979,7 +4994,7 @@ function kdHTML(ci){
       let d = m[2]; try { d = decodeURI(d); } catch(x){} d = d.replace(/^https?:\/\/(www\.)?/, '').replace(/\/wiki\//, '/').replace(/\/$/, '');
       return `<a class="ksrc" href="${esc(m[2])}" target="_blank" rel="noopener" title="${esc(m[1])}">${esc(d)}</a>`; }).join('<i> · </i>') + '</p>';
     if (tate) h += '</div>';
-  } else { let o = 0; ch.paras.forEach(t => { h += `<p data-o="${o}">${kdLink(t)}</p>`; o += t.length + 1; }); }
+  } else { let o = 0; ch.paras.forEach(t => { const q = t.charCodeAt(0) === 0x2062; h += `<p data-o="${o}"${q ? ' class="kbq"' : ''}>${kdLink(q ? t.slice(1) : t)}</p>`; o += t.length + 1; }); }
   return h; }
 function kdRender2(ci){ const ch = KD.book.chapters[ci], I = $('#kdin');
   KD.st.ann.filter(a => !a.del && a.ch === ch.id && a.type !== 'bm').sort((a, b) => a.s - b.s).forEach(a => kdWrap(a.s, a.e, m => { m.className = 'kh' + (a.note ? ' hasn' : ''); m.dataset.id = a.id; m.style.background = KDC[a.c || 0][1] + (KD.st.set.pc === 'black' ? '88' : 'b0'); }));
@@ -5088,7 +5103,7 @@ function kdCpp(){ const ch = KD.book.chapters[KD.ci], n = kdTxt(ch).length + 40,
   const o = Object.values(KD.obs || {}); return Math.max(60, o.length ? o.reduce((a, b) => a + b, 0) / o.length : v); }
 // 全体のページ数（2027-01-02 ユーザー指示）：いまの設定で全部の章を裏で一度組んで、章ごとのページ数を覚える（kdMeasure()）。
 // 組み終わるまでは、開いた章の字数からの見積もりで出す。組み終わると、その設定のあいだ数は動かない
-function kdSig(){ const s = KD.st.set; return [KD.book.built, s.fs, s.lh, s.font, s.dir, s.m, innerWidth, innerHeight].join('|'); }
+function kdSig(){ const s = KD.st.set; return [KD.book.built + (KD.book.ins || ''), s.fs, s.lh, s.font, s.dir, s.m, innerWidth, innerHeight].join('|'); }
 function kdPcs(){ const m = KD.pcm && KD.pcm.sig === kdSig() ? KD.pcm.pc : null; return m; }
 function kdPc(i){ const m = kdPcs(); if (i === KD.ci) return KD.pages; if (m && m[i] != null) return m[i]; return Math.max(1, Math.ceil((kdTxt(KD.book.chapters[i]).length + 40) / kdCpp())); }
 function kdGlobal(){ const ch = KD.book.chapters; let before = 0, all = 0;
