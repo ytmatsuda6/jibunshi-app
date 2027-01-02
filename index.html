@@ -4947,7 +4947,10 @@ async function kdBooks(){
   catch(e){ try { r = JSON.parse(store.get('kdins') || 'null'); } catch(x){} }
   if (!r || !r.ins) return;
   KD.book.chapters.forEach(ch => { const v = r.ins[ch.id]; if (!v) return;
-    const ps = ch.paras.slice(); v.slice().sort((a, b) => b.at - a.at).forEach(o => ps.splice(Math.min(o.at + 1, ps.length), 0, o.t)); ch.paras = ps; });
+    const ps = ch.paras.slice();
+    // 引用を挟んだ次の段の頭の接続の語を、本文へ戻る言い方に替える（fx＝[前, 後]）
+    v.forEach(o => { const j = o.at + 1; if (o.fx && ps[j] && ps[j].startsWith(o.fx[0])) ps[j] = o.fx[1] + ps[j].slice(o.fx[0].length); });
+    v.slice().sort((a, b) => b.at - a.at).forEach(o => ps.splice(Math.min(o.at + 1, ps.length), 0, o.t)); ch.paras = ps; });
   const src = KD.book.chapters.find(c => c.id === 'src'); if (src) (r.books || []).forEach(b => src.paras.unshift(b.src));
   KD.book.ins = r.built || '1';
   // 目次の「引用した本」のために、差し込んだ段落の章と位置を覚える（本が増えても同じ形で並ぶ）
