@@ -968,7 +968,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 @font-face{font-family:Nombre;src:url(fonts/nombre.woff2) format("woff2");font-display:swap}
 #kdfoot,#kd .kprow,#kdpan .thumb .tn,#kdtip{font-family:Nombre,"Hiragino Sans","Noto Sans JP",sans-serif!important;font-variant-numeric:oldstyle-nums proportional-nums;font-feature-settings:"onum" 1,"pnum" 1}
 
-#kd{position:fixed;inset:0;z-index:90;display:none;--kbg:#fff;--kfg:#1a1a1a;--ksub:#777;--kline:#ddd;background:var(--kbg);color:var(--kfg);user-select:text;-webkit-user-select:text}
+#kd{position:fixed;inset:0;z-index:8000;display:none;--kbg:#fff;--kfg:#1a1a1a;--ksub:#777;--kline:#ddd;background:var(--kbg);color:var(--kfg);user-select:text;-webkit-user-select:text}
 #kd.on{display:block}
 #kd.pc-sepia{--kbg:#f4ecd8;--kfg:#3b2f20;--ksub:#8a7a62;--kline:#ddd0b3}
 #kd.pc-green{--kbg:#d9ead3;--kfg:#1f2d1c;--ksub:#5f7358;--kline:#b9d0b0}
@@ -986,8 +986,8 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdin mark.kh.hasn{text-decoration:underline dotted;text-underline-offset:.2em}
 #kdin mark.kflash{background:rgba(229,121,124,.45);color:inherit}
 ::highlight(kdtts){background:rgba(140,195,240,.5)}
-#kd .kbar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:2px;padding:6px 8px;background:var(--kbg);border-color:var(--kline);transition:opacity .2s;z-index:3;font:13px/1.3 "Hiragino Sans","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
-#kd .kbar button{background:none;border:0;color:var(--kfg);font:inherit;padding:6px 7px;border-radius:6px;cursor:pointer}
+#kd .kbar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:0;padding:2px 4px;padding-top:max(2px,env(safe-area-inset-top));touch-action:manipulation;background:var(--kbg);border-color:var(--kline);transition:opacity .2s;z-index:3;font:13px/1.3 "Hiragino Sans","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
+#kd .kbar button{background:none;border:0;color:var(--kfg);font:inherit;min-height:42px;min-width:40px;padding:8px 8px;border-radius:8px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,.08)}
 #kd .kbar button:active{background:var(--kline)}
 #kdtop{top:0;border-bottom:1px solid}
 #kdtop .kt{flex:1;min-width:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ksub);font-size:12px}
@@ -1009,11 +1009,11 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kd.hasbm #kdbm{display:block}
 #kdback{align-self:flex-start;font-size:12px;background:var(--kline)!important;border-radius:14px!important;padding:3px 10px!important;display:none}
 #kdback.on{display:inline-block}
-#kdpan{position:absolute;inset:0;z-index:5;background:var(--kbg);color:var(--kfg);display:none;flex-direction:column;font:14px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
+#kdpan{position:absolute;inset:0;z-index:5;touch-action:manipulation;background:var(--kbg);color:var(--kfg);display:none;flex-direction:column;font:14px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
 #kdpan.on{display:flex}
 #kdpan .ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--kline)}
 #kdpan .ph h3{flex:1;margin:0;font-size:15px}
-#kdpan .ph button,#kdpan .pb button,#kdpan .seg button{background:none;border:1px solid var(--kline);color:var(--kfg);font:inherit;font-size:13px;padding:5px 10px;border-radius:7px;cursor:pointer}
+#kdpan .ph button,#kdpan .pb button,#kdpan .seg button{background:none;border:1px solid var(--kline);color:var(--kfg);font:inherit;font-size:14px;min-height:40px;padding:8px 12px;border-radius:8px;cursor:pointer;touch-action:manipulation}
 #kdpan .pb{flex:1;overflow:auto;padding:10px 14px 40px;-webkit-overflow-scrolling:touch}
 #kdpan .seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 #kdpan .seg button.on{background:var(--kfg);color:var(--kbg);border-color:var(--kfg)}
@@ -1034,7 +1034,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdpan .ann .n{font-size:13px;color:var(--ksub);padding-left:12px}
 #kdpan .ann h4{margin:16px 0 4px;font-size:13px;display:flex}
 #kdpan .ann h4 span{flex:1}
-#kdpan .cdot{display:inline-block;width:22px;height:22px;border-radius:50%;border:2px solid transparent;vertical-align:middle}
+#kdpan .cdot{display:inline-block;width:32px;height:32px;border-radius:50%;border:2px solid transparent;vertical-align:middle}
 #kdpan .cdot.on{border-color:var(--kfg)}
 #kdpan input[type=search],#kdpan textarea,#kdpan select,#kdpan input[type=number]{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--kline);border-radius:8px;background:var(--kbg);color:var(--kfg)}
 #kdpan .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
@@ -1044,9 +1044,9 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdpan .thumb .tw{position:absolute;top:0;left:0;transform-origin:0 0;pointer-events:none}
 #kdsel{position:absolute;z-index:6;display:none;gap:6px;align-items:center;background:#222;color:#fff;border-radius:10px;padding:7px 9px;box-shadow:0 4px 18px rgba(0,0,0,.3);font:13px "Hiragino Sans",sans-serif;user-select:none;-webkit-user-select:none}
 #kdsel.on{display:flex;flex-wrap:wrap;max-width:300px}
-#kdsel .cdot{width:22px;height:22px;border-radius:50%;border:2px solid #222;cursor:pointer}
+#kdsel .cdot{width:30px;height:30px;border-radius:50%;border:2px solid #222;cursor:pointer}
 #kdsel .cdot.on{border-color:#fff}
-#kdsel button{background:none;border:0;color:#fff;font:inherit;padding:3px 6px;cursor:pointer}
+#kdsel button{background:none;border:0;color:#fff;font:inherit;min-height:36px;padding:6px 8px;cursor:pointer}
 #kdtoast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:var(--kfg);color:var(--kbg);padding:7px 14px;border-radius:16px;font:12px "Hiragino Sans",sans-serif;z-index:8;display:none}
 #kdtoast.on{display:block}
 #kdld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ksub);font:13px sans-serif}
@@ -4877,7 +4877,7 @@ async function kdOpen(){
   $('#kdld').style.display = 'none';
   const p = KD.st.pos, i = p ? KD.book.chapters.findIndex(c => c.id === p.id) : -1;
   kdApply(); kdGo(i < 0 ? 0 : i, p && i >= 0 ? p.off : 0, false);
-  K.classList.add('chrome'); setTimeout(() => K.classList.remove('chrome'), 1800);
+  K.classList.add('chrome'); SWALLOW = 0;   // 開いたときは上下の帯を出したままにする（消えかけの帯は押せなかった）
   kdClock(); kdPull(true);
 }
 function kdClose(fromPop){ const K = $('#kd'); if (!K.classList.contains('on')) return false; kdTtsStop(); K.classList.remove('on'); K.setAttribute('aria-hidden', 'true');
@@ -5044,6 +5044,7 @@ document.addEventListener('selectionchange', () => { if (!$('#kd.on')) return; c
     const m = target && target.closest && target.closest('mark.kh'); if (m){ kdMarkMenu(m); return; }
     if ($('#kdsel').classList.contains('on')){ $('#kdsel').classList.remove('on'); $('#kdsel').dataset.id = ''; return; }
     const f = x / innerWidth, K = $('#kd');
+    if (!K.classList.contains('chrome') && (y < 70 || y > innerHeight - 100)){ K.classList.add('chrome'); return; }   // 帯のあった所を押したら、めくらずに帯を出す
     if (K.classList.contains('chrome') && f > .3 && f < .7){ K.classList.remove('chrome'); return; }
     if (f < .3) kdTurn(tate ? 1 : -1); else if (f > .7) kdTurn(tate ? -1 : 1); else K.classList.add('chrome'); };
   G.addEventListener('touchstart', e => { if (e.touches.length !== 1){ x0 = null; return; } const t = e.touches[0]; start(t.clientX, t.clientY); }, {passive: true});
@@ -5065,13 +5066,13 @@ addEventListener('resize', () => { if (!$('#kd.on') || !KD.book) return; clearTi
     T.style.display = 'block'; T.textContent = `${ch.title}　${Math.round(f * 100)}%`; T.style.left = ((KD.st.set.dir === 'tate' ? 1 - f : f) * 100) + '%'; });
   R.addEventListener('change', () => { T.style.display = 'none'; const [i, o] = kdFracTo(R.value / 10000); kdJump(i, o); });
 })();
-$('#kd').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+$('#kd').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b || b.id === 'kdpan' || b.closest('#kdpan, #kdsel')) return; const k = b.dataset.k;   // 板の中の押下は板のほうで受ける
   if (k === 'close') kdClose(); else if (k === 'bm') kdBm(); else if (k === 'tts') kdTtsToggle();
   else if (k === 'back' && KD.back){ const b2 = KD.back, i = KD.book.chapters.findIndex(c => c.id === b2.id); KD.back = null; $('#kdback').classList.remove('on'); kdGo(i, b2.off); }
   else kdPanel(k); });
 
 // ---- 目次・検索・注釈・設定・その他（画面いっぱいの板） ----
-function kdPanel(k, arg){ const P = $('#kdpan'); P.classList.add('on'); P.dataset.k = k;
+function kdPanel(k, arg){ const P = $('#kdpan'); P.classList.add('on'); P.dataset.pk = k;
   const head = (t, extra = '') => `<div class="ph"><button data-p="x">‹ 本へ</button><h3>${t}</h3>${extra}</div>`;
   const B = KD.book, cur = KD.book.chapters[KD.ci];
   if (k === 'toc'){
