@@ -980,9 +980,13 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdin h2{margin:0;font-weight:700}
 #kdin .kpart{color:var(--ksub);margin:0;font-size:.85em}
 #kdin .ksub{color:var(--ksub);margin:0;font-size:.8em}
-#kdin p{margin:0;text-indent:1em;text-align:justify}
+#kdin p{margin:0;text-indent:1em;text-align:justify;white-space:pre-line}
 #kdin .kgap{display:block}
 #kdin mark.kh{color:inherit;border-radius:2px}
+#kdin a.kdl,#kdin a.wlink{color:inherit;text-decoration:underline;text-decoration-color:rgba(192,58,63,.55);text-underline-offset:.18em;cursor:pointer}
+#kdin .kfig{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;writing-mode:horizontal-tb;overflow:hidden}
+#kdin .kfig img{max-width:100%;max-height:calc(100% - 2.4em);object-fit:contain;background:#fff;border-radius:4px}
+#kdin .kfig figcaption{font-size:.62em;color:var(--ksub);line-height:1.4;margin-top:.4em;text-align:center}
 #kdin mark.kh.hasn{text-decoration:underline dotted;text-underline-offset:.2em}
 #kdin mark.kflash{background:rgba(229,121,124,.45);color:inherit}
 ::highlight(kdtts){background:rgba(140,195,240,.5)}
@@ -991,10 +995,11 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kd .kbar button:active{background:var(--kline)}
 #kdtop{top:0;border-bottom:1px solid}
 #kdtop .kt{flex:1;min-width:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ksub);font-size:12px}
-#kdbot{bottom:0;border-top:1px solid;flex-direction:column;align-items:stretch;gap:4px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#kd #kdbot{bottom:0;border-top:1px solid;flex-direction:column;align-items:stretch;gap:4px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
 #kd:not(.chrome) #kdtop,#kd:not(.chrome) #kdbot{opacity:0;pointer-events:none}
+#kd.probe .kbar,#kd.probe #kdbm,#kd.probe #kdfoot,#kd.probe #kdclock,#kd.probe #kdsel{pointer-events:none!important}
 #kdsl{position:relative;height:26px}
-#kdsl input{width:100%;margin:0;position:absolute;top:6px;accent-color:#c03a3f}
+#kdsl input{width:100%;margin:0;position:absolute;top:6px;accent-color:#c03a3f;height:14px}
 #kd.tate #kdsl input{direction:rtl}
 #kdsl .mk{position:absolute;top:0;width:2px;height:7px;background:var(--ksub);transform:translateX(-1px);pointer-events:none}
 #kdsl .mk.bm{background:#c03a3f;height:9px}
@@ -1022,7 +1027,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdpan .kdtabs button.on{color:var(--kfg);border-color:#c03a3f;font-weight:600}
 #kdpan label.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--kline)}
 #kdpan label.row span{flex:1}
-#kdpan input[type=range]{width:100%;accent-color:#c03a3f}
+#kdpan input[type=range]{width:100%;accent-color:#c03a3f;height:14px}
 #kdpan .pc{display:inline-flex;width:44px;height:44px;border-radius:50%;border:2px solid var(--kline);align-items:center;justify-content:center;font-size:12px}
 #kdpan .pc.on{border-color:#c03a3f}
 #kdpan .toc a,#kdpan .res a,#kdpan .ann a{display:block;color:inherit;text-decoration:none;padding:7px 0;border-bottom:1px solid var(--kline)}
@@ -2135,6 +2140,8 @@ const OPS = [
   ['注釈', 'ハイライト・メモ・しおりを章ごとに。種類・色・チャプターで絞り、エクスポート（引用のスタイル：なし・APA・シカゴ・MLA）'],
   ['Aa', 'フォント（ゴシック・明朝、サイズ、間隔）・レイアウト（縦書き・横書き、ページの色 白・セピア・緑・黒、マージン）・テーマ（コンパクト・標準・大・弱視、いまの設定を保存）・その他（アシストリーダー、音声に合わせてハイライト、読書の進捗状況、ハイライトメニュー、時計、ページめくりアニメーション）'],
   ['⋯', 'この本の情報・読み進めた最後のページに同期・ページに移動・ページ一覧（いまの章のページを縮めて並べる）・注釈・本を閉じる'],
+  ['本文の下線の語', '作品は年表、決議＊N・分解＊N はその注、C番号は直観力の回、N夜は千夜千冊へ飛ぶ。第一部の章の頭の図（その回の幾何学）は直観力へ。飛ぶと左下に「‹ 本 nページ」の札が出て、押すと読んでいたページへ戻る'],
+  ['語り口', '章ごとにくじで選んだ語り口（論文調・書簡体・落語の枕調など24種）。目次の章の横に出る'],
   ['端末の接続', '位置・しおり・ハイライト・メモを非公開のリポジトリ（kindle/state.json）で端末どうしそろえる。ほかの端末で先まで読んでいれば「移動 ›」が出る']]]
 ];
 function opsHTML(){
@@ -4433,7 +4440,8 @@ function navLabel(s){
   if (s.ov) return {phil: '決議', bk: '分解', both: '分解の決議'}[s.ov] || '本文';
   return NAVV[s.view] + (s.yr ? ' ' + s.yr : '');
 }
-function navPush(e){ NAVS.push(e); if (NAVS.length > 12) NAVS.shift(); try { history.pushState({nv: NAVS.length}, '', location.hash); } catch (x) {} navPill(); }
+let KDLEAVE = null;   // 本から飛んだとき、飛び先が積む札を本の札に置き替える
+function navPush(e){ if (KDLEAVE && !KDLEAVE.used && Date.now() < KDLEAVE.until && e !== KDLEAVE.e){ KDLEAVE.used = true; e = KDLEAVE.e; KDLEAVE = null; } NAVS.push(e); if (NAVS.length > 12) NAVS.shift(); try { history.pushState({nv: NAVS.length}, '', location.hash); } catch (x) {} navPill(); }
 // 端末の「戻る」（Android の戻る操作・ブラウザの戻る・キーボードの Alt+←）でも、札と同じく一つ前の場所へ戻る
 window.addEventListener('popstate', () => { if (kdPop()) return; if (opsClose(true)) return; const z = $('#pzbig.on'); if (z){ z.classList.remove('on'); return; }   // 大きく開いた絵があれば、それだけを閉じる
   if (history.state && history.state.pz) return;
@@ -4857,11 +4865,11 @@ let nmSw = false;
 const KDC = [['黄', '#f6e27a'], ['橙', '#f7b267'], ['桃', '#f49cbb'], ['赤', '#e5797c'], ['紫', '#c3a6e6'], ['青', '#8cc3f0'], ['水', '#8fded8'], ['緑', '#a8d98a']];
 const KDTHEME = {compact: {fs: 15, lh: 1.6, m: 0}, std: {fs: 18, lh: 1.8, m: 1}, large: {fs: 22, lh: 1.9, m: 1}, lowv: {fs: 28, lh: 2.0, m: 2}};
 const KDTN = {compact: 'コンパクト', std: '標準', large: '大', lowv: '弱視'};
-const KDDEF = {font: 'goth', fs: 18, lh: 1.8, m: 1, pc: 'white', dir: 'tate', prog: 'page', hlmenu: true, clock: true, anim: true, tts: false, ttshl: true, rate: 1, themes: {}};
+const KDDEF = {font: 'goth', fs: 18, lh: 1.8, m: 1, pc: 'white', dir: 'tate', prog: 'page', hlmenu: true, clock: false, anim: true, tts: false, ttshl: true, rate: 1, themes: {}};
 const KDPATH = 'kindle/state.json';
 const KD = {book: null, ci: 0, page: 0, pages: 1, PW: 0, L: 0, cum: [], total: 0, st: null, back: null, speed: [], lastTurn: 0, dirty: false, timer: 0, tts: null};
 function kdLoadSt(){ let s = {}; try { s = JSON.parse(localStorage.getItem('kd') || '{}'); } catch(x){}
-  s.set = Object.assign({}, KDDEF, s.set || {}); s.ann = s.ann || []; s.bm = s.bm || []; s.pos = s.pos || null; return s; }
+  s.set = Object.assign({}, KDDEF, s.set || {}); if (!s.v2){ s.set.clock = false; s.v2 = 1; }  /* 右上の時計は出さない（2027-01-02 ユーザー指示。設定の「その他」で出せる） */ s.ann = s.ann || []; s.bm = s.bm || []; s.pos = s.pos || null; return s; }
 function kdSave(sync = true){ try { localStorage.setItem('kd', JSON.stringify(KD.st)); } catch(x){} if (sync){ KD.dirty = true; clearTimeout(KD.timer); if (tok()) KD.timer = setTimeout(kdPush, 8000); } }
 const kdTxt = c => c.paras.join('\n');
 function kdToast(m){ const t = $('#kdtoast'); t.textContent = m; t.classList.add('on'); clearTimeout(kdToast.t); kdToast.t = setTimeout(() => t.classList.remove('on'), 2200); }
@@ -4910,14 +4918,37 @@ function kdRender(ci){
   const prevPart = ci > 0 ? KD.book.chapters[ci - 1].part : -1;
   let h = '';
   if (ch.part !== prevPart && ch.part > 0 && ch.part < 4) h += `<p class="kpart" style="text-indent:0">${esc(pn)}</p>`;
-  h += `<h2 style="line-height:${L * 2}px">${esc(ch.title)}</h2>` + (ch.sub ? `<p class="ksub" style="text-indent:0">${esc(ch.sub)}</p>` : '') + `<span class="kgap" style="${KD.st.set.dir === 'tate' ? 'width' : 'height'}:${L}px"></span>`;
-  let o = 0; ch.paras.forEach(t => { h += `<p data-o="${o}">${esc(t)}</p>`; o += t.length + 1; });
+  h += `<h2 style="line-height:${L * 2}px">${esc(ch.title)}</h2>` + (ch.sub ? `<p class="ksub" style="text-indent:0">${kdLink(ch.sub)}</p>` : '') + `<span class="kgap" style="${KD.st.set.dir === 'tate' ? 'width' : 'height'}:${L}px"></span>`;
+  if (ch.c){ const tate = KD.st.set.dir === 'tate', fw = tate ? L * Math.max(5, Math.min(9, Math.floor(KD.PW / L / 2))) : KD.PW, fh = tate ? KD.PH : Math.min(KD.PH * .5, KD.PW);
+    h += `<figure class="kfig" data-c="${ch.c}" style="width:${fw}px;height:${tate ? fh : Math.round(fh / L) * L}px"><img src="kikagaku/c${String(ch.c).padStart(3, '0')}.svg" alt="C${ch.c}の幾何学" loading="lazy"><figcaption>C${ch.c}の図（押すと直観力へ）</figcaption></figure><span class="kgap" style="${tate ? 'width' : 'height'}:${L}px"></span>`; }
+  let o = 0; ch.paras.forEach(t => { h += `<p data-o="${o}">${kdLink(t)}</p>`; o += t.length + 1; });
   I.innerHTML = h; I.style.transition = 'none'; I.style.transform = '';
   KD.st.ann.filter(a => !a.del && a.ch === ch.id && a.type !== 'bm').sort((a, b) => a.s - b.s).forEach(a => kdWrap(a.s, a.e, m => { m.className = 'kh' + (a.note ? ' hasn' : ''); m.dataset.id = a.id; m.style.background = KDC[a.c || 0][1] + (KD.st.set.pc === 'black' ? '88' : 'b0'); }));
   const sw = I.scrollWidth;
   KD.pages = Math.max(1, Math.round(sw / KDSTEP() + 0.49));
   void I.offsetWidth; I.style.transition = KD.st.set.anim ? 'transform .28s ease' : 'none';
 }
+// 本文の中の作品（年表）・決議＊N・分解＊N・C番号（直観力）・N夜（千夜千冊）を、押すとそこへ飛ぶリンクにする。飛ぶと左下に「‹ 本」の札が残り、押すと読んでいたページへ戻る
+function kdLink(t){ let h = workLinks(esc(t));
+  return h.split(/(<[^>]+>)/).map((x, i) => i % 2 ? x : x.replace(/決議＊(\d+)|分解＊(\d+)|(?<![A-Za-z0-9])C(\d{1,3})(?!\d)|(\d{1,4})夜(?!目)/g,
+    (m, p, b, c, n) => `<a class="kdl" data-k="${p ? 'p' : b ? 'b' : c ? 'c' : 'n'}" data-n="${p || b || c || n}">${m}</a>`)).join(''); }
+function kdLeave(){ const g = kdGlobal(), lab = '本 ' + g.cur + 'ページ'; kdTtsStop();
+  const K = $('#kd'); K.classList.remove('on'); K.setAttribute('aria-hidden', 'true'); document.documentElement.style.overflow = ''; $('#kdpan').classList.remove('on'); $('#kdsel').classList.remove('on');
+  if (KD.dirty && tok()){ clearTimeout(KD.timer); kdPush(); }
+  try { if (history.state && history.state.kd) history.replaceState(null, '', location.hash); } catch(x){}
+  // 飛んだ先が自分で札を積む（くじ・開いていた画面）ので、その札を本の札に置き替える。積まない飛び先なら、本の札を積む
+  const e = {lab, go: () => kdOpen()}; KDLEAVE = {e, until: Date.now() + 4000, used: false};
+  setTimeout(() => { if (KDLEAVE && !KDLEAVE.used){ KDLEAVE = null; navPush(e); } }, 1500); }
+function kdFollow(el){
+  if (el.classList.contains('wlink')){ kdLeave(); hide(); goWork(+el.dataset.y, el.dataset.t); return; }
+  const k = el.classList.contains('kfig') ? 'c' : el.dataset.k, n = el.dataset.c || el.dataset.n;
+  if (k === 'n' && BK && !BK.nights.some(x => +x.no === +n)){ kdToast(n + '夜はまだ分解していません'); return; }
+  kdLeave(); const a = document.createElement('a'); a.style.display = 'none';
+  if (k === 'p'){ a.className = 'pref'; a.dataset.n = n; } else if (k === 'b'){ a.className = 'bref'; a.dataset.n = n; }
+  else if (k === 'c'){ a.className = 'ckgo'; a.dataset.c = n; } else { a.className = 'bopen'; a.dataset.no = n; }
+  document.body.appendChild(a); Promise.resolve(k === 'n' ? loadBk() : null).then(() => { a.click(); a.remove(); }); }
+$('#kdin').addEventListener('click', e => { const a = e.target.closest('a.kdl, a.wlink, .kfig'); if (!a) return; e.preventDefault(); e.stopPropagation(); if (!getSelection().isCollapsed) return; kdFollow(a); }, true);
+
 // 章の中の文字の位置（段落を改行1字でつないだ本文での位置）と、DOM の位置を行き来する
 function kdDomOff(node, off){ const p = (node.nodeType === 1 ? node : node.parentNode).closest('p[data-o]'); if (!p) return null;
   let n = +p.dataset.o; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let t;
@@ -4939,7 +4970,8 @@ function kdPageOf(off){ const d = kdOffDom(off); if (!d) return 0; const r = doc
   const I = $('#kdin').getBoundingClientRect(), st = KDSTEP();
   const v = KD.st.set.dir === 'tate' ? (I.right - rc.right + 1) / st : (rc.left - I.left + 1) / st;
   return Math.max(0, Math.min(KD.pages - 1, Math.floor(v))); }
-function kdStartOff(){ const G = $('#kdpg').getBoundingClientRect(), s = KD.st.set, pts = [];
+function kdStartOff(){ const K = $('#kd'); K.classList.add('probe'); try { return kdStartOff0(); } finally { K.classList.remove('probe'); } }   // 上下の帯の下も拾えるよう、帯を当たり判定から外して測る
+function kdStartOff0(){ const G = $('#kdpg').getBoundingClientRect(), s = KD.st.set, pts = [];
   for (let k = 0; k < 6; k++) pts.push(s.dir === 'tate' ? [G.right - KD.L * (k + .5), G.top + s.fs * .6] : [G.left + 4, G.top + KD.L * (k + .5)]);
   for (const [x, y] of pts){ let node, off;
     if (document.caretRangeFromPoint){ const r = document.caretRangeFromPoint(x, y); if (r){ node = r.startContainer; off = r.startOffset; } }
@@ -5041,6 +5073,7 @@ document.addEventListener('selectionchange', () => { if (!$('#kd.on')) return; c
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2 && dt < 1200){ I.style.transition = KD.st.set.anim ? 'transform .28s ease' : 'none'; kdTurn((dx > 0) === tate ? 1 : -1); return; }
     if (wasDrag){ reset(); return; }
     if (Math.abs(dx) > 10 || Math.abs(dy) > 10 || dt > 600) return;
+    if (target && target.closest && target.closest('a.kdl, a.wlink, .kfig')) return;   // リンクと図は click のほうで受ける
     const m = target && target.closest && target.closest('mark.kh'); if (m){ kdMarkMenu(m); return; }
     if ($('#kdsel').classList.contains('on')){ $('#kdsel').classList.remove('on'); $('#kdsel').dataset.id = ''; return; }
     const f = x / innerWidth, K = $('#kd');
