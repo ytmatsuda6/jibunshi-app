@@ -1048,6 +1048,9 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdpan .toc .tcn{font-size:11px;color:var(--ksub);margin:4px 0 4px;font-weight:600}
 #kdpan .toc a.tc i{font-style:normal;font-size:10px;color:var(--ksub)}
 #kdpan .toc a.tc.cur,#kdpan .toc a.tr.cur{border-color:#c03a3f;background:rgba(192,58,63,.08)}
+#kdin .ksrcv{writing-mode:horizontal-tb;direction:rtl;column-gap:0;column-fill:auto;overflow:visible}
+#kdin .ksrcv>*{direction:ltr;padding:0 6px}
+#kdin .ksrcv h2{font-size:16px;margin:0 0 8px}
 #kdin p.ksrc{font-size:9px!important;line-height:13px!important;text-indent:0;word-break:break-all;margin:0}
 #kdin p.ksrc i{font-style:normal;opacity:.4}
 #kdin a.ksrc{color:inherit;text-decoration:underline;text-decoration-color:rgba(127,127,127,.5);text-underline-offset:2px}
@@ -4948,10 +4951,13 @@ function kdHTML(ci){
   h += `<h2 style="line-height:${L * 2}px">${esc(ch.title)}</h2>` + (ch.sub ? `<p class="ksub" style="text-indent:0">${kdLink(ch.sub)}</p>` : '') + `<span class="kgap" style="${KD.st.set.dir === 'tate' ? 'width' : 'height'}:${L}px"></span>`;
   if (ch.c){ const tate = KD.st.set.dir === 'tate', fw = tate ? L * Math.max(5, Math.min(9, Math.floor(KD.PW / L / 2))) : KD.PW, fh = tate ? KD.PH : Math.min(KD.PH * .5, KD.PW);
     h += `<figure class="kfig" data-c="${ch.c}" style="width:${fw}px;height:${tate ? fh : Math.round(fh / L) * L}px"><img src="kikagaku/c${String(ch.c).padStart(3, '0')}.svg" alt="C${ch.c}の幾何学" decoding="async"><figcaption>C${ch.c}の図（押すと直観力へ）</figcaption></figure><span class="kgap" style="${tate ? 'width' : 'height'}:${L}px"></span>`; }
-  if (ch.id === 'src'){   // 出典：URL をいちばん小さい押せる字で詰めて並べ、ページを少なくする（2027-01-02 ユーザー指示）
+  if (ch.id === 'src'){   // 出典：URL をいちばん小さい押せる字で詰めて並べ、ページを少なくする（2027-01-02 ユーザー指示）。縦書きの本でも出典だけは横書きにする
+    const tate = KD.st.set.dir === 'tate';
+    if (tate) h = `<div class="ksrcv" style="height:${KD.PH}px;width:${KD.PW}px;column-width:${KD.PW}px"><h2>${esc(ch.title)}</h2>`;
     h += `<p class="ksrc">` + ch.paras.map(t => { const m = t.match(/^(.*)（(https?:\/\/[^（）]+)）$/); if (!m) return esc(t);
       let d = m[2]; try { d = decodeURI(d); } catch(x){} d = d.replace(/^https?:\/\/(www\.)?/, '').replace(/\/wiki\//, '/').replace(/\/$/, '');
       return `<a class="ksrc" href="${esc(m[2])}" target="_blank" rel="noopener" title="${esc(m[1])}">${esc(d)}</a>`; }).join('<i> · </i>') + '</p>';
+    if (tate) h += '</div>';
   } else { let o = 0; ch.paras.forEach(t => { h += `<p data-o="${o}">${kdLink(t)}</p>`; o += t.length + 1; }); }
   return h; }
 function kdRender2(ci){ const ch = KD.book.chapters[ci], I = $('#kdin');
