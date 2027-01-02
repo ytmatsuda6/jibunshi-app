@@ -5281,7 +5281,7 @@ function kdPanel(k, arg){ const P = $('#kdpan'); P.classList.add('on'); P.datase
     [0, 1, 2, 3].forEach(partH);
     // 引用した本（手もとの本の写しから差し込んだ段落。接続した端末だけ。本が増えても同じ形で下へ並ぶ。2027-01-02 ユーザー指示）
     if (KD.bq && KD.bq.length){
-      const bs = KD.tocBs || 'src', pn = g => +((g.pg.match(/\d+/) || [1e9])[0]);
+      const bs = KD.tocBs || 'src', pn = g => { const m = (g.pg || '').match(/\.(\d+|[ivxlc]+)/); if (!m) return 1e9; if (/^\d/.test(m[1])) return +m[1]; const V = {i: 1, v: 5, x: 10, l: 50, c: 100}; let n = 0; [...m[1]].forEach((c, k, a) => { n += (V[a[k + 1]] || 0) > V[c] ? -V[c] : V[c]; }); return n - 1000; };   // 前付けのローマ数字（p.i など）は本文の頁より前
       const card = b => { let sp = b.spots.slice(); sp = bs === 'src' ? sp.sort((x, y) => pn(x) - pn(y) || x.ci - y.ci) : sp.sort((x, y) => x.ci - y.ci || x.o - y.o);
         const nch = new Set(b.spots.map(x => x.ci)).size;
         return `<details class="tbk" data-bk="${esc(b.id)}"${(KD.tocBk || {})[b.id] ? ' open' : ''}><summary><span><b>${esc(b.author)}『${esc(b.title)}』</b><small>${b.year}年${b.status ? '・' + esc(b.status) : ''}</small></span><small>${b.spots.length}か所・${nch}章</small></summary>`
