@@ -2157,6 +2157,7 @@ const OPS = [
   ['下の帯のスライダー', '本の中の位置。動かすと行き先の章と%、離すとそこへ飛ぶ（縦書きは右が始まり）。赤い目盛りはしおり、細い目盛りは部の切れ目'],
   ['「‹ n に戻る」', '飛ぶ前のページへ戻る'],
   ['目次', '部（回・世紀）ごとにたたんだ章の札。部の見出しを押すと開き、札を押すとその章へ。回は「本の順／番号順」、世紀は世紀ごとにまとまる'],
+  ['格言', '千夜千冊の夜の段の「」でくくった格言の句は、押すとその夜へ飛ぶ（左下の「‹ 本」で戻る）'],
   ['出典', '巻末の出典は、URL をいちばん小さい押せる字で詰めて並べる。押すとそのページが開く'],
   ['ページ数・スライダー', '全体のページ数は、いまの設定で全部の章を裏で一度組んで数える（数えているあいだは「数えています」と出る）。スライダーはページで動き、離すとそのページへ飛ぶ'],
   ['検索', '本の中を全文検索。押すとその所へ飛んで光る'],
@@ -4971,7 +4972,13 @@ function kdRender2(ci){ const ch = KD.book.chapters[ci], I = $('#kdin');
 function kdLink(t){ let h = workLinks(esc(t));
   return h.split(/(<[^>]+>)/).map((x, i) => i % 2 ? x : x.replace(/決議＊(\d+)|分解＊(\d+)|(?<![A-Za-z0-9])C(\d{1,3})(?!\d)|(\d{1,4})夜(?!目)/g,
     (m, p, b, c, n) => `<a class="kdl" data-k="${p ? 'p' : b ? 'b' : c ? 'c' : 'n'}" data-n="${p || b || c || n}">${m}</a>`)
-    .replace(kdKwRe(), (m, w) => `「<a class="kdl kw" data-k="c" data-n="${KDKW[w]}">${w}</a>」`)).join(''); }
+    .replace(kdKwRe(), (m, w) => `「<a class="kdl kw" data-k="c" data-n="${KDKW[w]}">${w}</a>」`)
+    .replace(kdMxRe(), (m, w) => `「<a class="kdl mx" data-k="n" data-n="${KD.book.mx[w]}">${w}</a>」`)).join(''); }
+// 千夜千冊の格言：「」でくくった句は、押すとその夜へ飛ぶ（2027-01-02 ユーザー指示）
+let KDMXR = null;
+function kdMxRe(){ if (KDMXR) return KDMXR; const mx = (KD.book && KD.book.mx) || {};
+  const ws = Object.keys(mx).filter(w => w.length > 1 && !(KDKW && w in KDKW)).sort((a, b) => b.length - a.length).map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  KDMXR = ws.length ? new RegExp('「(' + ws.join('|') + ')」', 'g') : /(?!)/g; return KDMXR; }
 // 連関の語（直観力のキーワード）：「縁」のように「」でくくられた所だけ、その回へ飛ぶ
 let KDKW = null, KDKWR = null;
 function kdKwRe(){ if (KDKWR) return KDKWR; KDKW = {};
