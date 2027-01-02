@@ -2157,7 +2157,7 @@ const OPS = [
   ['下の帯のスライダー', '本の中の位置。動かすと行き先の章と%、離すとそこへ飛ぶ（縦書きは右が始まり）。赤い目盛りはしおり、細い目盛りは部の切れ目'],
   ['「‹ n に戻る」', '飛ぶ前のページへ戻る'],
   ['目次', '部（回・世紀）ごとにたたんだ章の札。部の見出しを押すと開き、札を押すとその章へ。回は「本の順／番号順」、世紀は世紀ごとにまとまる'],
-  ['格言', '千夜千冊の夜の段の「」でくくった格言の句は、押すとその夜へ飛ぶ（左下の「‹ 本」で戻る）'],
+  ['格言', '千夜千冊の夜の段の「」でくくった格言の句は、押すとその夜の詳細の「格言と擬きの出所」の、その句の行まで送って光らせる（左下の「‹ 本」で戻る）'],
   ['出典', '巻末の出典は、URL をいちばん小さい押せる字で詰めて並べる。押すとそのページが開く'],
   ['ページ数・スライダー', '全体のページ数は、いまの設定で全部の章を裏で一度組んで数える（数えているあいだは「数えています」と出る）。スライダーはページで動き、離すとそのページへ飛ぶ'],
   ['検索', '本の中を全文検索。押すとその所へ飛んで光る'],
@@ -4974,9 +4974,11 @@ function kdLink(t){ let h = workLinks(esc(t));
   return h.split(/(<[^>]+>)/).map((x, i) => i % 2 ? x : x.replace(/決議＊(\d+)|分解＊(\d+)|(?<![A-Za-z0-9])C(\d{1,3})(?!\d)|(\d{1,4})夜(?!目)/g,
     (m, p, b, c, n) => `<a class="kdl" data-k="${p ? 'p' : b ? 'b' : c ? 'c' : 'n'}" data-n="${p || b || c || n}">${m}</a>`)
     .replace(kdKwRe(), (m, w) => `「<a class="kdl kw" data-k="c" data-n="${KDKW[w]}">${w}</a>」`)
-    .replace(kdMxRe(), (m, w) => `「<a class="kdl mx" data-k="n" data-n="${KD.book.mx[w]}">${w}</a>」`)).join(''); }
+    .replace(kdMxRe(), (m, w) => `「<a class="kdl mx" data-k="n" data-n="${kdMxNo(w)}">${w}</a>」`)).join(''); }
 // 千夜千冊の格言：「」でくくった句は、押すとその夜へ飛ぶ（2027-01-02 ユーザー指示）
 let KDMXR = null;
+function kdMxNo(w){ const v = [].concat(KD.book.mx[w] || []); if (v.length < 2) return v[0];   // 同じ句が二つの夜にあれば、いま読んでいる章が取り上げている夜へ
+  const ch = KD.book.chapters[KD.ci], t = ch ? ch.paras.join('\n') : ''; return v.find(no => new RegExp('(^|[^0-9])' + no + '夜').test(t)) || v[0]; }
 function kdMxRe(){ if (KDMXR) return KDMXR; const mx = (KD.book && KD.book.mx) || {};
   const ws = Object.keys(mx).filter(w => w.length > 1 && !(KDKW && w in KDKW)).sort((a, b) => b.length - a.length).map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   KDMXR = ws.length ? new RegExp('「(' + ws.join('|') + ')」', 'g') : /(?!)/g; return KDMXR; }
@@ -5000,7 +5002,17 @@ function kdFollow(el){
   kdLeave(); const a = document.createElement('a'); a.style.display = 'none';
   if (k === 'p'){ a.className = 'pref'; a.dataset.n = n; } else if (k === 'b'){ a.className = 'bref'; a.dataset.n = n; }
   else if (k === 'c'){ a.className = 'ckgo'; a.dataset.c = n; } else { a.className = 'bopen'; a.dataset.no = n; }
-  document.body.appendChild(a); Promise.resolve(k === 'n' ? loadBk() : null).then(() => { a.click(); a.remove(); }); }
+  const mxw = el.classList.contains('mx') ? el.textContent.trim() : '';
+  document.body.appendChild(a); Promise.resolve(k === 'n' ? loadBk() : null).then(() => { a.click(); a.remove(); if (mxw) kdSeekMx(mxw); }); }
+// 格言の句から飛んだときは、夜の詳細の「格言と擬きの出所」の、その句の行まで送って光らせる（2027-01-02 ユーザー指示）
+function kdSeekMx(w, t0 = Date.now()){
+  const tx = x => { const c = x.cloneNode(true); c.querySelectorAll('rt,rp').forEach(r => r.remove()); return c.textContent.replace(/\s/g, ''); };   // ルビの読みは除いてくらべる
+  const li = [...document.querySelectorAll('.dbody .bml li')].find(x => x.offsetParent && tx(x).includes(w.replace(/\s/g, '')));
+  if (!li){ if (Date.now() - t0 < 4000) setTimeout(() => kdSeekMx(w, t0), 120); return; }
+  const d = li.closest('.dbody'); if (!d) return;
+  const go = () => { const top = li.getBoundingClientRect().top - d.getBoundingClientRect().top + d.scrollTop - d.clientHeight * .3; d.scrollTop = Math.max(0, top); };
+  go(); [250, 700, 1400].forEach(ms => setTimeout(go, ms));   // 書影や図が遅れて入っても合わせ直す
+  li.animate([{background: '#f3d9dc'}, {background: ''}], {duration: 1800}); }
 $('#kdin').addEventListener('click', e => { const a = e.target.closest('a.kdl, a.wlink, .kfig'); if (!a) return; e.preventDefault(); e.stopPropagation(); if (!getSelection().isCollapsed) return; kdFollow(a); }, true);
 
 // 章の中の文字の位置（段落を改行1字でつないだ本文での位置）と、DOM の位置を行き来する
