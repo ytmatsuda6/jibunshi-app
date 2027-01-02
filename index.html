@@ -1077,6 +1077,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdtoast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:var(--kfg);color:var(--kbg);padding:7px 14px;border-radius:16px;font:12px "Hiragino Sans",sans-serif;z-index:8;display:none}
 #kdtoast.on{display:block}
 #kdld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ksub);font:13px sans-serif}
+.bktx details{margin:.8em 0;border-top:1px solid #ddd;padding-top:.5em}.bktx summary{font-weight:600;cursor:pointer;font-size:.9em}.bkpg{max-height:60vh;overflow:auto;font-size:.88em;line-height:1.75}.bkpg h5{margin:1em 0 .3em;color:#666}.bkpg p{margin:.2em 0;text-indent:0}
 </style>
 </head>
 <body>
@@ -1600,6 +1601,7 @@ function detailHTML(it){
       ${!ev && uHas(it) ? `<figure class="wimg uimg" data-uid="${it.id}" data-for="${it.id}"><figcaption>添付画像を読み込んでいます…</figcaption></figure>` : ''}
       ${ev || uHas(it) ? '' : `<figure class="wimg wait" data-k="${esc(wkey(it))}" data-for="${it.id}">${wimg(it) ? figHTML(wimg(it)) : '作品の記事と画像を探しています…'}</figure>`}
       <div class="acts">${acts}</div>
+      ${it.s === '▼' ? `<div class="bktx" data-id="${it.id}"></div>` : ''}
       ${same.length ? `<div class="same"><h4>${it.y}年のほかの項目</h4><ul style="list-style:none;margin:0;padding:0">${same.map(rowHTML).join('')}</ul></div>` : ''}
       <div class="daddr"><button class="addb" data-addw="${it.y}">＋ ${it.y}年に追加</button>${ev ? '' : dStarHTML(it) + dDelHTML(it)}</div>
     </div>`;
@@ -2047,6 +2049,7 @@ const OPS = [
   ['帯を上へなぞる', '凡例の説明（記号ごと）。行を押しても絞れる'],
   ['帯を下へなぞる', 'しまう']]],
  ['o4', '年表の詳細', '作品・出来事を開いたとき', [
+  ['本（▼）の「本文の写し」', '写真から文字起こしした本だけに出る。押すと開く（端末の接続をした端末だけ。自分用・非公開）'],
   ['右へなぞる／左へなぞる', '次／前の項目（いま出ている並びのとおり）'],
   ['作者名', 'Wikipedia の記事'],
   ['作品名', '画像検索'],
@@ -3226,7 +3229,23 @@ async function uimgURL(id){
   if (!blob){ if (!tok()) return null; blob = await ghBin(e.file); try { c && await c.put(key, new Response(blob)); } catch(x){} }
   return uURL[key] = URL.createObjectURL(blob);
 }
-function fillUimgs(){
+// 本文の写し：写真から文字起こしした本（books/index.json と books/<ID>.json。非公開リポジトリにだけ置く）。接続した端末だけが読み、▼の詳細に畳んで出す
+let BKIX = null;
+async function bktxFill(){
+  const els = [...document.querySelectorAll('.bktx:not([data-done])')]; if (!els.length || !tok()) return;
+  try {
+    if (!BKIX){ try { BKIX = JSON.parse(store.get('bkix') || 'null'); } catch(x){} }
+    if (!BKIX || !BKIX._t || Date.now() - BKIX._t > 6e4){ BKIX = JSON.parse(await gh(`/contents/books/index.json?ref=${GBR}`, {}, true)); BKIX._t = Date.now(); store.set('bkix', JSON.stringify(BKIX)); }
+  } catch(e){ return; }
+  els.forEach(x => { x.dataset.done = 1; const b = BKIX[x.dataset.id]; if (!b) return;
+    x.innerHTML = `<details><summary>本文の写し（自分用・非公開）　${b.pages}面${b.status ? '・' + esc(b.status) : ''}</summary><div class="bkpg">読み込んでいます…</div></details>`;
+    x.querySelector('details').addEventListener('toggle', async ev => { const d = ev.target, pg = d.querySelector('.bkpg'); if (!d.open || pg.dataset.ok) return;
+      try { const bk = JSON.parse(await gh(`/contents/${b.file}?ref=${GBR}`, {}, true)); pg.dataset.ok = 1;
+        pg.innerHTML = `<p class="nmjn">${esc(bk.series || '')}　${esc(bk.publisher || '')}　${esc(bk.edition || '')}<br>${esc(bk.note || '')}</p>` + bk.pages.map(q => `<h5>${esc(q.n)}</h5>${q.text.split('\n').filter(l => l.trim()).map(l => `<p>${esc(l)}</p>`).join('')}`).join('');
+      } catch(e){ pg.textContent = '本文の写しを読めませんでした'; } });
+  });
+}
+function fillUimgs(){ try { bktxFill(); } catch(x){}
   document.querySelectorAll('figure.uimg:not(.done)').forEach(async f => {
     f.classList.add('done'); const id = f.dataset.uid;
     if (!UIMG[id] && !tok()){ f.innerHTML = '<figcaption>添付画像があります（年表の凡例「画像添付」で「端末の接続」をすると、この端末でも表示されます）</figcaption>'; return; }
