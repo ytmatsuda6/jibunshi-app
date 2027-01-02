@@ -1033,6 +1033,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdpan .toc a,#kdpan .res a,#kdpan .ann a{display:block;color:inherit;text-decoration:none;padding:7px 0;border-bottom:1px solid var(--kline)}
 #kdpan .toc .pt{font-weight:700;margin:14px 0 2px;color:#c03a3f}
 #kdpan .toc details{border-bottom:1px solid var(--kline)}
+#kdpan .toc details.tbk{border:1px solid var(--kline);border-radius:8px;margin:6px 0;padding:0 8px}#kdpan .toc details.tbk summary{justify-content:space-between;padding:9px 2px}#kdpan .toc details.tbk summary span{display:flex;flex-direction:column;gap:2px}#kdpan .toc .tbq em{display:block;font-style:normal;font-size:10px;opacity:.6;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#kdpan .toc .tbq a{border-inline-start:2px solid #c9b48a}
 #kdpan .toc summary{display:flex;align-items:baseline;gap:10px;padding:12px 2px;cursor:pointer;list-style:none}
 #kdpan .toc summary::-webkit-details-marker{display:none}
 #kdpan .toc summary::before{content:'▸';color:#c03a3f;font-size:12px;transition:transform .2s}
@@ -2153,6 +2154,7 @@ const OPS = [
   ['画像の確かめ', 'Wikipedia に問い合わせた結果を共有し、どの端末も二度問い合わせない'],
   ['接続していない端末', '見ることはできる。書き込みと添付の画像・字解は出ない']]],
  ['o15', '本', 'Kindle のような読書画面', [
+  ['目次の「引用した本」', '手もとの本ごとの札。開くと引用したか所が、原書の頁と差し込んだ章で並ぶ（「原書の頁順／この本の順」）。押すとその段落へ。本が増えると札が下に足される（接続した端末だけ）'],
   ['縁に線のある段落', '手もとの本の写しからの引用（作者『題』と頁を頭に書く）。端末の接続をした端末だけに出る'],
   ['くじの「1433 — 2027」を下へなぞる', '本を開く（読んでいた所から）。✕・Esc・端末の「戻る」で閉じる'],
   ['左端を押す・右へなぞる', '次のページ（縦書き）。キーボードは ← → ・スペース'],
@@ -4948,6 +4950,12 @@ async function kdBooks(){
     const ps = ch.paras.slice(); v.slice().sort((a, b) => b.at - a.at).forEach(o => ps.splice(Math.min(o.at + 1, ps.length), 0, o.t)); ch.paras = ps; });
   const src = KD.book.chapters.find(c => c.id === 'src'); if (src) (r.books || []).forEach(b => src.paras.unshift(b.src));
   KD.book.ins = r.built || '1';
+  // 目次の「引用した本」のために、差し込んだ段落の章と位置を覚える（本が増えても同じ形で並ぶ）
+  const bq = {}; (r.books || []).forEach(b => bq[b.id] = Object.assign({spots: []}, b));
+  KD.book.chapters.forEach((ch, ci) => { const v = r.ins[ch.id]; if (!v) return; let o = 0;
+    ch.paras.forEach(t => { const x = t.charCodeAt(0) === 0x2062 && v.find(q => q.t === t);
+      if (x && bq[x.b]) bq[x.b].spots.push({ci, o, pg: x.pg || '', n: (t.match(/「/g) || []).length, q: t.slice(t.indexOf('「') + 1, t.indexOf('「') + 19)}); o += t.length + 1; }); });
+  KD.bq = Object.values(bq).filter(b => b.spots.length);
 }
 function kdClose(fromPop){ const K = $('#kd'); if (!K.classList.contains('on')) return false; kdTtsStop(); K.classList.remove('on'); K.setAttribute('aria-hidden', 'true');
   document.documentElement.style.overflow = ''; $('#kdpan').classList.remove('on'); $('#kdsel').classList.remove('on');
@@ -5257,7 +5265,7 @@ function kdPanel(k, arg){ const P = $('#kdpan'); P.classList.add('on'); P.datase
     const tag = c => c.c ? 'C' + c.c : c.part === 2 ? '' + (c.sub || '').split('・語り口：')[1] || '' : '';
     const chip = (c, i) => `<a href="#" data-j="${i}" class="tc${i === KD.ci ? ' cur' : ''}" title="${esc(c.sub || '')}"><i>${esc(tag(c))}</i>${esc(c.title)}</a>`;
     let h = '';
-    [0, 1, 2, 3, 4].forEach(p => { let cs = B.chapters.map((c, i) => [c, i]).filter(([c]) => c.part === p); if (!cs.length) return;
+    const partH = p => { let cs = B.chapters.map((c, i) => [c, i]).filter(([c]) => c.part === p); if (!cs.length) return;
       if (p === 0 || p === 4){ h += `<div class="tl">${cs.map(([c, i]) => `<a href="#" data-j="${i}" class="tr${i === KD.ci ? ' cur' : ''}">${esc(c.title)}</a>`).join('')}</div>`; return; }
       if (p === 1 && srt === 'no') cs = cs.slice().sort((a, b) => a[0].c - b[0].c);
       const rng = p === 1 ? `C1〜C${Math.max(...cs.map(([c]) => c.c || 0))}` : p === 2 ? `${cs[0][0].title.split('〜')[0]}〜${cs[cs.length - 1][0].title.split('〜')[1]}` : `${cs.length}`;
@@ -5266,8 +5274,23 @@ function kdPanel(k, arg){ const P = $('#kdpan'); P.classList.add('on'); P.datase
         grid = Object.keys(g).sort((a, b) => a - b).map(k => `<div class="tcn">${k}世紀</div><div class="tg">${g[k].join('')}</div>`).join(''); }
       h += `<details data-pt="${p}"${op[p] ? ' open' : ''}><summary><b>${esc(B.parts[p])}</b><small>${cs.length}章・${rng}</small></summary>`
         + (p === 1 ? `<div class="ts"><button data-ts="book" class="${srt === 'book' ? 'on' : ''}">本の順</button><button data-ts="no" class="${srt === 'no' ? 'on' : ''}">番号順</button></div>` : '')
-        + grid + `</details>`; });
-    P.innerHTML = head('目次', `<small>${B.chapters.length}章</small>`) + `<div class="pb toc">${h}</div>`;
+        + grid + `</details>`; };
+    [0, 1, 2, 3].forEach(partH);
+    // 引用した本（手もとの本の写しから差し込んだ段落。接続した端末だけ。本が増えても同じ形で下へ並ぶ。2027-01-02 ユーザー指示）
+    if (KD.bq && KD.bq.length){
+      const bs = KD.tocBs || 'src', pn = g => +((g.pg.match(/\d+/) || [1e9])[0]);
+      const card = b => { let sp = b.spots.slice(); sp = bs === 'src' ? sp.sort((x, y) => pn(x) - pn(y) || x.ci - y.ci) : sp.sort((x, y) => x.ci - y.ci || x.o - y.o);
+        const nch = new Set(b.spots.map(x => x.ci)).size;
+        return `<details class="tbk" data-bk="${esc(b.id)}"${(KD.tocBk || {})[b.id] ? ' open' : ''}><summary><span><b>${esc(b.author)}『${esc(b.title)}』</b><small>${b.year}年${b.status ? '・' + esc(b.status) : ''}</small></span><small>${b.spots.length}か所・${nch}章</small></summary>`
+          + `<div class="tg tbq">${sp.map(x => `<a href="#" data-j="${x.ci}" data-o="${x.o}" class="tc" title="${esc(x.q)}"><i>${esc(x.pg)}</i>${esc(B.chapters[x.ci].title)}<em>${esc(x.q)}…</em></a>`).join('')}</div></details>`; };
+      h += `<details data-pt="bq"${op.bq ? ' open' : ''}><summary><b>引用した本</b><small>${KD.bq.length}冊・${KD.bq.reduce((s, b) => s + b.spots.length, 0)}か所</small></summary>`
+        + `<div class="ts"><button data-bs="src" class="${bs === 'src' ? 'on' : ''}">原書の頁順</button><button data-bs="book" class="${bs === 'book' ? 'on' : ''}">この本の順</button></div>`
+        + KD.bq.slice().sort((a, b) => a.year - b.year || a.title.localeCompare(b.title, 'ja')).map(card).join('') + `</details>`;
+    }
+    partH(4);
+    P.innerHTML = head('目次', `<small>${B.chapters.length}章${KD.bq && KD.bq.length ? '・引用' + KD.bq.length + '冊' : ''}</small>`) + `<div class="pb toc">${h}</div>`;
+    P.querySelectorAll('[data-bs]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); KD.tocBs = b.dataset.bs; kdPanel('toc'); }));
+    P.querySelectorAll('details.tbk').forEach(d => d.addEventListener('toggle', () => { (KD.tocBk = KD.tocBk || {})[d.dataset.bk] = d.open ? 1 : 0; }));
     P.querySelectorAll('details[data-pt]').forEach(d => d.addEventListener('toggle', () => { op[d.dataset.pt] = d.open ? 1 : 0; }));
     P.querySelectorAll('[data-ts]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); KD.tocSort = b.dataset.ts; kdPanel('toc'); }));
     setTimeout(() => { const a = P.querySelector('a.cur'); a && a.scrollIntoView({block: 'center'}); }, 0);
