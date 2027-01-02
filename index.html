@@ -1032,6 +1032,25 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 #kdpan .pc.on{border-color:#c03a3f}
 #kdpan .toc a,#kdpan .res a,#kdpan .ann a{display:block;color:inherit;text-decoration:none;padding:7px 0;border-bottom:1px solid var(--kline)}
 #kdpan .toc .pt{font-weight:700;margin:14px 0 2px;color:#c03a3f}
+#kdpan .toc details{border-bottom:1px solid var(--kline)}
+#kdpan .toc summary{display:flex;align-items:baseline;gap:10px;padding:12px 2px;cursor:pointer;list-style:none}
+#kdpan .toc summary::-webkit-details-marker{display:none}
+#kdpan .toc summary::before{content:'▸';color:#c03a3f;font-size:12px;transition:transform .2s}
+#kdpan .toc details[open] summary::before{transform:rotate(90deg)}
+#kdpan .toc summary b{color:#c03a3f;font-size:15px}
+#kdpan .toc .tl{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0}
+#kdpan .toc a.tr{display:inline-block;border:1px solid var(--kline);border-radius:16px;padding:5px 12px;font-size:13px}
+#kdpan .toc .ts{display:flex;gap:6px;margin:0 0 8px}
+#kdpan .toc .ts button{background:none;border:1px solid var(--kline);border-radius:12px;color:var(--ksub);font:inherit;font-size:11px;padding:3px 10px}
+#kdpan .toc .ts button.on{color:var(--kfg);border-color:#c03a3f}
+#kdpan .toc .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:5px;padding:0 0 14px}
+#kdpan .toc a.tc{display:flex;flex-direction:column;border:1px solid var(--kline);border-radius:7px;padding:5px 7px;font-size:13px;line-height:1.3;min-height:40px;border-bottom:1px solid var(--kline)}
+#kdpan .toc .tcn{font-size:11px;color:var(--ksub);margin:4px 0 4px;font-weight:600}
+#kdpan .toc a.tc i{font-style:normal;font-size:10px;color:var(--ksub)}
+#kdpan .toc a.tc.cur,#kdpan .toc a.tr.cur{border-color:#c03a3f;background:rgba(192,58,63,.08)}
+#kdin p.ksrc{font-size:9px!important;line-height:13px!important;text-indent:0;word-break:break-all;margin:0}
+#kdin p.ksrc i{font-style:normal;opacity:.4}
+#kdin a.ksrc{color:inherit;text-decoration:underline;text-decoration-color:rgba(127,127,127,.5);text-underline-offset:2px}
 #kdpan .toc a.cur{font-weight:700}
 #kdpan .toc small,#kdpan .res small,#kdpan .ann small{color:var(--ksub)}
 #kdpan .res b{background:rgba(246,226,122,.7);font-weight:400;color:#000}
@@ -2134,7 +2153,8 @@ const OPS = [
   ['真ん中を押す', '上下の帯を出す・しまう'],
   ['下の帯のスライダー', '本の中の位置。動かすと行き先の章と%、離すとそこへ飛ぶ（縦書きは右が始まり）。赤い目盛りはしおり、細い目盛りは部の切れ目'],
   ['「‹ n に戻る」', '飛ぶ前のページへ戻る'],
-  ['目次', '三部（回・世紀・主題）と章。押すとその章へ'],
+  ['目次', '部（回・世紀）ごとにたたんだ章の札。部の見出しを押すと開き、札を押すとその章へ。回は「本の順／番号順」、世紀は世紀ごとにまとまる'],
+  ['出典', '巻末の出典は、URL をいちばん小さい押せる字で詰めて並べる。押すとそのページが開く'],
   ['検索', '本の中を全文検索。押すとその所へ飛んで光る'],
   ['文字を長押しで選ぶ', 'ハイライト8色・メモ・コピー・検索のメニュー。ハイライトを押すと、色替え・メモ・削除'],
   ['しおり', 'いまのページに挟む・外す（右上に赤い印）'],
@@ -4922,7 +4942,11 @@ function kdRender(ci){
   h += `<h2 style="line-height:${L * 2}px">${esc(ch.title)}</h2>` + (ch.sub ? `<p class="ksub" style="text-indent:0">${kdLink(ch.sub)}</p>` : '') + `<span class="kgap" style="${KD.st.set.dir === 'tate' ? 'width' : 'height'}:${L}px"></span>`;
   if (ch.c){ const tate = KD.st.set.dir === 'tate', fw = tate ? L * Math.max(5, Math.min(9, Math.floor(KD.PW / L / 2))) : KD.PW, fh = tate ? KD.PH : Math.min(KD.PH * .5, KD.PW);
     h += `<figure class="kfig" data-c="${ch.c}" style="width:${fw}px;height:${tate ? fh : Math.round(fh / L) * L}px"><img src="kikagaku/c${String(ch.c).padStart(3, '0')}.svg" alt="C${ch.c}の幾何学" decoding="async"><figcaption>C${ch.c}の図（押すと直観力へ）</figcaption></figure><span class="kgap" style="${tate ? 'width' : 'height'}:${L}px"></span>`; }
-  let o = 0; ch.paras.forEach(t => { h += `<p data-o="${o}">${kdLink(t)}</p>`; o += t.length + 1; });
+  if (ch.id === 'src'){   // 出典：URL をいちばん小さい押せる字で詰めて並べ、ページを少なくする（2027-01-02 ユーザー指示）
+    h += `<p class="ksrc">` + ch.paras.map(t => { const m = t.match(/^(.*)（(https?:\/\/[^（）]+)）$/); if (!m) return esc(t);
+      let d = m[2]; try { d = decodeURI(d); } catch(x){} d = d.replace(/^https?:\/\/(www\.)?/, '').replace(/\/wiki\//, '/').replace(/\/$/, '');
+      return `<a class="ksrc" href="${esc(m[2])}" target="_blank" rel="noopener" title="${esc(m[1])}">${esc(d)}</a>`; }).join('<i> · </i>') + '</p>';
+  } else { let o = 0; ch.paras.forEach(t => { h += `<p data-o="${o}">${kdLink(t)}</p>`; o += t.length + 1; }); }
   I.innerHTML = h; I.style.transition = 'none'; I.style.transform = '';
   KD.st.ann.filter(a => !a.del && a.ch === ch.id && a.type !== 'bm').sort((a, b) => a.s - b.s).forEach(a => kdWrap(a.s, a.e, m => { m.className = 'kh' + (a.note ? ' hasn' : ''); m.dataset.id = a.id; m.style.background = KDC[a.c || 0][1] + (KD.st.set.pc === 'black' ? '88' : 'b0'); }));
   const sw = I.scrollWidth;
@@ -5096,7 +5120,7 @@ document.addEventListener('selectionchange', () => { if (!$('#kd.on')) return; c
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2 && dt < 1200){ I.style.transition = KD.st.set.anim ? 'transform .28s ease' : 'none'; kdTurn((dx > 0) === tate ? 1 : -1); return; }
     if (wasDrag){ reset(); return; }
     if (Math.abs(dx) > 10 || Math.abs(dy) > 10 || dt > 600) return;
-    if (target && target.closest && target.closest('a.kdl, a.wlink, .kfig')) return;   // リンクと図は click のほうで受ける
+    if (target && target.closest && target.closest('a.kdl, a.wlink, .kfig, a.ksrc')) return;   // リンクと図は click のほうで受ける
     const m = target && target.closest && target.closest('mark.kh'); if (m){ kdMarkMenu(m); return; }
     if ($('#kdsel').classList.contains('on')){ $('#kdsel').classList.remove('on'); $('#kdsel').dataset.id = ''; return; }
     const f = x / innerWidth, K = $('#kd');
@@ -5133,9 +5157,24 @@ function kdPanel(k, arg){ const P = $('#kdpan'); P.classList.add('on'); P.datase
   const head = (t, extra = '') => `<div class="ph"><button data-p="x">‹ 本へ</button><h3>${t}</h3>${extra}</div>`;
   const B = KD.book, cur = KD.book.chapters[KD.ci];
   if (k === 'toc'){
-    let h = '', lp = -1; B.chapters.forEach((c, i) => { if (c.part !== lp){ lp = c.part; h += `<div class="pt">${esc(B.parts[c.part])}</div>`; }
-      h += `<a href="#" data-j="${i}" class="${i === KD.ci ? 'cur' : ''}">${esc(c.title)}　<small>${esc(c.sub || '')}</small></a>`; });
+    // 目次（2027-01-02 ユーザー指示：並びすぎて見づらいので、部ごとにたたみ、章は小さな札の升目に）
+    const op = KD.tocOpen = KD.tocOpen || {[cur.part]: 1}, srt = KD.tocSort || 'book';
+    const tag = c => c.c ? 'C' + c.c : c.part === 2 ? '' + (c.sub || '').split('・語り口：')[1] || '' : '';
+    const chip = (c, i) => `<a href="#" data-j="${i}" class="tc${i === KD.ci ? ' cur' : ''}" title="${esc(c.sub || '')}"><i>${esc(tag(c))}</i>${esc(c.title)}</a>`;
+    let h = '';
+    [0, 1, 2, 3, 4].forEach(p => { let cs = B.chapters.map((c, i) => [c, i]).filter(([c]) => c.part === p); if (!cs.length) return;
+      if (p === 0 || p === 4){ h += `<div class="tl">${cs.map(([c, i]) => `<a href="#" data-j="${i}" class="tr${i === KD.ci ? ' cur' : ''}">${esc(c.title)}</a>`).join('')}</div>`; return; }
+      if (p === 1 && srt === 'no') cs = cs.slice().sort((a, b) => a[0].c - b[0].c);
+      const rng = p === 1 ? `C1〜C${Math.max(...cs.map(([c]) => c.c || 0))}` : p === 2 ? `${cs[0][0].title.split('〜')[0]}〜${cs[cs.length - 1][0].title.split('〜')[1]}` : `${cs.length}`;
+      let grid = `<div class="tg">${cs.map(([c, i]) => chip(c, i)).join('')}</div>`;
+      if (p === 2){ const g = {}; cs.forEach(([c, i]) => (g[c.cent] = g[c.cent] || []).push(chip(c, i)));   // 世紀ごとにまとめる
+        grid = Object.keys(g).sort((a, b) => a - b).map(k => `<div class="tcn">${k}世紀</div><div class="tg">${g[k].join('')}</div>`).join(''); }
+      h += `<details data-pt="${p}"${op[p] ? ' open' : ''}><summary><b>${esc(B.parts[p])}</b><small>${cs.length}章・${rng}</small></summary>`
+        + (p === 1 ? `<div class="ts"><button data-ts="book" class="${srt === 'book' ? 'on' : ''}">本の順</button><button data-ts="no" class="${srt === 'no' ? 'on' : ''}">番号順</button></div>` : '')
+        + grid + `</details>`; });
     P.innerHTML = head('目次', `<small>${B.chapters.length}章</small>`) + `<div class="pb toc">${h}</div>`;
+    P.querySelectorAll('details[data-pt]').forEach(d => d.addEventListener('toggle', () => { op[d.dataset.pt] = d.open ? 1 : 0; }));
+    P.querySelectorAll('[data-ts]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); KD.tocSort = b.dataset.ts; kdPanel('toc'); }));
     setTimeout(() => { const a = P.querySelector('a.cur'); a && a.scrollIntoView({block: 'center'}); }, 0);
   } else if (k === 'find'){
     P.innerHTML = head('本の中を検索') + `<div class="pb"><input type="search" id="kdq" placeholder="本の中の語を入れる" value="${esc(arg || '')}"><div class="res" id="kdres"></div></div>`;
