@@ -965,6 +965,8 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 .ddelp input{width:5.5em;font-size:16px;padding:4px 6px;border:1px solid var(--line);margin-top:6px}
 .ddelp.done{border-color:var(--line)}
 /* 本（Kindle のような読書画面） */
+@font-face{font-family:Nombre;src:url(fonts/nombre.woff2) format("woff2");font-display:swap}
+#kdfoot,#kd .kprow,#kdpan .thumb .tn,#kdtip{font-family:Nombre,"Hiragino Sans","Noto Sans JP",sans-serif!important;font-variant-numeric:oldstyle-nums proportional-nums;font-feature-settings:"onum" 1,"pnum" 1}
 
 #kd{position:fixed;inset:0;z-index:90;display:none;--kbg:#fff;--kfg:#1a1a1a;--ksub:#777;--kline:#ddd;background:var(--kbg);color:var(--kfg);user-select:text;-webkit-user-select:text}
 #kd.on{display:block}
@@ -1000,7 +1002,7 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 .kprow{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ksub)}
 .kprow .sp{flex:1}
 .kprow b{color:var(--kfg);font-weight:600}
-#kdfoot{position:absolute;left:0;right:0;bottom:4px;text-align:center;font:11px "Hiragino Sans",sans-serif;color:var(--ksub);pointer-events:none;user-select:none}
+#kdfoot{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:14px;letter-spacing:.04em;color:var(--ksub);pointer-events:none;user-select:none}
 #kdclock{position:absolute;top:4px;right:10px;font:11px "Hiragino Sans",sans-serif;color:var(--ksub);pointer-events:none}
 #kd.chrome #kdfoot,#kd.chrome #kdclock{visibility:hidden}
 #kdbm{position:absolute;top:0;right:22px;width:16px;height:26px;background:#c03a3f;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);display:none;z-index:2}
