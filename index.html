@@ -4911,6 +4911,7 @@ async function kdOpen(){
   $('#kdld').style.display = 'none';
   const p = KD.st.pos, i = p ? KD.book.chapters.findIndex(c => c.id === p.id) : -1;
   kdApply(); kdGo(i < 0 ? 0 : i, p && i >= 0 ? p.off : 0, false);
+  if (p && i >= 0 && p.page != null && p.sig === kdSig() && p.page < KD.pages && p.page !== KD.page){ KD.page = p.page; kdShow(false); }
   K.classList.add('chrome'); SWALLOW = 0;   // 開いたときは上下の帯を出したままにする（消えかけの帯は押せなかった）
   kdClock(); kdPull(true);
 }
@@ -5018,7 +5019,7 @@ function kdWrap(s, e, fn){
       let node = t; if (x > ts0) node = node.splitText(x - ts0); if (y < te) node.splitText(y - x);
       const m = document.createElement('mark'); node.parentNode.insertBefore(m, node); m.appendChild(node); fn(m); }); });
 }
-function kdPageOf(off){ const d = kdOffDom(off); if (!d) return 0; const r = document.createRange(); try { r.setStart(d[0], Math.min(d[1], d[0].length)); r.collapse(true); } catch(x){ return 0; }
+function kdPageOf(off){ const d = kdOffDom(off); if (!d) return 0; const r = document.createRange(); try { const o = Math.min(d[1], d[0].length); r.setStart(d[0], o); if (d[0].nodeType === 3 && o < d[0].length) r.setEnd(d[0], o + 1); else r.collapse(true); } catch(x){ return 0; }
   let rc = r.getClientRects()[0]; if (!rc){ const e = d[0].nodeType === 3 ? d[0].parentNode : d[0]; rc = e.getBoundingClientRect(); }
   const I = $('#kdin').getBoundingClientRect(), st = KDSTEP();
   const v = KD.st.set.dir === 'tate' ? (I.right - rc.right + 1) / st : (rc.left - I.left + 1) / st;
@@ -5042,7 +5043,7 @@ function kdShow(anim){ const I = $('#kdin'), st = KDSTEP(), tate = KD.st.set.dir
   if (!anim){ void I.offsetWidth; I.style.transition = KD.st.set.anim ? 'transform .28s ease' : 'none'; }
   requestAnimationFrame(() => setTimeout(kdAfter, anim && KD.st.set.anim ? 300 : 0)); }
 function kdAfter(){ const ch = KD.book.chapters[KD.ci], off = KD.page === 0 ? 0 : kdStartOff();
-  KD.st.pos = {id: ch.id, off, at: Date.now()}; kdSave(); kdProg(); }
+  KD.st.pos = {id: ch.id, off, page: KD.page, sig: kdSig(), at: Date.now()}; kdSave(); kdProg(); }   // 同じ組み方ならページで戻す（字の位置からだと前のページに落ちることがあった）
 function kdGo(ci, off = 0, anim = false, last = false){ KD.vfrom = null; const n = KD.book.chapters.length; ci = Math.max(0, Math.min(n - 1, ci));
   if (ci !== KD.ci || !$('#kdin').firstChild) { KD.ci = ci; kdRender(ci); }
   KD.page = last ? KD.pages - 1 : off ? kdPageOf(off) : 0; kdShow(anim); }
