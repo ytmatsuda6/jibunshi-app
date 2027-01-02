@@ -964,9 +964,120 @@ mark.hit{background:#f6d77a;color:inherit;padding:0 1px}
 .ddelp .bt .go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.ddelp .bt .go[disabled]{opacity:.35}
 .ddelp input{width:5.5em;font-size:16px;padding:4px 6px;border:1px solid var(--line);margin-top:6px}
 .ddelp.done{border-color:var(--line)}
+/* 本（Kindle のような読書画面） */
+
+#kd{position:fixed;inset:0;z-index:90;display:none;--kbg:#fff;--kfg:#1a1a1a;--ksub:#777;--kline:#ddd;background:var(--kbg);color:var(--kfg);user-select:text;-webkit-user-select:text}
+#kd.on{display:block}
+#kd.pc-sepia{--kbg:#f4ecd8;--kfg:#3b2f20;--ksub:#8a7a62;--kline:#ddd0b3}
+#kd.pc-green{--kbg:#d9ead3;--kfg:#1f2d1c;--ksub:#5f7358;--kline:#b9d0b0}
+#kd.pc-black{--kbg:#111;--kfg:#ddd;--ksub:#888;--kline:#333}
+#kdpg{position:absolute;overflow:hidden;touch-action:manipulation}
+#kdin{position:absolute;top:0;margin:0;font-feature-settings:normal}
+#kd.tate #kdin{writing-mode:vertical-rl;right:0;text-orientation:mixed}
+#kd.yoko #kdin{left:0}
+#kdin h2{margin:0;font-weight:700}
+#kdin .kpart{color:var(--ksub);margin:0;font-size:.85em}
+#kdin .ksub{color:var(--ksub);margin:0;font-size:.8em}
+#kdin p{margin:0;text-indent:1em;text-align:justify}
+#kdin .kgap{display:block}
+#kdin mark.kh{color:inherit;border-radius:2px}
+#kdin mark.kh.hasn{text-decoration:underline dotted;text-underline-offset:.2em}
+#kdin mark.kflash{background:rgba(229,121,124,.45);color:inherit}
+::highlight(kdtts){background:rgba(140,195,240,.5)}
+#kd .kbar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:2px;padding:6px 8px;background:var(--kbg);border-color:var(--kline);transition:opacity .2s;z-index:3;font:13px/1.3 "Hiragino Sans","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
+#kd .kbar button{background:none;border:0;color:var(--kfg);font:inherit;padding:6px 7px;border-radius:6px;cursor:pointer}
+#kd .kbar button:active{background:var(--kline)}
+#kdtop{top:0;border-bottom:1px solid}
+#kdtop .kt{flex:1;min-width:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ksub);font-size:12px}
+#kdbot{bottom:0;border-top:1px solid;flex-direction:column;align-items:stretch;gap:4px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#kd:not(.chrome) #kdtop,#kd:not(.chrome) #kdbot{opacity:0;pointer-events:none}
+#kdsl{position:relative;height:26px}
+#kdsl input{width:100%;margin:0;position:absolute;top:6px;accent-color:#c03a3f}
+#kd.tate #kdsl input{direction:rtl}
+#kdsl .mk{position:absolute;top:0;width:2px;height:7px;background:var(--ksub);transform:translateX(-1px);pointer-events:none}
+#kdsl .mk.bm{background:#c03a3f;height:9px}
+#kdsl .tip{position:absolute;bottom:28px;transform:translateX(-50%);background:var(--kfg);color:var(--kbg);font-size:11px;padding:3px 7px;border-radius:5px;white-space:nowrap;display:none}
+.kprow{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ksub)}
+.kprow .sp{flex:1}
+.kprow b{color:var(--kfg);font-weight:600}
+#kdfoot{position:absolute;left:0;right:0;bottom:4px;text-align:center;font:11px "Hiragino Sans",sans-serif;color:var(--ksub);pointer-events:none;user-select:none}
+#kdclock{position:absolute;top:4px;right:10px;font:11px "Hiragino Sans",sans-serif;color:var(--ksub);pointer-events:none}
+#kd.chrome #kdfoot,#kd.chrome #kdclock{visibility:hidden}
+#kdbm{position:absolute;top:0;right:22px;width:16px;height:26px;background:#c03a3f;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);display:none;z-index:2}
+#kd.hasbm #kdbm{display:block}
+#kdback{align-self:flex-start;font-size:12px;background:var(--kline)!important;border-radius:14px!important;padding:3px 10px!important;display:none}
+#kdback.on{display:inline-block}
+#kdpan{position:absolute;inset:0;z-index:5;background:var(--kbg);color:var(--kfg);display:none;flex-direction:column;font:14px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
+#kdpan.on{display:flex}
+#kdpan .ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--kline)}
+#kdpan .ph h3{flex:1;margin:0;font-size:15px}
+#kdpan .ph button,#kdpan .pb button,#kdpan .seg button{background:none;border:1px solid var(--kline);color:var(--kfg);font:inherit;font-size:13px;padding:5px 10px;border-radius:7px;cursor:pointer}
+#kdpan .pb{flex:1;overflow:auto;padding:10px 14px 40px;-webkit-overflow-scrolling:touch}
+#kdpan .seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+#kdpan .seg button.on{background:var(--kfg);color:var(--kbg);border-color:var(--kfg)}
+#kdpan .kdtabs{display:flex;border-bottom:1px solid var(--kline)}
+#kdpan .kdtabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--ksub);font:inherit;padding:9px 0}
+#kdpan .kdtabs button.on{color:var(--kfg);border-color:#c03a3f;font-weight:600}
+#kdpan label.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--kline)}
+#kdpan label.row span{flex:1}
+#kdpan input[type=range]{width:100%;accent-color:#c03a3f}
+#kdpan .pc{display:inline-flex;width:44px;height:44px;border-radius:50%;border:2px solid var(--kline);align-items:center;justify-content:center;font-size:12px}
+#kdpan .pc.on{border-color:#c03a3f}
+#kdpan .toc a,#kdpan .res a,#kdpan .ann a{display:block;color:inherit;text-decoration:none;padding:7px 0;border-bottom:1px solid var(--kline)}
+#kdpan .toc .pt{font-weight:700;margin:14px 0 2px;color:#c03a3f}
+#kdpan .toc a.cur{font-weight:700}
+#kdpan .toc small,#kdpan .res small,#kdpan .ann small{color:var(--ksub)}
+#kdpan .res b{background:rgba(246,226,122,.7);font-weight:400;color:#000}
+#kdpan .ann .q{border-left:4px solid;padding-left:8px;margin:2px 0}
+#kdpan .ann .n{font-size:13px;color:var(--ksub);padding-left:12px}
+#kdpan .ann h4{margin:16px 0 4px;font-size:13px;display:flex}
+#kdpan .ann h4 span{flex:1}
+#kdpan .cdot{display:inline-block;width:22px;height:22px;border-radius:50%;border:2px solid transparent;vertical-align:middle}
+#kdpan .cdot.on{border-color:var(--kfg)}
+#kdpan input[type=search],#kdpan textarea,#kdpan select,#kdpan input[type=number]{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--kline);border-radius:8px;background:var(--kbg);color:var(--kfg)}
+#kdpan .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+#kdpan .thumb{position:relative;border:1px solid var(--kline);overflow:hidden;background:var(--kbg);cursor:pointer;border-radius:4px}
+#kdpan .thumb.cur{outline:2px solid #c03a3f}
+#kdpan .thumb .tn{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:10px;color:var(--ksub);background:var(--kbg)}
+#kdpan .thumb .tw{position:absolute;top:0;left:0;transform-origin:0 0;pointer-events:none}
+#kdsel{position:absolute;z-index:6;display:none;gap:6px;align-items:center;background:#222;color:#fff;border-radius:10px;padding:7px 9px;box-shadow:0 4px 18px rgba(0,0,0,.3);font:13px "Hiragino Sans",sans-serif;user-select:none;-webkit-user-select:none}
+#kdsel.on{display:flex;flex-wrap:wrap;max-width:300px}
+#kdsel .cdot{width:22px;height:22px;border-radius:50%;border:2px solid #222;cursor:pointer}
+#kdsel .cdot.on{border-color:#fff}
+#kdsel button{background:none;border:0;color:#fff;font:inherit;padding:3px 6px;cursor:pointer}
+#kdtoast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:var(--kfg);color:var(--kbg);padding:7px 14px;border-radius:16px;font:12px "Hiragino Sans",sans-serif;z-index:8;display:none}
+#kdtoast.on{display:block}
+#kdld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ksub);font:13px sans-serif}
 </style>
 </head>
 <body>
+<!-- KINDLE_HTML -->
+<div id="kd" class="tate" aria-hidden="true">
+  <div id="kdld">本を読み込んでいます…</div>
+  <div id="kdpg"><div id="kdin"></div></div>
+  <div id="kdbm" aria-hidden="true"></div>
+  <div id="kdclock"></div>
+  <div id="kdfoot"></div>
+  <div class="kbar" id="kdtop">
+    <button data-k="close" aria-label="本を閉じる">✕</button>
+    <button data-k="toc" aria-label="目次">目次</button>
+    <span class="kt" id="kdttl"></span>
+    <button data-k="find" aria-label="本の中を検索">検索</button>
+    <button data-k="ann" aria-label="注釈">注釈</button>
+    <button data-k="set" aria-label="表示の設定">Aa</button>
+    <button data-k="bm" aria-label="しおりを挟む・外す" id="kdbmb">しおり</button>
+    <button data-k="menu" aria-label="その他">⋯</button>
+  </div>
+  <div class="kbar" id="kdbot">
+    <button id="kdback" data-k="back"></button>
+    <div id="kdsl"><input type="range" min="0" max="10000" value="0" id="kdrng" aria-label="本の中の位置"><div class="tip" id="kdtip"></div></div>
+    <div class="kprow"><span id="kdpl"></span><span class="sp"></span><span id="kdpr"></span><button data-k="tts" id="kdttsb" aria-label="アシストリーダー" style="display:none">▶</button></div>
+  </div>
+  <div id="kdsel"></div>
+  <div id="kdpan"></div>
+  <div id="kdtoast"></div>
+</div>
+<!-- /KINDLE_HTML -->
 <header style="touch-action:none">
   <div class="hrow">
     <button class="ttl" id="ttl" aria-expanded="false" aria-label="タブ（年表・直観力・千夜千冊）を出す・しまう">自分史</button><div class="sub"><span class="yrs" id="yrs" role="button" aria-label="左右になぞると、くじを引き直す"><span class="ya l" aria-hidden="true"></span><span class="yn">1433</span><span class="ydash"></span><span class="yn" id="last">2027</span><span class="ya r" aria-hidden="true"></span></span><span class="ketsu"><button class="hw" data-t="bk" aria-label="分解の本文を開く・閉じる">分解</button><button class="hw hno" id="hno" aria-label="分解と決議を見開きで開く・閉じる">の</button><button class="hw" data-t="phil" aria-label="決議の本文を開く・閉じる">決議</button></span></div>
@@ -1884,6 +1995,7 @@ const OPS = [
   ['なぞりながら指を下へずらす', '1回で進む枚数が ×5・×10・×50・×100 と増える（棒の上に出る）'],
   ['「年表 n / 全数」を押す', '年表のタブでその作品を開く'],
   ['帯の右端「アプリの操作の一覧 ›」', 'この一覧を開く'],
+  ['上の「1433 — 2027」を下へなぞる', '本（Kindle のような読書画面）を開く（→ 本）'],
   ['札を左右になぞる', '右＝次の札、左＝前の札'],
   ['上の帯を上へなぞる', '名の「T　Y」が出る（→ 名）。下へなぞる・×・Esc で閉じる'],
   ['「くじの仕組み」', '乱数の引き方（一様乱数・非復元抽出など）の説明']]],
@@ -2006,7 +2118,22 @@ const OPS = [
   ['トークン', '端末ごとに自分で貼る（jibunshi だけ・Contents read/write）。Claude には送らない'],
   ['選んだ・足した・消したもの', '数秒〜20秒ためて、1つの commit で非公開のリポジトリへ'],
   ['画像の確かめ', 'Wikipedia に問い合わせた結果を共有し、どの端末も二度問い合わせない'],
-  ['接続していない端末', '見ることはできる。書き込みと添付の画像・字解は出ない']]]
+  ['接続していない端末', '見ることはできる。書き込みと添付の画像・字解は出ない']]],
+ ['o15', '本', 'Kindle のような読書画面', [
+  ['くじの「1433 — 2027」を下へなぞる', '本を開く（読んでいた所から）。✕・Esc・端末の「戻る」で閉じる'],
+  ['左端を押す・右へなぞる', '次のページ（縦書き）。横書きでは右端・左へなぞる。キーボードは ← → ・スペース'],
+  ['右端を押す・左へなぞる', '前のページ'],
+  ['真ん中を押す', '上下の帯を出す・しまう'],
+  ['下の帯のスライダー', '本の中の位置。動かすと行き先の章と%、離すとそこへ飛ぶ（縦書きは右が始まり）。赤い目盛りはしおり、細い目盛りは部の切れ目'],
+  ['「‹ n に戻る」', '飛ぶ前のページへ戻る'],
+  ['目次', '三部（回・世紀・主題）と章。押すとその章へ'],
+  ['検索', '本の中を全文検索。押すとその所へ飛んで光る'],
+  ['文字を長押しで選ぶ', 'ハイライト8色・メモ・コピー・検索のメニュー。ハイライトを押すと、色替え・メモ・削除'],
+  ['しおり', 'いまのページに挟む・外す（右上に赤い印）'],
+  ['注釈', 'ハイライト・メモ・しおりを章ごとに。種類・色・チャプターで絞り、エクスポート（引用のスタイル：なし・APA・シカゴ・MLA）'],
+  ['Aa', 'フォント（ゴシック・明朝、サイズ、間隔）・レイアウト（縦書き・横書き、ページの色 白・セピア・緑・黒、マージン）・テーマ（コンパクト・標準・大・弱視、いまの設定を保存）・その他（アシストリーダー、音声に合わせてハイライト、読書の進捗状況、ハイライトメニュー、時計、ページめくりアニメーション）'],
+  ['⋯', 'この本の情報・読み進めた最後のページに同期・ページに移動・ページ一覧（いまの章のページを縮めて並べる）・注釈・本を閉じる'],
+  ['端末の接続', '位置・しおり・ハイライト・メモを非公開のリポジトリ（kindle/state.json）で端末どうしそろえる。ほかの端末で先まで読んでいれば「移動 ›」が出る']]]
 ];
 function opsHTML(){
   return `<div class="opsh"><b>アプリの操作の一覧</b><button class="opsx" aria-label="閉じる">×</button></div>
@@ -4306,7 +4433,7 @@ function navLabel(s){
 }
 function navPush(e){ NAVS.push(e); if (NAVS.length > 12) NAVS.shift(); try { history.pushState({nv: NAVS.length}, '', location.hash); } catch (x) {} navPill(); }
 // 端末の「戻る」（Android の戻る操作・ブラウザの戻る・キーボードの Alt+←）でも、札と同じく一つ前の場所へ戻る
-window.addEventListener('popstate', () => { if (opsClose(true)) return; const z = $('#pzbig.on'); if (z){ z.classList.remove('on'); return; }   // 大きく開いた絵があれば、それだけを閉じる
+window.addEventListener('popstate', () => { if (kdPop()) return; if (opsClose(true)) return; const z = $('#pzbig.on'); if (z){ z.classList.remove('on'); return; }   // 大きく開いた絵があれば、それだけを閉じる
   if (history.state && history.state.pz) return;
   if (NAVS.length) navBack(true); });
 document.addEventListener('keydown', e => { if (e.altKey && e.key === 'ArrowLeft' && NAVS.length){ e.preventDefault(); navStep(); } });
@@ -4710,16 +4837,366 @@ function nmOpenAt(key, i, orig, back){   // 年表から図へ：その図を開
 // くじの画面で、上の帯を上へなぞると開く（下へなぞると閉じる）。指が帯の外へ出ても分かるよう、動いている間に決める
 let nmSw = false;
 (function(){ const H = $('header'); let x0 = 0, y0 = 0, on = false;
-  H.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; on = true; nmSw = false; });
+  let fromY = false;
+  H.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; on = true; nmSw = false; fromY = !!e.target.closest('#yrs'); });
   H.addEventListener('pointermove', e => { if (!on) return; const dx = e.clientX - x0, dy = e.clientY - y0;
     if (Math.abs(dy) < 24 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
     on = false; nmSw = true;
-    if (dy < 0 && document.body.classList.contains('home') && !OV && !$('#nm.on')) nmOpen(); else if (dy > 0 && $('#nm.on')) nmClose(); });
+    if (dy < 0 && document.body.classList.contains('home') && !OV && !$('#nm.on')) nmOpen(); else if (dy > 0 && $('#nm.on')) nmClose();
+    else if (dy > 0 && fromY && document.body.classList.contains('home') && !OV) kdOpen(); });   // 「1433 — 2027」を下へなぞると、本（Kindle のような読書画面）を開く
   const off = () => { on = false; setTimeout(() => { nmSw = false; }, 0); };
   H.addEventListener('pointerup', off); H.addEventListener('pointercancel', off);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#nm.on')) nmClose(); });
 })();
+
+// ---------- 本（Kindle のような読書画面） ----------
+// くじの「1433 — 2027」を下へなぞると開く。app/kindle.json（build_kindle.py）を読み、章ごとに組んで1ページずつめくる。
+// 位置・しおり・ハイライト・メモは端末に覚え、端末の接続があれば非公開リポジトリの kindle/state.json で端末どうしをそろえる。
+const KDC = [['黄', '#f6e27a'], ['橙', '#f7b267'], ['桃', '#f49cbb'], ['赤', '#e5797c'], ['紫', '#c3a6e6'], ['青', '#8cc3f0'], ['水', '#8fded8'], ['緑', '#a8d98a']];
+const KDTHEME = {compact: {fs: 15, lh: 1.6, m: 0}, std: {fs: 18, lh: 1.8, m: 1}, large: {fs: 22, lh: 1.9, m: 1}, lowv: {fs: 28, lh: 2.0, m: 2}};
+const KDTN = {compact: 'コンパクト', std: '標準', large: '大', lowv: '弱視'};
+const KDDEF = {font: 'goth', fs: 18, lh: 1.8, m: 1, pc: 'white', dir: 'tate', prog: 'page', hlmenu: true, clock: true, anim: true, tts: false, ttshl: true, rate: 1, themes: {}};
+const KDPATH = 'kindle/state.json';
+const KD = {book: null, ci: 0, page: 0, pages: 1, PW: 0, L: 0, cum: [], total: 0, st: null, back: null, speed: [], lastTurn: 0, dirty: false, timer: 0, tts: null};
+function kdLoadSt(){ let s = {}; try { s = JSON.parse(localStorage.getItem('kd') || '{}'); } catch(x){}
+  s.set = Object.assign({}, KDDEF, s.set || {}); s.ann = s.ann || []; s.bm = s.bm || []; s.pos = s.pos || null; return s; }
+function kdSave(sync = true){ try { localStorage.setItem('kd', JSON.stringify(KD.st)); } catch(x){} if (sync){ KD.dirty = true; clearTimeout(KD.timer); if (tok()) KD.timer = setTimeout(kdPush, 8000); } }
+const kdTxt = c => c.paras.join('\n');
+function kdToast(m){ const t = $('#kdtoast'); t.textContent = m; t.classList.add('on'); clearTimeout(kdToast.t); kdToast.t = setTimeout(() => t.classList.remove('on'), 2200); }
+async function kdOpen(){
+  const K = $('#kd'); K.classList.add('on'); K.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden';
+  try { history.pushState({kd: 1}, ''); } catch(x){}
+  KD.st = KD.st || kdLoadSt();
+  if (!KD.book){
+    try { KD.book = await (await fetch('kindle.json', {cache: 'no-cache'})).json(); }
+    catch(e){ $('#kdld').textContent = '本を読み込めませんでした。'; return; }
+    let c = 0; KD.cum = KD.book.chapters.map(ch => { const v = c; c += kdTxt(ch).length + 40; return v; }); KD.total = c;
+  }
+  $('#kdld').style.display = 'none';
+  const p = KD.st.pos, i = p ? KD.book.chapters.findIndex(c => c.id === p.id) : -1;
+  kdApply(); kdGo(i < 0 ? 0 : i, p && i >= 0 ? p.off : 0, false);
+  K.classList.add('chrome'); setTimeout(() => K.classList.remove('chrome'), 1800);
+  kdClock(); kdPull(true);
+}
+function kdClose(fromPop){ const K = $('#kd'); if (!K.classList.contains('on')) return false; kdTtsStop(); K.classList.remove('on'); K.setAttribute('aria-hidden', 'true');
+  document.documentElement.style.overflow = ''; $('#kdpan').classList.remove('on'); $('#kdsel').classList.remove('on');
+  if (KD.dirty && tok()){ clearTimeout(KD.timer); kdPush(); }
+  if (!fromPop && history.state && history.state.kd) try { history.back(); } catch(x){} return true; }
+// 表示の設定を当てる。縦書きは行の幅（L）の倍数にページの幅をそろえて、行がページの境で切れないようにする
+function kdApply(){
+  const s = KD.st.set, K = $('#kd'), I = $('#kdin'), G = $('#kdpg');
+  K.classList.toggle('tate', s.dir === 'tate'); K.classList.toggle('yoko', s.dir !== 'tate');
+  ['sepia', 'green', 'black'].forEach(c => K.classList.toggle('pc-' + c, s.pc === c));
+  const L = Math.round(s.fs * s.lh); KD.L = L;
+  I.style.fontSize = s.fs + 'px'; I.style.lineHeight = L + 'px';
+  I.style.fontFamily = s.font === 'min' ? '"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif' : '"Hiragino Sans",JTate,JTate2,"Noto Sans JP",sans-serif';
+  const mg = [10, 22, 40][s.m] || 22, W = innerWidth, H = innerHeight, top = 30, bot = 30;
+  let pw = W - mg * 2, ph = H - top - bot;
+  if (s.dir === 'tate'){ pw = Math.max(L, Math.floor(pw / L) * L); ph = Math.floor(ph / s.fs) * s.fs; }
+  else { ph = Math.max(L, Math.floor(ph / L) * L); }
+  KD.PW = pw; KD.PH = ph; KD.obs = {};
+  Object.assign(G.style, {left: Math.round((W - pw) / 2) + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px'});
+  if (s.dir === 'tate'){ Object.assign(I.style, {height: ph + 'px', width: '', columnWidth: '', columnGap: '', left: ''}); }
+  else { Object.assign(I.style, {height: ph + 'px', width: pw + 'px', columnWidth: pw + 'px', columnGap: (mg * 2) + 'px', columnFill: 'auto'}); }
+  I.style.transition = s.anim ? 'transform .28s ease' : 'none';
+  $('#kdclock').style.display = s.clock ? '' : 'none';
+  $('#kdttsb').style.display = s.tts ? '' : 'none';
+}
+const KDSTEP = () => KD.st.set.dir === 'tate' ? KD.PW : KD.PW + parseFloat($('#kdin').style.columnGap || 0);
+function kdRender(ci){
+  const ch = KD.book.chapters[ci], I = $('#kdin'), L = KD.L, pn = KD.book.parts[ch.part] || '';
+  const prevPart = ci > 0 ? KD.book.chapters[ci - 1].part : -1;
+  let h = '';
+  if (ch.part !== prevPart && ch.part > 0 && ch.part < 4) h += `<p class="kpart" style="text-indent:0">${esc(pn)}</p>`;
+  h += `<h2 style="line-height:${L * 2}px">${esc(ch.title)}</h2>` + (ch.sub ? `<p class="ksub" style="text-indent:0">${esc(ch.sub)}</p>` : '') + `<span class="kgap" style="${KD.st.set.dir === 'tate' ? 'width' : 'height'}:${L}px"></span>`;
+  let o = 0; ch.paras.forEach(t => { h += `<p data-o="${o}">${esc(t)}</p>`; o += t.length + 1; });
+  I.innerHTML = h; I.style.transition = 'none'; I.style.transform = '';
+  KD.st.ann.filter(a => !a.del && a.ch === ch.id && a.type !== 'bm').sort((a, b) => a.s - b.s).forEach(a => kdWrap(a.s, a.e, m => { m.className = 'kh' + (a.note ? ' hasn' : ''); m.dataset.id = a.id; m.style.background = KDC[a.c || 0][1] + (KD.st.set.pc === 'black' ? '88' : 'b0'); }));
+  const sw = I.scrollWidth;
+  KD.pages = Math.max(1, Math.round(sw / KDSTEP() + 0.49));
+  void I.offsetWidth; I.style.transition = KD.st.set.anim ? 'transform .28s ease' : 'none';
+}
+// 章の中の文字の位置（段落を改行1字でつないだ本文での位置）と、DOM の位置を行き来する
+function kdDomOff(node, off){ const p = (node.nodeType === 1 ? node : node.parentNode).closest('p[data-o]'); if (!p) return null;
+  let n = +p.dataset.o; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let t;
+  while ((t = w.nextNode())){ if (t === node) return n + off; n += t.length; } return n; }
+function kdOffDom(off){ const ps = [...$('#kdin').querySelectorAll('p[data-o]')]; let p = ps[0];
+  for (const q of ps){ if (+q.dataset.o <= off) p = q; else break; } if (!p) return null;
+  let r = off - +p.dataset.o; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let t, last = null;
+  while ((t = w.nextNode())){ last = t; if (r <= t.length) return [t, r]; r -= t.length; } return last ? [last, last.length] : [p, 0]; }
+function kdWrap(s, e, fn){
+  const ps = [...$('#kdin').querySelectorAll('p[data-o]')];
+  ps.forEach(p => { const a = +p.dataset.o, len = p.textContent.length; if (a + len < s || a > e) return;
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), ts = []; let t; while ((t = w.nextNode())) ts.push(t);
+    let n = a; ts.forEach(t => { const ts0 = n, te = n + t.length; n = te; const x = Math.max(s, ts0), y = Math.min(e, te); if (y <= x) return;
+      let node = t; if (x > ts0) node = node.splitText(x - ts0); if (y < te) node.splitText(y - x);
+      const m = document.createElement('mark'); node.parentNode.insertBefore(m, node); m.appendChild(node); fn(m); }); });
+}
+function kdPageOf(off){ const d = kdOffDom(off); if (!d) return 0; const r = document.createRange(); try { r.setStart(d[0], Math.min(d[1], d[0].length)); r.collapse(true); } catch(x){ return 0; }
+  let rc = r.getClientRects()[0]; if (!rc){ const e = d[0].nodeType === 3 ? d[0].parentNode : d[0]; rc = e.getBoundingClientRect(); }
+  const I = $('#kdin').getBoundingClientRect(), st = KDSTEP();
+  const v = KD.st.set.dir === 'tate' ? (I.right - rc.right + 1) / st : (rc.left - I.left + 1) / st;
+  return Math.max(0, Math.min(KD.pages - 1, Math.floor(v))); }
+function kdStartOff(){ const G = $('#kdpg').getBoundingClientRect(), s = KD.st.set, pts = [];
+  for (let k = 0; k < 6; k++) pts.push(s.dir === 'tate' ? [G.right - KD.L * (k + .5), G.top + s.fs * .6] : [G.left + 4, G.top + KD.L * (k + .5)]);
+  for (const [x, y] of pts){ let node, off;
+    if (document.caretRangeFromPoint){ const r = document.caretRangeFromPoint(x, y); if (r){ node = r.startContainer; off = r.startOffset; } }
+    else if (document.caretPositionFromPoint){ const r = document.caretPositionFromPoint(x, y); if (r){ node = r.offsetNode; off = r.offset; } }
+    if (node && $('#kdin').contains(node)){ const o = kdDomOff(node, off); if (o != null) return o; } }
+  return 0; }
+function kdShow(anim){ const I = $('#kdin'), st = KDSTEP(); if (!anim) I.style.transition = 'none';
+  I.style.transform = KD.st.set.dir === 'tate' ? `translateX(${KD.page * st}px)` : `translateX(${-KD.page * st}px)`;
+  if (!anim){ void I.offsetWidth; I.style.transition = KD.st.set.anim ? 'transform .28s ease' : 'none'; }
+  requestAnimationFrame(() => setTimeout(kdAfter, anim && KD.st.set.anim ? 300 : 0)); }
+function kdAfter(){ const ch = KD.book.chapters[KD.ci], off = KD.page === 0 ? 0 : kdStartOff();
+  KD.st.pos = {id: ch.id, off, at: Date.now()}; kdSave(); kdProg(); }
+function kdGo(ci, off = 0, anim = false, last = false){ const n = KD.book.chapters.length; ci = Math.max(0, Math.min(n - 1, ci));
+  if (ci !== KD.ci || !$('#kdin').firstChild) { KD.ci = ci; kdRender(ci); }
+  KD.page = last ? KD.pages - 1 : off ? kdPageOf(off) : 0; kdShow(anim); }
+function kdTurn(d){ if (KD.tts && !KD.tts.auto) kdTtsStop();
+  const now = Date.now(); if (KD.lastTurn && now - KD.lastTurn < 180000 && now - KD.lastTurn > 1500) KD.speed.push(kdCpp() / ((now - KD.lastTurn) / 60000)); KD.lastTurn = now; if (KD.speed.length > 30) KD.speed.shift();
+  $('#kdsel').classList.remove('on');
+  if (d > 0){ if (KD.page < KD.pages - 1){ KD.page++; kdShow(true); } else if (KD.ci < KD.book.chapters.length - 1) kdGo(KD.ci + 1, 0); else kdToast('本の最後です'); }
+  else { if (KD.page > 0){ KD.page--; kdShow(true); } else if (KD.ci > 0) kdGo(KD.ci - 1, 0, false, true); else kdToast('本の最初です'); } }
+// ページの数え方：いまの設定で、この章の1ページに入る字数から、本全体のページを見積もる
+function kdCpp(){ const ch = KD.book.chapters[KD.ci], n = kdTxt(ch).length + 40, v = n / KD.pages; if (n > 1500) (KD.obs = KD.obs || {})[KD.ci] = v;   // 短い章はページが埋まらないので、長い章で見た字数の平均を使う
+  const o = Object.values(KD.obs || {}); return Math.max(60, o.length ? o.reduce((a, b) => a + b, 0) / o.length : v); }
+function kdGlobal(){ const cpp = kdCpp(), ch = KD.book.chapters; let before = 0, all = 0;
+  ch.forEach((c, i) => { const p = i === KD.ci ? KD.pages : Math.max(1, Math.ceil((kdTxt(c).length + 40) / cpp)); if (i < KD.ci) before += p; all += p; });
+  return {cur: before + KD.page + 1, all}; }
+function kdFrac(){ const p = KD.st.pos || {off: 0}; return (KD.cum[KD.ci] + (p.off || 0)) / KD.total; }
+function kdSpeed(){ const v = KD.speed.slice().sort((a, b) => a - b); const m = v.length >= 3 ? v[v.length >> 1] : 500; return Math.max(150, Math.min(1500, m)); }
+function kdProg(){
+  const s = KD.st.set, ch = KD.book.chapters[KD.ci], g = kdGlobal(), pct = Math.round(kdFrac() * 100), sp = kdSpeed();
+  const left = Math.max(0, kdTxt(ch).length - ((KD.st.pos || {}).off || 0)), mins = Math.max(1, Math.round(left / sp)), bm = Math.round((KD.total - kdFrac() * KD.total) / sp);
+  const tm = m => m >= 60 ? `${Math.floor(m / 60)}時間${m % 60}分` : m + '分';
+  $('#kdttl').textContent = ch.title; $('#kdpl').innerHTML = `${g.all}ページ中の<b>${g.cur}</b>ページ目　${pct}%`;
+  $('#kdpr').textContent = `章を読み終えるまで：${tm(mins)}`;
+  $('#kdfoot').textContent = s.prog === 'none' ? '' : s.prog === 'pct' ? pct + '%' : s.prog === 'ch' ? `章を読み終えるまで：${tm(mins)}` : s.prog === 'book' ? `本を読み終えるまで：${tm(bm)}` : `${g.cur} / ${g.all}`;
+  $('#kdrng').value = Math.round(kdFrac() * 10000);
+  const has = kdBmHere(); $('#kd').classList.toggle('hasbm', !!has); $('#kdbmb').textContent = has ? 'しおり外す' : 'しおり';
+  kdMarks();
+}
+function kdMarks(){ const S = $('#kdsl'); S.querySelectorAll('.mk').forEach(x => x.remove()); const tate = KD.st.set.dir === 'tate';
+  const put = (f, c) => { const m = document.createElement('span'); m.className = 'mk ' + c; m.style.left = ((tate ? 1 - f : f) * 100) + '%'; S.appendChild(m); };
+  KD.book.chapters.forEach((c, i) => { if (i && c.part !== KD.book.chapters[i - 1].part) put(KD.cum[i] / KD.total, ''); });
+  KD.st.ann.filter(a => !a.del && a.type === 'bm').forEach(a => { const i = KD.book.chapters.findIndex(c => c.id === a.ch); if (i >= 0) put((KD.cum[i] + a.s) / KD.total, 'bm'); }); }
+function kdFracTo(f){ const x = f * KD.total; let i = 0; while (i < KD.cum.length - 1 && KD.cum[i + 1] <= x) i++; return [i, Math.max(0, Math.round(x - KD.cum[i]))]; }
+function kdJump(ci, off, flash){ KD.back = {id: KD.book.chapters[KD.ci].id, off: (KD.st.pos || {}).off || 0, lab: kdGlobal().cur};
+  $('#kdback').textContent = `‹ ${KD.back.lab} に戻る`; $('#kdback').classList.add('on'); kdGo(ci, off);
+  if (flash) setTimeout(() => { kdWrap(off, off + flash, m => { m.className = 'kflash'; setTimeout(() => { const p = m.parentNode; if (!p) return; while (m.firstChild) p.insertBefore(m.firstChild, m); m.remove(); p.normalize(); }, 2600); }); }, 60); }
+function kdBmHere(){ const ch = KD.book.chapters[KD.ci]; if (!KD.st.pos) return null; const off = KD.st.pos.off, nx = KD.page < KD.pages - 1 ? off + kdCpp() : 1e9;
+  return KD.st.ann.find(a => !a.del && a.type === 'bm' && a.ch === ch.id && a.s >= off && a.s < nx) || null; }
+const kdId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function kdBm(){ const h = kdBmHere(), ch = KD.book.chapters[KD.ci];
+  if (h){ h.del = 1; h.at = Date.now(); kdToast('しおりを外しました'); }
+  else { const off = KD.st.pos ? KD.st.pos.off : 0; KD.st.ann.push({id: kdId(), type: 'bm', ch: ch.id, s: off, e: off, text: kdTxt(ch).slice(off, off + 60), at: Date.now()}); kdToast('しおりを挟みました'); }
+  kdSave(); kdProg(); }
+function kdClock(){ const c = $('#kdclock'); if (!$('#kd.on')) return; c.textContent = new Date().toLocaleTimeString('ja-JP', {hour: '2-digit', minute: '2-digit'}); clearTimeout(kdClock.t); kdClock.t = setTimeout(kdClock, 20000); }
+
+// ---- 選んだ文字のメニュー（ハイライト8色・メモ・コピー・本の中を検索） ----
+function kdSelMenu(){
+  const S = $('#kdsel'), sel = getSelection();
+  if (!KD.st.set.hlmenu || !sel.rangeCount || sel.isCollapsed){ if (!S.dataset.id) S.classList.remove('on'); return; }
+  const r = sel.getRangeAt(0); if (!$('#kdin').contains(r.commonAncestorContainer)) return;
+  const s = kdDomOff(r.startContainer, r.startOffset), e = kdDomOff(r.endContainer, r.endOffset); if (s == null || e == null || e <= s) return;
+  S.dataset.id = ''; S.dataset.s = s; S.dataset.e = e;
+  S.innerHTML = KDC.map((c, i) => `<span class="cdot" data-c="${i}" style="background:${c[1]}" title="${c[0]}"></span>`).join('') + `<button data-a="memo">メモ</button><button data-a="copy">コピー</button><button data-a="find">検索</button>`;
+  kdSelPos(r.getBoundingClientRect()); }
+function kdSelPos(rc){ const S = $('#kdsel'); S.classList.add('on'); const w = Math.min(300, S.offsetWidth || 260), h = S.offsetHeight || 80;
+  let x = Math.max(6, Math.min(innerWidth - w - 6, rc.left + rc.width / 2 - w / 2)), y = rc.top - h - 10; if (y < 40) y = rc.bottom + 10;
+  S.style.left = x + 'px'; S.style.top = Math.min(innerHeight - h - 6, y) + 'px'; }
+function kdMarkMenu(m){ const a = KD.st.ann.find(x => x.id === m.dataset.id); if (!a) return; const S = $('#kdsel'); S.dataset.id = a.id;
+  S.innerHTML = KDC.map((c, i) => `<span class="cdot${i === a.c ? ' on' : ''}" data-c="${i}" style="background:${c[1]}"></span>`).join('') + `<button data-a="memo">${a.note ? 'メモを直す' : 'メモ'}</button><button data-a="copy">コピー</button><button data-a="del">削除</button>` + (a.note ? `<div style="width:100%;font-size:12px;opacity:.85">${esc(a.note)}</div>` : '');
+  kdSelPos(m.getBoundingClientRect()); }
+$('#kdsel').addEventListener('pointerdown', e => e.preventDefault());
+$('#kdsel').addEventListener('click', e => {
+  const S = $('#kdsel'), ch = KD.book.chapters[KD.ci], c = e.target.closest('.cdot'), b = e.target.closest('button'); let a = S.dataset.id ? KD.st.ann.find(x => x.id === S.dataset.id) : null;
+  const mk = () => { const s = +S.dataset.s, t = +S.dataset.e; a = {id: kdId(), type: 'hl', ch: ch.id, s, e: t, c: 0, note: '', text: kdTxt(ch).slice(s, t), at: Date.now()}; KD.st.ann.push(a); return a; };
+  const keep = KD.page;
+  if (c){ (a || mk()).c = +c.dataset.c; a.at = Date.now(); }
+  else if (b && b.dataset.a === 'memo'){ const n = prompt('メモ', (a && a.note) || ''); if (n === null) return; (a || mk()).note = n.trim(); a.at = Date.now(); if (!a.type) a.type = 'hl'; }
+  else if (b && b.dataset.a === 'copy'){ const t = a ? a.text : kdTxt(ch).slice(+S.dataset.s, +S.dataset.e); try { navigator.clipboard.writeText(t); kdToast('コピーしました'); } catch(x){} S.classList.remove('on'); S.dataset.id = ''; return; }
+  else if (b && b.dataset.a === 'find'){ const t = (a ? a.text : kdTxt(ch).slice(+S.dataset.s, +S.dataset.e)).slice(0, 30); S.classList.remove('on'); getSelection().removeAllRanges(); kdPanel('find', t); return; }
+  else if (b && b.dataset.a === 'del' && a){ a.del = 1; a.at = Date.now(); }
+  else return;
+  S.classList.remove('on'); S.dataset.id = ''; getSelection().removeAllRanges(); kdSave(); kdRender(KD.ci); KD.page = Math.min(keep, KD.pages - 1); kdShow(false);
+});
+document.addEventListener('selectionchange', () => { if (!$('#kd.on')) return; clearTimeout(kdSelMenu.t); kdSelMenu.t = setTimeout(kdSelMenu, 260); });
+
+// ---- ページのタップとなぞり ----
+(function(){ const G = $('#kdpg'); let x0 = null, y0 = 0, t0 = 0;
+  G.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); });
+  G.addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0, dt = Date.now() - t0; x0 = null;
+    const sel = getSelection(); if (sel && !sel.isCollapsed) return;
+    const tate = KD.st.set.dir === 'tate';
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3 && dt < 900){ kdTurn((dx > 0) === tate ? 1 : -1); return; }
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10 || dt > 600) return;
+    const m = e.target.closest('mark.kh'); if (m){ kdMarkMenu(m); return; }
+    if ($('#kdsel').classList.contains('on')){ $('#kdsel').classList.remove('on'); $('#kdsel').dataset.id = ''; return; }
+    const f = e.clientX / innerWidth, K = $('#kd');
+    if (K.classList.contains('chrome') && f > .3 && f < .7){ K.classList.remove('chrome'); return; }
+    if (f < .3) kdTurn(tate ? 1 : -1); else if (f > .7) kdTurn(tate ? -1 : 1); else K.classList.add('chrome'); });
+})();
+document.addEventListener('keydown', e => { if (!$('#kd.on')) return; if ($('#kdpan.on') && e.key !== 'Escape') return; const tate = KD.st.set.dir === 'tate';
+  if (e.key === 'Escape'){ e.stopImmediatePropagation(); if ($('#kdpan.on')) $('#kdpan').classList.remove('on'); else kdClose(); }
+  else if (e.key === 'ArrowLeft'){ kdTurn(tate ? 1 : -1); e.preventDefault(); } else if (e.key === 'ArrowRight'){ kdTurn(tate ? -1 : 1); e.preventDefault(); }
+  else if (e.key === ' ' || e.key === 'PageDown'){ kdTurn(1); e.preventDefault(); } else if (e.key === 'PageUp'){ kdTurn(-1); e.preventDefault(); } }, true);
+addEventListener('resize', () => { if (!$('#kd.on') || !KD.book) return; clearTimeout(kdApply.t); kdApply.t = setTimeout(() => { const o = (KD.st.pos || {}).off || 0; kdApply(); kdRender(KD.ci); kdGo(KD.ci, o); }, 200); });
+// スライダー：動かしている間は行き先の章とページを出し、離すとそこへ飛ぶ（縦書きの本は右が始まり）
+(function(){ const R = $('#kdrng'), T = $('#kdtip');
+  R.addEventListener('input', () => { const f = R.value / 10000, [i] = kdFracTo(f), ch = KD.book.chapters[i];
+    T.style.display = 'block'; T.textContent = `${ch.title}　${Math.round(f * 100)}%`; T.style.left = ((KD.st.set.dir === 'tate' ? 1 - f : f) * 100) + '%'; });
+  R.addEventListener('change', () => { T.style.display = 'none'; const [i, o] = kdFracTo(R.value / 10000); kdJump(i, o); });
+})();
+$('#kd').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+  if (k === 'close') kdClose(); else if (k === 'bm') kdBm(); else if (k === 'tts') kdTtsToggle();
+  else if (k === 'back' && KD.back){ const b2 = KD.back, i = KD.book.chapters.findIndex(c => c.id === b2.id); KD.back = null; $('#kdback').classList.remove('on'); kdGo(i, b2.off); }
+  else kdPanel(k); });
+
+// ---- 目次・検索・注釈・設定・その他（画面いっぱいの板） ----
+function kdPanel(k, arg){ const P = $('#kdpan'); P.classList.add('on'); P.dataset.k = k;
+  const head = (t, extra = '') => `<div class="ph"><button data-p="x">‹ 本へ</button><h3>${t}</h3>${extra}</div>`;
+  const B = KD.book, cur = KD.book.chapters[KD.ci];
+  if (k === 'toc'){
+    let h = '', lp = -1; B.chapters.forEach((c, i) => { if (c.part !== lp){ lp = c.part; h += `<div class="pt">${esc(B.parts[c.part])}</div>`; }
+      h += `<a href="#" data-j="${i}" class="${i === KD.ci ? 'cur' : ''}">${esc(c.title)}　<small>${esc(c.sub || '')}</small></a>`; });
+    P.innerHTML = head('目次', `<small>${B.chapters.length}章</small>`) + `<div class="pb toc">${h}</div>`;
+    setTimeout(() => { const a = P.querySelector('a.cur'); a && a.scrollIntoView({block: 'center'}); }, 0);
+  } else if (k === 'find'){
+    P.innerHTML = head('本の中を検索') + `<div class="pb"><input type="search" id="kdq" placeholder="本の中の語を入れる" value="${esc(arg || '')}"><div class="res" id="kdres"></div></div>`;
+    const q = $('#kdq'), run = () => { const v = q.value.trim(), R = $('#kdres'); if (!v){ R.innerHTML = ''; return; } let n = 0, h = '';
+      B.chapters.forEach((c, i) => { const t = kdTxt(c); let j = t.indexOf(v); while (j >= 0 && n < 300){ n++;
+        h += `<a href="#" data-j="${i}" data-o="${j}" data-l="${v.length}"><small>${esc(c.title)}</small><br>${esc(t.slice(Math.max(0, j - 24), j))}<b>${esc(v)}</b>${esc(t.slice(j + v.length, j + v.length + 40))}</a>`; j = t.indexOf(v, j + v.length); } });
+      R.innerHTML = `<p><small>${n >= 300 ? '300件以上' : n + '件'}</small></p>` + h; };
+    q.addEventListener('input', () => { clearTimeout(run.t); run.t = setTimeout(run, 200); }); run(); setTimeout(() => q.focus(), 50);
+  } else if (k === 'ann') kdAnnPanel();
+  else if (k === 'set') kdSetPanel(arg || 'font');
+  else if (k === 'menu'){
+    P.innerHTML = head('その他') + `<div class="pb">
+      <p><button data-p="info">この本の情報</button></p>
+      <p><button data-p="sync">読み進めた最後のページに同期</button></p>
+      <p><button data-p="goto">ページに移動</button></p>
+      <p><button data-p="grid">ページ一覧</button></p>
+      <p><button data-p="ann">注釈</button></p>
+      <p><button data-p="close">本を閉じる</button></p>
+      <p><small>めくり方：左端を押す・右へなぞると次のページ（縦書き）。真ん中を押すと上下の帯が出る。文字を長押しで選ぶと、ハイライト・メモのメニューが出る。</small></p></div>`;
+  } else if (k === 'info'){
+    const chars = B.chapters.reduce((s, c) => s + kdTxt(c).length, 0), np = B.chapters.filter(c => c.part === 1).length;
+    P.innerHTML = head('この本の情報') + `<div class="pb"><h2 style="margin:0">${esc(B.title)}</h2><p>${esc(B.sub)}　${esc(B.author)}</p>
+      <p>${B.chapters.length}章・約${Math.round(chars / 1000)}千字（第一部 ${np}章）。いまの文字の大きさで約${kdGlobal().all}ページ。</p>
+      <p>組み立てた日時：${esc(B.built)}</p><p>年表・直観力・千夜千冊・分解・決議を、くじ（種を固定した乱数）でつなぎ合わせて組んだ一冊。章の並びは一度決めたら変えず、新しい回（TY）はくじの選んだ場所に差し込まれる。作品のうんちくと語の来歴は Web で確かめた範囲を自分の言葉で書き、巻末に出典を掲げる。</p></div>`;
+  } else if (k === 'goto'){
+    const g = kdGlobal(); P.innerHTML = head('ページに移動') + `<div class="pb"><p>1〜${g.all}（いまは ${g.cur}）</p><input type="number" id="kdgp" min="1" max="${g.all}" value="${g.cur}"><p><button data-p="gogo">移動</button></p></div>`;
+  } else if (k === 'grid') kdGrid();
+}
+function kdAnnPanel(){
+  const P = $('#kdpan'), B = KD.book, f = KD.annF || (KD.annF = {type: 'all', c: -1, ch: ''}), st = KD.annStyle || 'none';
+  const all = KD.st.ann.filter(a => !a.del), pick = all.filter(a => (f.type === 'all' || (f.type === 'hl' ? a.type === 'hl' && !a.note : f.type === 'memo' ? !!a.note : a.type === 'bm')) && (f.c < 0 || a.c === f.c) && (!f.ch || a.ch === f.ch));
+  const byc = {}; pick.forEach(a => (byc[a.ch] = byc[a.ch] || []).push(a));
+  let h = ''; B.chapters.forEach((c, i) => { const v = byc[c.id]; if (!v) return; v.sort((a, b) => a.s - b.s);
+    h += `<h4><span>${esc(c.title)}</span><small>${v.length}</small></h4>` + v.map(a => `<a href="#" data-j="${i}" data-o="${a.s}" data-l="${Math.max(1, a.e - a.s)}"><div class="q" style="border-color:${a.type === 'bm' ? '#c03a3f' : KDC[a.c || 0][1]}">${a.type === 'bm' ? '🔖 ' : ''}${esc(a.text.slice(0, 160))}</div>${a.note ? `<div class="n">${esc(a.note)}</div>` : ''}</a>`).join(''); });
+  const chs = [...new Set(all.map(a => a.ch))];
+  P.innerHTML = `<div class="ph"><button data-p="x">‹ 本へ</button><h3>注釈 <small>${all.length}</small></h3><button data-p="exp">エクスポート</button></div><div class="pb">
+    <div class="seg">${[['all', 'すべて'], ['hl', 'ハイライト'], ['memo', 'メモ'], ['bm', 'しおり']].map(([k, t]) => `<button data-af="${k}" class="${f.type === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="seg"><span class="cdot${f.c < 0 ? ' on' : ''}" data-afc="-1" style="background:linear-gradient(90deg,#f6e27a,#8cc3f0)"></span>${KDC.map((c, i) => `<span class="cdot${f.c === i ? ' on' : ''}" data-afc="${i}" style="background:${c[1]}" title="${c[0]}"></span>`).join('')}</div>
+    <select id="kdafch"><option value="">すべてのチャプター</option>${chs.map(id => { const c = B.chapters.find(x => x.id === id); return c ? `<option value="${id}"${f.ch === id ? ' selected' : ''}>${esc(c.title)}</option>` : ''; }).join('')}</select>
+    <div class="ann">${h || '<p><small>まだありません。文字を長押しして選ぶと、ハイライトやメモを付けられます。</small></p>'}</div>
+    <div id="kdexp" style="display:none"><h4>メモをエクスポート</h4><p><small>引用のスタイル</small></p><div class="seg">${[['none', 'なし'], ['apa', 'APA'], ['chi', 'シカゴ'], ['mla', 'MLA']].map(([k, t]) => `<button data-es="${k}" class="${st === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <textarea id="kdext" rows="10" readonly></textarea><p><button data-p="excopy">コピー</button> <button data-p="exdl">ファイルに保存</button></p></div></div>`;
+  $('#kdafch').addEventListener('change', e => { f.ch = e.target.value; kdAnnPanel(); });
+}
+function kdExport(){ const B = KD.book, st = KD.annStyle || 'none', y = (B.built || '').slice(0, 4);
+  const cite = c => st === 'apa' ? `${B.author}（${y}）『${B.title}——${B.sub}』「${c.title}」自分史アプリ。` : st === 'chi' ? `${B.author}『${B.title}——${B.sub}』自分史アプリ、${y}年、「${c.title}」。` : st === 'mla' ? `${B.author}. 『${B.title}——${B.sub}』. 自分史アプリ, ${y}. 「${c.title}」.` : '';
+  let t = `${B.title}　${B.sub}\n${B.author}\n\n`;
+  B.chapters.forEach(c => { const v = KD.st.ann.filter(a => !a.del && a.ch === c.id).sort((a, b) => a.s - b.s); if (!v.length) return;
+    t += `■ ${c.title}\n` + v.map(a => `${a.type === 'bm' ? '［しおり］' : '［' + KDC[a.c || 0][0] + '］'}${a.text}${a.note ? '\n　メモ：' + a.note : ''}${st !== 'none' ? '\n　' + cite(c) : ''}`).join('\n') + '\n\n'; });
+  return t; }
+function kdSetPanel(tab){ const P = $('#kdpan'), s = KD.st.set; KD.setTab = tab;
+  const tb = `<div class="kdtabs">${[['font', 'フォント'], ['lay', 'レイアウト'], ['theme', 'テーマ'], ['more', 'その他']].map(([k, t]) => `<button data-st="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const sg = (key, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-sk="${key}" data-sv="${v}" class="${String(s[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const tg = (key, t, d = '') => `<label class="row"><span>${t}${d ? `<br><small>${d}</small>` : ''}</span><input type="checkbox" data-sc="${key}"${s[key] ? ' checked' : ''}></label>`;
+  let h = '';
+  if (tab === 'font') h = `<p>書体</p>${sg('font', [['goth', 'ゴシック'], ['min', '明朝']])}<p>サイズ　<b>${s.fs}</b></p><input type="range" min="12" max="34" value="${s.fs}" data-sr="fs"><p>間隔　<b>${s.lh.toFixed(1)}</b></p><input type="range" min="14" max="26" value="${Math.round(s.lh * 10)}" data-sr="lh">`;
+  else if (tab === 'lay') h = `<p>書字の向き</p>${sg('dir', [['tate', '縦書き'], ['yoko', '横書き']])}<p>ページの色</p><div class="seg">${[['white', '白', '#fff', '#111'], ['sepia', 'セピア', '#f4ecd8', '#3b2f20'], ['green', '緑', '#d9ead3', '#1f2d1c'], ['black', '黒', '#111', '#ddd']].map(([v, t, b, c]) => `<span class="pc${s.pc === v ? ' on' : ''}" data-sk="pc" data-sv="${v}" style="background:${b};color:${c}">${t}</span>`).join('')}</div><p>マージン</p>${sg('m', [[0, '狭い'], [1, 'ふつう'], [2, '広い']])}`;
+  else if (tab === 'theme'){ const cur = Object.keys(KDTHEME).find(k => KDTHEME[k].fs === s.fs && KDTHEME[k].lh === s.lh && KDTHEME[k].m === s.m);
+    h = `<p>テーマ</p><div class="seg">${Object.keys(KDTHEME).map(k => `<button data-th="${k}" class="${cur === k ? 'on' : ''}">${KDTN[k]}</button>`).join('')}</div><p>保存したテーマ</p><div class="seg">${Object.keys(s.themes).map(n => `<button data-tu="${esc(n)}">${esc(n)}</button> <button data-td="${esc(n)}" aria-label="消す">×</button>`).join('') || '<small>まだありません</small>'}</div><p><button data-p="tsave">いまの設定をテーマとして保存</button></p>`; }
+  else h = tg('tts', 'アシストリーダー', '下の帯の ▶ で、いまのページから読み上げる') + tg('ttshl', '音声に合わせてハイライト') + `<p>読み上げの速さ　<b>${s.rate.toFixed(1)}</b></p><input type="range" min="5" max="20" value="${Math.round(s.rate * 10)}" data-sr="rate">` +
+    `<p>読書の進捗状況（ページの下）</p>${sg('prog', [['page', 'ページ'], ['pct', '位置（%）'], ['ch', '章の残り時間'], ['book', '本の残り時間'], ['none', '出さない']])}` + tg('hlmenu', 'ハイライトメニュー', '文字を選んだときにメニューを出す') + tg('clock', '時計') + tg('anim', 'ページめくりアニメーション') + `<p><button data-p="info">この本の情報</button></p>`;
+  P.innerHTML = `<div class="ph"><button data-p="x">‹ 本へ</button><h3>表示の設定</h3></div>${tb}<div class="pb">${h}</div>`;
+}
+function kdSetChange(){ const o = (KD.st.pos || {}).off || 0; kdApply(); kdRender(KD.ci); kdGo(KD.ci, o); kdSave(); }
+$('#kdpan').addEventListener('input', e => { const r = e.target.closest('[data-sr]'); if (!r) return; const s = KD.st.set, k = r.dataset.sr;
+  s[k] = k === 'fs' ? +r.value : +r.value / 10; r.previousElementSibling.querySelector('b').textContent = k === 'fs' ? s.fs : s[k].toFixed(1);
+  clearTimeout(kdSetChange.t); kdSetChange.t = setTimeout(kdSetChange, 250); });
+$('#kdpan').addEventListener('change', e => { const c = e.target.closest('[data-sc]'); if (!c) return; KD.st.set[c.dataset.sc] = c.checked; kdApply(); kdSave(); if (c.dataset.sc === 'anim') kdRender(KD.ci), kdGo(KD.ci, (KD.st.pos || {}).off || 0); });
+$('#kdpan').addEventListener('click', e => { const P = $('#kdpan'), t = e.target, s = KD.st.set;
+  const j = t.closest('[data-j]'); if (j){ e.preventDefault(); P.classList.remove('on'); kdJump(+j.dataset.j, +(j.dataset.o || 0), +(j.dataset.l || 0)); return; }
+  const sk = t.closest('[data-sk]'); if (sk){ const v = sk.dataset.sv; s[sk.dataset.sk] = /^\d+$/.test(v) ? +v : v; kdSetChange(); kdSetPanel(KD.setTab); return; }
+  const st = t.closest('[data-st]'); if (st){ kdSetPanel(st.dataset.st); return; }
+  const th = t.closest('[data-th]'); if (th){ Object.assign(s, KDTHEME[th.dataset.th]); kdSetChange(); kdSetPanel('theme'); return; }
+  const tu = t.closest('[data-tu]'); if (tu){ Object.assign(s, s.themes[tu.dataset.tu]); kdSetChange(); kdSetPanel('theme'); return; }
+  const td = t.closest('[data-td]'); if (td){ delete s.themes[td.dataset.td]; kdSave(); kdSetPanel('theme'); return; }
+  const af = t.closest('[data-af]'); if (af){ KD.annF.type = af.dataset.af; kdAnnPanel(); return; }
+  const afc = t.closest('[data-afc]'); if (afc){ KD.annF.c = +afc.dataset.afc; kdAnnPanel(); return; }
+  const es = t.closest('[data-es]'); if (es){ KD.annStyle = es.dataset.es; kdAnnPanel(); $('#kdexp').style.display = ''; $('#kdext').value = kdExport(); return; }
+  const g = t.closest('.thumb'); if (g){ P.classList.remove('on'); KD.page = +g.dataset.p; kdShow(false); return; }
+  const b = t.closest('[data-p]'); if (!b) return; const k = b.dataset.p;
+  if (k === 'x') P.classList.remove('on');
+  else if (k === 'close'){ P.classList.remove('on'); kdClose(); }
+  else if (k === 'exp'){ const x = $('#kdexp'); x.style.display = x.style.display ? '' : 'none'; $('#kdext').value = kdExport(); x.scrollIntoView(); }
+  else if (k === 'excopy'){ try { navigator.clipboard.writeText($('#kdext').value); kdToast('コピーしました'); } catch(x){} }
+  else if (k === 'exdl'){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([$('#kdext').value], {type: 'text/plain'})); a.download = '注釈_' + KD.book.title + '.txt'; a.click(); }
+  else if (k === 'tsave'){ const n = prompt('テーマの名前', 'マイテーマ'); if (!n) return; s.themes[n.trim()] = {font: s.font, fs: s.fs, lh: s.lh, m: s.m, pc: s.pc, dir: s.dir}; kdSave(); kdSetPanel('theme'); }
+  else if (k === 'sync'){ P.classList.remove('on'); kdPull(false); }
+  else if (k === 'gogo'){ const n = +$('#kdgp').value, g = kdGlobal(); P.classList.remove('on'); kdJump(...kdFracTo(Math.max(0, Math.min(1, (n - 1) / g.all)))); }
+  else kdPanel(k); });
+// ページ一覧：いまの章のページを縮めて並べる（押すとそのページへ。上に「n に戻る」）
+function kdGrid(){ const P = $('#kdpan'), I = $('#kdin'), st = KDSTEP(), W = 96, sc = W / KD.PW, H = Math.round(KD.PH * sc), tate = KD.st.set.dir === 'tate', g = kdGlobal(), base = g.cur - KD.page;
+  let h = ''; for (let p = 0; p < KD.pages; p++) h += `<div class="thumb${p === KD.page ? ' cur' : ''}" data-p="${p}" style="height:${H}px"><div class="tw" style="width:${KD.PW}px;height:${KD.PH}px;overflow:hidden;transform:scale(${sc})" data-tp="${p}"></div><div class="tn">${base + p}</div></div>`;
+  P.innerHTML = `<div class="ph"><button data-p="x">‹ ${g.cur} に戻る</button><h3>${esc(KD.book.chapters[KD.ci].title)}</h3><small>${KD.pages}ページ</small></div><div class="pb"><div class="grid">${h}</div><p><button data-p="toc">目次</button></p></div>`;
+  P.querySelectorAll('.tw').forEach(d => { const p = +d.dataset.tp, c = I.cloneNode(true); c.removeAttribute('id'); c.style.transition = 'none';
+    c.style.transform = tate ? `translateX(${p * st}px)` : `translateX(${-p * st}px)`; c.style.position = 'absolute'; c.style.top = '0';
+    if (tate){ c.style.right = '0'; c.style.left = 'auto'; c.style.writingMode = 'vertical-rl'; } else c.style.left = '0';
+    d.style.position = 'absolute'; d.appendChild(c); }); }
+
+// ---- アシストリーダー（端末の読み上げ。音声に合わせて読んでいる文を光らせる） ----
+function kdTtsToggle(){ if (KD.tts) kdTtsStop(); else kdTtsStart(); }
+function kdTtsStop(){ if (!KD.tts) return; KD.tts = null; try { speechSynthesis.cancel(); } catch(x){} try { CSS.highlights && CSS.highlights.delete('kdtts'); } catch(x){} $('#kdttsb').textContent = '▶'; }
+function kdTtsStart(){ if (!('speechSynthesis' in window)){ kdToast('この端末は読み上げに対応していません'); return; }
+  KD.tts = {auto: true}; $('#kdttsb').textContent = '■'; kdTtsNext(((KD.st.pos || {}).off) || 0); }
+function kdTtsNext(off){ if (!KD.tts) return; const ch = KD.book.chapters[KD.ci], t = kdTxt(ch);
+  if (off >= t.length){ if (KD.ci < KD.book.chapters.length - 1){ kdGo(KD.ci + 1, 0); setTimeout(() => kdTtsNext(0), 400); } else kdTtsStop(); return; }
+  let e = t.indexOf('。', off); e = e < 0 ? t.length : e + 1; const nl = t.indexOf('\n', off); if (nl >= 0 && nl < e) e = nl + 1;
+  const s = t.slice(off, e).trim(); if (!s){ kdTtsNext(e); return; }
+  const u = new SpeechSynthesisUtterance(s); u.lang = 'ja-JP'; u.rate = KD.st.set.rate;
+  const pg = kdPageOf(off); if (pg !== KD.page){ KD.page = pg; kdShow(true); }
+  if (KD.st.set.ttshl && window.CSS && CSS.highlights && window.Highlight){ try { const a = kdOffDom(off), b = kdOffDom(e), r = document.createRange(); r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]); CSS.highlights.set('kdtts', new Highlight(r)); } catch(x){} }
+  u.onend = () => { if (KD.tts) kdTtsNext(e); }; u.onerror = () => kdTtsStop(); speechSynthesis.speak(u); }
+
+// ---- 端末どうしでそろえる（非公開リポジトリの kindle/state.json） ----
+async function kdRemote(){ try { const r = await gh(`/contents/${KDPATH}?ref=${GBR}`); return {data: JSON.parse(b64d(r.content)), sha: r.sha}; } catch(e){ if (e.status === 404) return {data: {}, sha: null}; throw e; } }
+function kdMerge(d){ const m = {}; (d.ann || []).concat(KD.st.ann).forEach(a => { if (!m[a.id] || (m[a.id].at || 0) < (a.at || 0)) m[a.id] = a; }); return Object.values(m); }
+async function kdPush(){ if (!tok() || !KD.st) return;
+  try { for (let n = 0; ; n++){ const {data, sha} = await kdRemote(); const ann = kdMerge(data);
+      const pos = !data.pos || (KD.st.pos && KD.st.pos.at >= data.pos.at) ? KD.st.pos : data.pos;
+      const out = {pos, ann, at: Date.now()};
+      try { await gh(`/contents/${KDPATH}`, {method: 'PUT', body: JSON.stringify(Object.assign({message: '本の位置と注釈（アプリ）', content: b64e(JSON.stringify(out)), branch: GBR}, sha ? {sha} : {}))}); }
+      catch(e){ if ((e.status === 409 || e.status === 422) && n < 3) continue; throw e; }
+      KD.st.ann = ann; KD.dirty = false; try { localStorage.setItem('kd', JSON.stringify(KD.st)); } catch(x){} break; } }
+  catch(e){ KD.timer = setTimeout(kdPush, e.limit ? Math.max(5000, ghWait - Date.now() + 1000) : 60000); } }
+async function kdPull(quiet){ if (!tok()){ if (!quiet) kdToast('端末の接続をすると、ほかの端末とそろいます'); return; }
+  try { const {data} = await kdRemote(); KD.st.ann = kdMerge(data); localStorage.setItem('kd', JSON.stringify(KD.st));
+    const p = data.pos, me = KD.st.pos; const i = p ? KD.book.chapters.findIndex(c => c.id === p.id) : -1;
+    if (i >= 0 && (!me || p.at > me.at + 5000) && (p.id !== (me || {}).id || Math.abs(p.off - me.off) > 50)){
+      if (quiet){ $('#kdback').textContent = `ほかの端末で読んだ所へ移動 ›`; $('#kdback').classList.add('on'); KD.back = {id: p.id, off: p.off}; $('#kd').classList.add('chrome'); }
+      else kdJump(i, p.off); }
+    else { if (!quiet) kdToast('この端末で読んだ所がいちばん先です'); kdRender(KD.ci); kdShow(false); } }
+  catch(e){ if (!quiet) kdToast('そろえられませんでした：' + e.message); } }
+function kdPop(){ if (!$('#kd.on')) return false; if ($('#kdpan.on')){ $('#kdpan').classList.remove('on'); try { history.pushState({kd: 1}, ''); } catch(x){} return true; } kdClose(true); return true; }
+
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+
 </body>
 </html>
